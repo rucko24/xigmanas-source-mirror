@@ -353,6 +353,9 @@ switch($page_mode):
 //				verify firmware image(s)
 				if(!stristr($ul_file,$g['fullplatform'])):
 					$input_errors[] = gtext('The file you try to flash is not for this platform') . ' (' . $g['fullplatform'] . ').';
+				elseif(!empty($config['gvinum']['vdisk']) && preg_match('/-(\d+)(\.\d+){4}\.(img\.xz|tgz|txz)$/',$ul_file,$a_version) && (int)$a_version[1] >= 15):
+//					geom vinum does not exist on FreeBSD 15
+					$input_errors[] = gtext('Upgrade refused. A gvinum RAID volume is configured and the new version cannot access it. Copy its data to another storage, delete the volume in Disks > Software RAID > RAID 0/1/5 and try again.');
 				elseif(!file_exists($_FILES['ulfile']['tmp_name'])):
 //					probably out of memory for the MFS
 					$input_errors[] = gtext('Firmware upload failed (out of memory?)');

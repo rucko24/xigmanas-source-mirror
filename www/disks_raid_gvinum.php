@@ -113,6 +113,9 @@ if($_POST):
 		exit;
 	endif;
 endif;
+if((int)php_uname('r') >= 15 && !empty($sphere_array)):
+	$errormsg = gtext('This release has no gvinum support, the data of these volumes is not accessible. Boot the previous version to recover the data before deleting them.');
+endif;
 $pgtitle = [gtext('Disks'),gtext('Software RAID'),gtext('RAID 0/1/5'),gtext('Management')];
 include 'fbegin.inc';
 ?>
