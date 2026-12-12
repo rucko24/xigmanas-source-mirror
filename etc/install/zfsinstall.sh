@@ -1595,13 +1595,13 @@ menu_beselect()
 	fi
 
 	if [ "${items}" -eq 0 ]; then
-		eval "dialog --title 'Select Boot Environment' --msgbox 'No Boot Environments available!' 5 60" \
+		eval "cdialog --title 'Select Boot Environment' --msgbox 'No Boot Environments available!' 5 60" \
 		2>${tmpfile}
 		zpool_export
 		exit 1
 	fi
 
-	eval "dialog --backtitle '${PRDNAME} ${APPNAME} Installer' --title 'Select Boot Environment' \
+	eval "cdialog --backtitle '${PRDNAME} ${APPNAME} Installer' --title 'Select Boot Environment' \
 		--radiolist 'Select any Boot Environment you wish to upgrade, use [up] [down] keys to navigate the menu then select a item with the [spacebar].' \
 		${menuheight} 80 ${items} ${list}" \
 		2>${tmpfile}
