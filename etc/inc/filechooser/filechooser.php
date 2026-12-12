@@ -74,7 +74,7 @@ class filechooser {
 //		Check if file exists.
 		if(!file_exists($path)):
 			print_info_box("File not found $path");
-			if(substr(string: $path,start: 0,length: 1) == '/'):
+			if(substr(string: $path,offset: 0,length: 1) == '/'):
 				$path = $this->get_valid_parent_dir($path);
 			else:
 				$path = '/mnt';
@@ -86,7 +86,7 @@ class filechooser {
 			$dir = dirname($dir) . '/';
 		endif;
 //		Check if directory string end with '/'. Add it if necessary.
-		if(substr(string: $dir,start: -1) !== '/'):
+		if(substr(string: $dir,offset: -1) !== '/'):
 			$dir .= '/';
 		endif;
 //		Get sorting vars from URL, if nothing is set, sort by N [file Name].
@@ -216,8 +216,8 @@ EOD;
 		if(strcmp($path,'/') == 0):
 			return false;
 		endif;
-		$expl = explode('/',substr(string: $path,start: 0,length: -1));
-		$path = substr(string: $path,start: 0,length: -strlen(string: $expl[(sizeof($expl)-1)] . '/'));
+		$expl = explode('/',substr(string: $path,offset: 0,length: -1));
+		$path = substr(string: $path,offset: 0,length: -strlen(string: $expl[(sizeof($expl)-1)] . '/'));
 		if(!(file_exists($path) && is_dir($path))):
 			$path = $this->get_valid_parent_dir($path);
 		endif;
