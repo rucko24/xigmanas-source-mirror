@@ -694,16 +694,16 @@ post-install: post-install-rm-junk post-install-fix-manpages
 # add samba-nsupdate
 	${CP} -Rpv ${PREFIX}/bin/samba-nsupdate ${XIGMANAS_ROOTFS}${PREFIX}/bin
 # python
-	${CP} -Rpv ${STAGEDIR}${PREFIX}/lib/python3.11/site-packages/$${file} ${XIGMANAS_ROOTFS}${PREFIX}/lib/python3.11/site-packages; \
-	for file in ldb.cpython-311.so talloc.cpython-311.so tdb.cpython-311.so; do \
-		${CP} -pv ${STAGEDIR}${PREFIX}/lib/python3.11/site-packages/$${file} ${XIGMANAS_ROOTFS}${PREFIX}/lib/python3.11/site-packages; \
+	${CP} -Rpv ${STAGEDIR}${PREFIX}/lib/python3.12/site-packages/$${file} ${XIGMANAS_ROOTFS}${PREFIX}/lib/python3.12/site-packages; \
+	for file in ldb.cpython-312.so talloc.cpython-312.so tdb.cpython-312.so; do \
+		${CP} -pv ${STAGEDIR}${PREFIX}/lib/python3.12/site-packages/$${file} ${XIGMANAS_ROOTFS}${PREFIX}/lib/python3.12/site-packages; \
 	done
 # add cryptography cffi dns markdown
-	${CP} -Rpv ${PREFIX}/lib/python3.11/site-packages/cryptography ${XIGMANAS_ROOTFS}${PREFIX}/lib/python3.11/site-packages
-	${CP} -Rpv ${PREFIX}/lib/python3.11/site-packages/cffi ${XIGMANAS_ROOTFS}${PREFIX}/lib/python3.11/site-packages
-	${CP} -Rpv ${PREFIX}/lib/python3.11/site-packages/_cffi_backend.cpython-311.so ${XIGMANAS_ROOTFS}${PREFIX}/lib/python3.11/site-packages
-	${CP} -Rpv ${PREFIX}/lib/python3.11/site-packages/dns ${XIGMANAS_ROOTFS}${PREFIX}/lib/python3.11/site-packages
-	${CP} -Rpv ${PREFIX}/lib/python3.11/site-packages/markdown ${XIGMANAS_ROOTFS}${PREFIX}/lib/python3.11/site-packages
+	${CP} -Rpv ${PREFIX}/lib/python3.12/site-packages/cryptography ${XIGMANAS_ROOTFS}${PREFIX}/lib/python3.12/site-packages
+	${CP} -Rpv ${PREFIX}/lib/python3.12/site-packages/cffi ${XIGMANAS_ROOTFS}${PREFIX}/lib/python3.12/site-packages
+	${CP} -Rpv ${PREFIX}/lib/python3.12/site-packages/_cffi_backend.cpython-312.so ${XIGMANAS_ROOTFS}${PREFIX}/lib/python3.12/site-packages
+	${CP} -Rpv ${PREFIX}/lib/python3.12/site-packages/dns ${XIGMANAS_ROOTFS}${PREFIX}/lib/python3.12/site-packages
+	${CP} -Rpv ${PREFIX}/lib/python3.12/site-packages/markdown ${XIGMANAS_ROOTFS}${PREFIX}/lib/python3.12/site-packages
 # XigmaNAS® end install
 	@echo "End install to ${XIGMANAS_ROOTFS}"
 
