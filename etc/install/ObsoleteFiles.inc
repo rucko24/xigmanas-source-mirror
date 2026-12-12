@@ -240,3 +240,12 @@ usr/local/lib/libsmbconf.so.0
 usr/local/lib/libsmbldap.so.2
 usr/local/lib/libtevent-util.so.0
 usr/local/lib/libwbclient.so.0
+usr/local/bin/python3.11
+usr/local/lib/libpython3.11.so
+usr/local/lib/libpython3.11.so.1
+usr/local/lib/libpython3.11.so.1.0
+usr/local/lib/python3.11
+usr/local/lib/samba4/private/libpyldb-util.cpython-311-private-samba.so
+usr/local/lib/samba4/private/libpytalloc-util.cpython-311-private-samba.so
+usr/local/lib/samba4/private/libsamba-net-join.cpython-311-private-samba.so
+usr/local/lib/samba4/private/libsamba-python.cpython-311-private-samba.so
