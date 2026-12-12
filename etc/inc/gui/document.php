@@ -68,7 +68,7 @@ class document extends DOMDocument {
 		return array_pop(array: $this->stack);
 	}
 	public function last() {
-		return array_last($this->stack);
+		return $this->stack[array_key_last($this->stack)];
 	}
 	public function reset_hooks() {
 		$this->hook_stack = [];
