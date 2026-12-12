@@ -80,7 +80,7 @@ echo "XIGMANAS_TMPDIR=${XIGMANAS_TMPDIR}" >> ${XIGMANAS_MK}
 XIGMANAS_URL=$(cat $XIGMANAS_SVNDIR/etc/prd.url)
 XIGMANAS_SVNURL="https://svn.code.sf.net/p/xigmanas/code/trunk"
 XIGMANAS_GIT_SRCTREE="https://git.freebsd.org/src.git"
-XIGMANAS_GIT_BRANCH="releng/14.4"
+XIGMANAS_GIT_BRANCH="releng/15.1"
 
 #	Size in MB of the MFS Root filesystem that will include all FreeBSD binary
 #	and XigmaNAS® WebGUI/Scripts. Keep this file very small! This file is unzipped
@@ -94,7 +94,7 @@ XIGMANAS_MDLOCAL_MINI_SIZE=36
 XIGMANAS_IMG_SIZE=460
 if [ "amd64" = ${XIGMANAS_ARCH} ]; then
 	XIGMANAS_MFSROOT_SIZE=144
-	XIGMANAS_MDLOCAL_SIZE=1332
+	XIGMANAS_MDLOCAL_SIZE=1408
 	XIGMANAS_MDLOCAL_MINI_SIZE=64
 	XIGMANAS_IMG_SIZE=500
 fi
@@ -442,8 +442,8 @@ add_libs() {
 	# for compatibility
 	install -c -s -v ${XIGMANAS_WORLD}/usr/lib/libblacklist.so.* ${XIGMANAS_ROOTFS}/usr/lib
 	install -c -s -v ${XIGMANAS_WORLD}/usr/lib/libgssapi_krb5.so.* ${XIGMANAS_ROOTFS}/usr/lib
-	install -c -s -v ${XIGMANAS_WORLD}/usr/lib/libgssapi_ntlm.so.* ${XIGMANAS_ROOTFS}/usr/lib
-	install -c -s -v ${XIGMANAS_WORLD}/usr/lib/libgssapi_spnego.so.* ${XIGMANAS_ROOTFS}/usr/lib
+#	install -c -s -v ${XIGMANAS_WORLD}/usr/lib/libgssapi_ntlm.so.* ${XIGMANAS_ROOTFS}/usr/lib
+#	install -c -s -v ${XIGMANAS_WORLD}/usr/lib/libgssapi_spnego.so.* ${XIGMANAS_ROOTFS}/usr/lib
 
 	# Cleanup.
 	rm -f /tmp/lib.list
@@ -2274,8 +2274,8 @@ $DIALOG --ascii-lines --title \"$XIGMANAS_PRODUCTNAME - Ports\" \\
 			if [ -f /var/db/pkg/local.sqlite ]; then
 				cp -p /var/db/pkg/local.sqlite $XIGMANAS_WORKINGDIR/pkg
 			fi
-			# pkg cannot register a name that already exists, so remove the selected
-			# ports from this temporary copy of the package database first.
+			# Local build fix: pkg cannot register a name that already exists, so drop
+			# the selected ports from this throw-away copy (host files are untouched).
 			for port in $(cat ${ports} | tr -d '"'); do
 				name=$(make -C ${XIGMANAS_SVNDIR}/build/ports/${port} -V PKGBASE);
 				[ -n "${name}" ] && [ -z "$(make -C ${XIGMANAS_SVNDIR}/build/ports/${port} -V NO_PKG_REGISTER)" ] && echo "PRAGMA foreign_keys=ON; DELETE FROM packages WHERE name='${name}';" | env PKG_DBDIR=$XIGMANAS_WORKINGDIR/pkg pkg shell;
