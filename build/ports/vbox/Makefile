@@ -13,7 +13,7 @@ DEPENDS_TARGET=	clean build stage
 
 BUILD_DEPENDS=	${NONEXISTENT}:emulators/virtualbox-ose-72
 BUILD_DEPENDS+=	${NONEXISTENT}:emulators/virtualbox-ose-kmod-72
-DEP_STAGEDIR=	${PORTSDIR}/emulators/virtualbox-ose-72/work/stage
+DEP_STAGEDIR=	${PORTSDIR}/emulators/virtualbox-ose-72/work-x11/stage
 KMOD_STAGEDIR=	${PORTSDIR}/emulators/virtualbox-ose-kmod-72/work/stage
 
 do-install:
