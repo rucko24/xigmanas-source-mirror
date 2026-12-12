@@ -330,7 +330,7 @@ if [ "$RUN_PRO" -eq 1 ]; then
 			'RRA:AVERAGE:0.5:144:1460'
 	fi
 	if [ -f "$FILE" ]; then
-		valnp=`echo -e "$TOP" | awk '/processes:/ {gsub("[,]", ""); {gsub("[:]", " "); print $2" "$1"  "$4" "$3"  "$6" "$5"  "$8" "$7"  "$10" "$9"  "$12" "$11"  "$14" "$13; exit}'`
+		valnp=`echo -e "$TOP" | awk '/processes:/ {gsub("[,]", ""); gsub("[:]", " "); print $2" "$1"  "$4" "$3"  "$6" "$5"  "$8" "$7"  "$10" "$9"  "$12" "$11"  "$14" "$13; exit}'`
 		CREATE_PVARS ${valnp}
 		/usr/local/bin/rrdtool update "$FILE" N:"$total":"$running":"$sleeping":"$waiting":"$starting":"$stopped":"$zombie" 2>> /tmp/rrdgraphs-error.log
 	fi
