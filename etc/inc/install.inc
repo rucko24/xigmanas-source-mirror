@@ -497,6 +497,13 @@ function install_check_version(string $disk) {
 		mwexec("/bin/rm -f -r {$mnt_cf_disk}");
 		return 1;
 	endif;
+//	Refuse to upgrade a system with a gvinum volume if the new release has no gvinum.
+	if((int)php_uname('r') >= 15 && (int)exec("/usr/local/bin/xml sel -t -v 'count(//gvinum/vdisk)' {$mnt_cf_disk}{$g['conf_path']}/config.xml") > 0):
+		mwexec("/sbin/umount {$mnt_cf_disk}");
+		mwexec("/bin/rm -f -r {$mnt_cf_disk}");
+		tui_wait_keypress("Upgrade refused. A gvinum RAID volume is configured and this release cannot access it. Boot the installed system, copy the data of the volume to another storage, delete the volume in Disks > Software RAID > RAID 0/1/5 and run the upgrade again. Nothing has been changed.");
+		return 1;
+	endif;
 //	Unmount the drive to be upgraded
 	if(1 == mwexec("/sbin/umount {$mnt_cf_disk}")):
 		write_console("Error: Failed to unmount '{$mnt_cf_disk}'!\n");

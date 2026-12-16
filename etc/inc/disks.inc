@@ -659,6 +659,10 @@ function disks_raid_gvinum_delete($uuid) {
 	if(!is_array($vdisk)):
 		return 1;
 	endif;
+//	without gvinum support only the configuration entry is removed
+	if((int)php_uname('r') >= 15):
+		return 0;
+	endif;
 	exec("/sbin/gvinum lv {$vdisk['name']}",$rawdata);
 	if(empty($rawdata[0])):
 		return 1;
