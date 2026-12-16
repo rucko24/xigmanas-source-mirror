@@ -2274,6 +2274,12 @@ $DIALOG --ascii-lines --title \"$XIGMANAS_PRODUCTNAME - Ports\" \\
 			if [ -f /var/db/pkg/local.sqlite ]; then
 				cp -p /var/db/pkg/local.sqlite $XIGMANAS_WORKINGDIR/pkg
 			fi
+			# pkg cannot register a name that already exists, so remove the selected
+			# ports from this temporary copy of the package database first.
+			for port in $(cat ${ports} | tr -d '"'); do
+				name=$(make -C ${XIGMANAS_SVNDIR}/build/ports/${port} -V PKGBASE);
+				[ -n "${name}" ] && [ -z "$(make -C ${XIGMANAS_SVNDIR}/build/ports/${port} -V NO_PKG_REGISTER)" ] && echo "PRAGMA foreign_keys=ON; DELETE FROM packages WHERE name='${name}';" | env PKG_DBDIR=$XIGMANAS_WORKINGDIR/pkg pkg shell;
+			done;
 			for port in $(cat ${ports} | tr -d '"'); do
 				echo;
 				echo "-------------------------------------------------------------------------------";
