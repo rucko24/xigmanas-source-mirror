@@ -1,6 +1,6 @@
---- sys/conf/newvers.sh.orig	2026-06-08 13:59:34.692682000 +0200
-+++ sys/conf/newvers.sh	2026-06-08 14:18:43.000000000 +0200
-@@ -300,7 +300,7 @@
+--- sys/conf/newvers.sh.orig	2026-12-16 15:28:21.002066000 +0100
++++ sys/conf/newvers.sh	2026-12-16 15:34:01.000000000 +0100
+@@ -302,7 +302,7 @@
  	VERINFO="${VERSION}${svn}${git}${gitup}${hg} ${i}"
  	VERSTR="${VERINFO}\\n"
  else
