@@ -79,8 +79,7 @@ For master node of WebGUI, carp advskew is assumed as 0 or 1.
 BUILD 14.5.0.5.xxxxx
 ====================
 Changes:
-- Upgrade underlying OS to 14.4-RELEASE P5.
-- Upgrade bash to v5.3p12.
+- Upgrade underlying OS to 14.5-RELEASE P5.
 - Upgrade dmidecode to v3.7.
 - Upgrade e2fsprogs to v1.47.4.
 - Upgrade iperf3 to v3.21.
@@ -93,10 +92,12 @@ Changes:
 - Upgrade netatalk to v4.4.3.
 - Upgrade nut to v2026.05.25.
 - Upgrade pecl-APCu to v5.1.28.
-- Upgrade php8 to v8.4.22.
 - Upgrade proftpd to v1.3.9b.
 - Upgrade rsync to v3.4.4.
 - Upgrade zoneinfo to v2026b.
+- Upgrade php8 to v8.4.28.
+- Upgrade bash to v5.3p20.
+- Upgrade arconf to v5.12.00.B28542.
 - 
 
 New:
