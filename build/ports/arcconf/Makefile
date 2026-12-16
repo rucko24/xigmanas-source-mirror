@@ -1,6 +1,6 @@
 PORTNAME=		arcconf
-DISTVERSION=	5.03.00.${BUILD}
-PORTREVISION=	1
+DISTVERSION=	5.12.00.${BUILD}
+PORTREVISION=	0
 CATEGORIES=	sysutils
 MASTER_SITES=	https://storage.microsemi.com/raid/storage_manager/
 DISTNAME=	arcconf_B${BUILD}
@@ -23,7 +23,7 @@ LIB_DEPENDS+=    libstdc++.so.6:lang/gcc${GCC_DEFAULT}
 
 USES=		zip
 USE_GCC=        yes
-BUILD=		27960
+BUILD=		28542
 
 .include <bsd.port.pre.mk>
 
