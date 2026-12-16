@@ -434,6 +434,8 @@ include 'fbegin.inc';
 	endif;
 	if(!empty($savemsg)):
 		print_info_box($savemsg);
+//		do not send the firmware image again when the page is reloaded
+		echo '<script>window.history.replaceState(null,"",window.location.href);</script>';
 	endif;
 	switch($page_mode):
 		case 'info':
