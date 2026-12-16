@@ -83,7 +83,14 @@ geom_load()
 
 _geom_start_vinum()
 {
-	local _name
+	local _name _msg
+
+	if [ "$(/usr/bin/uname -K)" -ge 1500000 ]; then
+		_msg="WARNING: A gvinum RAID volume is configured but this release has no gvinum support, its data is not accessible. Boot the previous version to recover the data."
+		echo "${_msg}"
+		/usr/bin/logger -p daemon.err "${_msg}"
+		return
+	fi
 
 	/usr/local/bin/xml sel -t -m "//gvinum/vdisk" \
 		-v "name" \

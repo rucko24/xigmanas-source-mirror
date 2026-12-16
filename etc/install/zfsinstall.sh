@@ -1063,6 +1063,26 @@ install_confirm()
 	fi
 }
 
+# Refuse to upgrade a system with a gvinum volume if the new release has no gvinum.
+# Do not test for /sbin/gvinum, an upgrade leaves the old binary behind.
+check_gvinum_upgrade()
+{
+	local _count
+
+	if [ "$(/usr/bin/uname -K)" -lt 1500000 ]; then
+		return 0
+	fi
+
+	_count=$(/usr/local/bin/xml sel -t -v "count(//gvinum/vdisk)" ${ALTROOT}/cf/conf/config.xml 2>/dev/null)
+	if [ "${_count:-0}" -gt 0 ]; then
+		cdialog --title "Upgrade refused" \
+		--backtitle "${PRDNAME} ${APPNAME} Installer" \
+		--msgbox "A gvinum RAID volume is configured on <${BOOTENV_ITEM}> and this release cannot access it. Boot the installed system, copy the data of the volume to another storage, delete the volume in Disks > Software RAID > RAID 0/1/5 and run the upgrade again. Nothing has been changed." 0 0
+		zpool_export
+		exit 1
+	fi
+}
+
 upgrade_confirm()
 {
 	cdialog --title "Proceed with ${PRDNAME} ${APPNAME} Upgrade" \
@@ -1319,6 +1339,7 @@ menu_zroot_update()
 	update_zroot_check
 	menu_beselect
 	update_bootpool_check
+	check_gvinum_upgrade
 	upgrade_confirm
 	upgrade_init
 }
@@ -1574,13 +1595,13 @@ menu_beselect()
 	fi
 
 	if [ "${items}" -eq 0 ]; then
-		eval "dialog --title 'Select Boot Environment' --msgbox 'No Boot Environments available!' 5 60" \
+		eval "cdialog --title 'Select Boot Environment' --msgbox 'No Boot Environments available!' 5 60" \
 		2>${tmpfile}
 		zpool_export
 		exit 1
 	fi
 
-	eval "dialog --backtitle '${PRDNAME} ${APPNAME} Installer' --title 'Select Boot Environment' \
+	eval "cdialog --backtitle '${PRDNAME} ${APPNAME} Installer' --title 'Select Boot Environment' \
 		--radiolist 'Select any Boot Environment you wish to upgrade, use [up] [down] keys to navigate the menu then select a item with the [spacebar].' \
 		${menuheight} 80 ${items} ${list}" \
 		2>${tmpfile}
