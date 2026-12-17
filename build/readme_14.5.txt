@@ -82,7 +82,6 @@ Changes:
 - Upgrade underlying OS to 14.5-RELEASE P5.
 - Upgrade dmidecode to version 3.7.
 - Upgrade e2fsprogs to version 1.47.4.
-- Upgrade iperf3 to version 3.21.
 - Upgrade open-vm-tools to version 13.0.10.
 - Upgrade virtualbox-ose to version 7.2.8.
 - Upgrade phpvirtualbox to version 7.2-3.
@@ -104,6 +103,7 @@ Changes:
 - Upgrade msmtp to version 1.8.34.
 - Upgrade nano to version 9.4.
 - Upgrade nut to version 2026.11.23.
+- Upgrade iperf3 to version 3.22.1.
 - 
 
 New:
