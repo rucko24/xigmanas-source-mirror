@@ -80,28 +80,29 @@ BUILD 14.5.0.5.xxxxx
 ====================
 Changes:
 - Upgrade underlying OS to 14.5-RELEASE P5.
-- Upgrade dmidecode to v3.7.
-- Upgrade e2fsprogs to v1.47.4.
-- Upgrade iperf3 to v3.21.
-- Upgrade open-vm-tools to v13.0.10.
-- Upgrade virtualbox-ose to 7.2.8.
-- Upgrade phpvirtualbox to 7.2-3.
-- Upgrade microcode amd to v20251202.
-- Upgrade nano to v9.0.
-- Upgrade netatalk to v4.4.3.
-- Upgrade nut to v2026.05.25.
-- Upgrade pecl-APCu to v5.1.28.
-- Upgrade proftpd to v1.3.9b.
-- Upgrade zoneinfo to v2026b.
-- Upgrade php8 to v8.4.28.
-- Upgrade bash to v5.3p20.
-- Upgrade arconf to v5.12.00.B28542.
-- Upgrade python to v.3.12.
-- Upgrade rsync to v.3.5.2.
-- Upgrade samba to v.4.22.11.
-- Upgrade lighttpd to v.1.4.85.
-- Upgrade syncthing to v.2.1.7.
-- Upgrade microcode intel to v20261110.
+- Upgrade dmidecode to version 3.7.
+- Upgrade e2fsprogs to version 1.47.4.
+- Upgrade iperf3 to version 3.21.
+- Upgrade open-vm-tools to version 13.0.10.
+- Upgrade virtualbox-ose to version 7.2.8.
+- Upgrade phpvirtualbox to version 7.2-3.
+- Upgrade microcode amd to version 20251202.
+- Upgrade nano to version 9.0.
+- Upgrade netatalk to version 4.4.3.
+- Upgrade nut to version 2026.05.25.
+- Upgrade pecl-APCu to version 5.1.28.
+- Upgrade proftpd to version 1.3.9b.
+- Upgrade zoneinfo to version 2026b.
+- Upgrade php8 to version 8.4.28.
+- Upgrade bash to version 5.3p20.
+- Upgrade arconf to version 5.12.00.B28542.
+- Upgrade python to version 3.12.
+- Upgrade rsync to version 3.5.2.
+- Upgrade samba to version 4.22.11.
+- Upgrade lighttpd to version 1.4.85.
+- Upgrade syncthing to version 2.1.7.
+- Upgrade microcode intel to version 20261110.
+- Upgrade cdialog to version 1.3-20260721.
 - 
 
 New:
