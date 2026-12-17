@@ -92,7 +92,6 @@ Changes:
 - Upgrade nut to version 2026.05.25.
 - Upgrade pecl-APCu to version 5.1.28.
 - Upgrade proftpd to version 1.3.9b.
-- Upgrade zoneinfo to version 2026b.
 - Upgrade php8 to version 8.4.28.
 - Upgrade bash to version 5.3p20.
 - Upgrade arconf to version 5.12.00.B28542.
@@ -103,6 +102,7 @@ Changes:
 - Upgrade syncthing to version 2.1.7.
 - Upgrade microcode intel to version 20261110.
 - Upgrade cdialog to version 1.3-20260721.
+- Upgrade zoneinfo to version 2026f.
 - 
 
 New:

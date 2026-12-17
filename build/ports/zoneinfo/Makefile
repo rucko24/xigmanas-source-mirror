@@ -1,6 +1,6 @@
 PORTNAME=		zoneinfo
 PORTREVISION=	0
-DISTVERSION=	2026b
+DISTVERSION=	2026f
 CATEGORIES=	misc
 MASTER_SITES=   https://data.iana.org/time-zones/releases/ \
 		ftp://ftp.iana.org/tz/releases/
