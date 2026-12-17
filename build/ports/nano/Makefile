@@ -1,5 +1,5 @@
 PORTNAME=		nano
-PORTVERSION=	9.0
+PORTVERSION=	9.4
 PORTREVISION?=  0
 CATEGORIES=	editors
 COMMENT=	Nano's ANOther editor, an enhanced free Pico clone
