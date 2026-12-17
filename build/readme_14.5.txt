@@ -101,6 +101,7 @@ Changes:
 - Upgrade rsync to v.3.5.2.
 - Upgrade samba to v.4.22.11.
 - Upgrade lighttpd to v.1.4.85.
+- Upgrade syncthing to v.2.1.7.
 - 
 
 New:
