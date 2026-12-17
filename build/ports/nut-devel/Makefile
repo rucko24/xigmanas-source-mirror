@@ -12,8 +12,8 @@ CONFLICTS=	nut-[0-9]*
 
 USE_GITHUB=	yes
 GH_ACCOUNT=	networkupstools
-GH_TAGNAME=	db633d1bd
-NUT_COMMIT_DATE=	2026.05.25
+GH_TAGNAME=	89fca354f
+NUT_COMMIT_DATE=	2026.11.23
 
 GNU_CONFIGURE=	yes
 USES=		autoreconf:build gmake libtool pkgconfig python:build
