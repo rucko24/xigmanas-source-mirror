@@ -3,14 +3,14 @@ msgstr ""
 "Project-Id-Version: XigmaNAS\n"
 "Report-Msgid-Bugs-To: zoon01 <zoon01@xigmanas.com>\n"
 "POT-Creation-Date: 2025-11-11 18:59+0000\n"
-"PO-Revision-Date: 2023-02-04 12:27+0000\n"
+"PO-Revision-Date: 2026-06-08 15:46+0000\n"
 "Last-Translator: rama <Unknown>\n"
 "Language-Team: XigmaNAS\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"X-Launchpad-Export-Date: 2025-11-18 15:52+0000\n"
-"X-Generator: Launchpad (build 1d08ffb47b836b8a4c9a0f11318dfdea7420ab6d)\n"
+"X-Launchpad-Export-Date: 2026-12-17 21:08+0000\n"
+"X-Generator: Launchpad (build ad3435025ed572908e02cefacc5d2ebc2ff11132)\n"
 "Language: cs_CZ\n"
 "X-Poedit-SourceCharset: utf-8\n"
 
@@ -18,7 +18,7 @@ msgid "Active Directory"
 msgstr "Active Directory"
 
 msgid "To use Active Directory the SMB service will be enabled as well."
-msgstr ""
+msgstr "Použití služby Active Directory v rámci SMB bude povoleno také."
 
 msgid "The following services will use AD authentication:"
 msgstr "Tyto služby budou používat ověřování vůči Active Directory:"
@@ -168,7 +168,7 @@ msgid "Save"
 msgstr "Uložit"
 
 msgid "Public Key Settings"
-msgstr ""
+msgstr "Nastavení veřejného klíče"
 
 msgid "User Settings"
 msgstr "Nastavení uživatele"
@@ -183,7 +183,7 @@ msgid "Password"
 msgstr "Heslo"
 
 msgid "Set User Password"
-msgstr ""
+msgstr "Nastavení uživatelského hesla"
 
 msgid "Help"
 msgstr "Nápověda"
@@ -282,10 +282,10 @@ msgid "Reload page"
 msgstr "Načíst stránku znovu"
 
 msgid "SMB"
-msgstr ""
+msgstr "SMB"
 
 msgid "testparm"
-msgstr ""
+msgstr "testparm"
 
 msgid "FTP"
 msgstr "FTP"
@@ -400,7 +400,7 @@ msgid "FTP User Information & Status"
 msgstr "Informace a stav FTP uživatele"
 
 msgid "IPMI Statistics"
-msgstr ""
+msgstr "IPMI statistiky"
 
 msgid "Sensor Information"
 msgstr "Informace ze senzoru"
@@ -430,13 +430,13 @@ msgid "Upper"
 msgstr "Horní"
 
 msgid "No IPMI Sensor data available."
-msgstr ""
+msgstr "data sensorů IPMI nejsou dostupná"
 
 msgid "FRU Information"
-msgstr ""
+msgstr "FRU informace"
 
 msgid "No IPMI FRU data available."
-msgstr ""
+msgstr "IPMI FRU data nejsou dostupná"
 
 msgid "iSCSI Target Information & Status"
 msgstr "Informace o a stav iSCSI cíle"
@@ -490,7 +490,7 @@ msgid "No RSYNC Client configured."
 msgstr "Nebyl nastaven žádný RSYNC klient."
 
 msgid "SMB is disabled."
-msgstr ""
+msgstr "SMB je zakázán."
 
 msgid "No information available."
 msgstr "Nejsou dostupné žádné informace."
@@ -1753,7 +1753,7 @@ msgid "Flags"
 msgstr "Příznaky"
 
 msgid "Use"
-msgstr ""
+msgstr "Použití"
 
 msgid "MTU"
 msgstr "MTU"
@@ -2192,7 +2192,7 @@ msgid "Unknown or Unformatted"
 msgstr "Neznámý nebo bez souborového systému"
 
 msgid "N/A"
-msgstr ""
+msgstr "není známo"
 
 msgid "Command output"
 msgstr "Výstup z příkazu"
@@ -2391,7 +2391,7 @@ msgid "Please check the documentation."
 msgstr "Podívejte se do dokumentace."
 
 msgid "S.M.A.R.T. Options"
-msgstr ""
+msgstr "volby S.M.A.R.T."
 
 msgid ""
 "This option allows you to set the file system of already formatted disks "
@@ -3022,10 +3022,10 @@ msgid "RAID1"
 msgstr "RAID1"
 
 msgid "RAID1 Status"
-msgstr ""
+msgstr "stav RADI1"
 
 msgid "RAID1 Details"
-msgstr ""
+msgstr "detaily RAID1"
 
 msgid "Rebuild the selected device forcibly."
 msgstr "Vynutit znovusestavení označeného zařízení."
@@ -3073,10 +3073,10 @@ msgid "RAID5"
 msgstr "RAID5"
 
 msgid "RAID5 Status"
-msgstr ""
+msgstr "stav RAID5"
 
 msgid "RAID5 Details"
-msgstr ""
+msgstr "detail RAID5"
 
 msgid "RAID-5"
 msgstr "RAID-5"
@@ -3091,10 +3091,10 @@ msgid "RAID0"
 msgstr "RAID0"
 
 msgid "RAID0 Status"
-msgstr ""
+msgstr "stav RAID0"
 
 msgid "RAID0 Details"
-msgstr ""
+msgstr "detaily RAID0"
 
 msgid "RAID-0"
 msgstr "RAID-0"
@@ -3167,7 +3167,7 @@ msgid "Snapshots"
 msgstr "Zachycené stavy"
 
 msgid "Scheduler"
-msgstr ""
+msgstr "Plánovač"
 
 msgid "Current"
 msgstr "Stávající"
@@ -3266,10 +3266,10 @@ msgstr ""
 "toho, provedeného prostřednictvím webového správního rozhraní."
 
 msgid "Import on-disk ZFS configuration"
-msgstr ""
+msgstr "Import ZFS konfigurace uložené on-disk"
 
 msgid "Force import on-disk ZFS configuration"
-msgstr ""
+msgstr "Vynutit import ZFS konfigurace uložené on-disk"
 
 msgid ""
 "This page reflects the configuration that has been created with the WebGUI."
@@ -3416,7 +3416,7 @@ msgid "Mixed"
 msgstr "Smíšené"
 
 msgid "No encryption"
-msgstr ""
+msgstr "Žádné šifrování"
 
 msgid "Use default encryption cipher suite"
 msgstr ""
@@ -3443,10 +3443,10 @@ msgid "Raw Key"
 msgstr ""
 
 msgid "Hex Key"
-msgstr ""
+msgstr "Hex klíč"
 
 msgid "Prompt"
-msgstr ""
+msgstr "Výzva"
 
 msgid "File"
 msgstr "Soubor"
@@ -3581,19 +3581,19 @@ msgid "Clone Configuration"
 msgstr "Klonovat nastavení"
 
 msgid "ZFS filesystem not found."
-msgstr ""
+msgstr "ZFS filesystém nebyl nalezen."
 
 msgid "ZFS filesystem properties not available."
-msgstr ""
+msgstr "Vlastnosti ZFS filesystému nejsou dostupné."
 
 msgid "ZFS Filesystem Information & Status"
-msgstr ""
+msgstr "ZFS filesystém - informace & Status"
 
 msgid "Information & Status"
 msgstr "Informace a stav"
 
 msgid "ZFS Filesystem Properties"
-msgstr ""
+msgstr "ZFS filesystém - vlastnosti"
 
 msgid "Properties"
 msgstr "Vlastnosti"
@@ -3632,25 +3632,25 @@ msgid "All"
 msgstr "Vše"
 
 msgid "Today"
-msgstr ""
+msgstr "Dnes"
 
 msgid "Yesterday"
-msgstr ""
+msgstr "Včera"
 
 msgid "Older than yesterday"
-msgstr ""
+msgstr "Starší než včerejší"
 
 msgid "This week"
-msgstr ""
+msgstr "Tento týden"
 
 msgid "Last week"
 msgstr "Minulý týden"
 
 msgid "Older than last week"
-msgstr ""
+msgstr "Starší než z minulého týdne"
 
 msgid "This month"
-msgstr ""
+msgstr "Tento měsíc"
 
 msgid "Last month"
 msgstr "Minulý měsíc"
@@ -3659,28 +3659,28 @@ msgid "Current and previous month"
 msgstr "Tento a následující měsíc"
 
 msgid "Older than last month"
-msgstr ""
+msgstr "Starší než z minulého měsíce"
 
 msgid "Current quarter"
-msgstr ""
+msgstr "Z tohoto čtvrtletí"
 
 msgid "Previous quarter"
-msgstr ""
+msgstr "Z minulého čtvrtletí"
 
 msgid "Older than previous quarter"
-msgstr ""
+msgstr "Starší než z minulého čtvrtletí"
 
 msgid "Current year"
 msgstr "Tento rok"
 
 msgid "Previous year"
-msgstr ""
+msgstr "Minulý rok"
 
 msgid "Current and previous year"
 msgstr "Tento a následující rok"
 
 msgid "Older than previous year"
-msgstr ""
+msgstr "Starší než z minulého roku"
 
 msgid "Snapshot"
 msgstr "Zachycený stav"

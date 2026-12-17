@@ -3,14 +3,14 @@ msgstr ""
 "Project-Id-Version: XigmaNAS\n"
 "Report-Msgid-Bugs-To: zoon01 <zoon01@xigmanas.com>\n"
 "POT-Creation-Date: 2025-11-11 18:59+0000\n"
-"PO-Revision-Date: 2023-02-20 18:06+0000\n"
-"Last-Translator: Evgeny Sokolov <sea1.150@gmail.com>\n"
+"PO-Revision-Date: 2026-12-17 16:52+0000\n"
+"Last-Translator: Dmitrii Romanov <Unknown>\n"
 "Language-Team: XigmaNAS\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"X-Launchpad-Export-Date: 2025-11-18 15:53+0000\n"
-"X-Generator: Launchpad (build 1d08ffb47b836b8a4c9a0f11318dfdea7420ab6d)\n"
+"X-Launchpad-Export-Date: 2026-12-17 21:09+0000\n"
+"X-Generator: Launchpad (build ad3435025ed572908e02cefacc5d2ebc2ff11132)\n"
 "X-Poedit-Country: RUSSIAN FEDERATION\n"
 "Language: \n"
 "X-Poedit-Language: Russian\n"
@@ -429,13 +429,13 @@ msgid "Upper"
 msgstr "Выше"
 
 msgid "No IPMI Sensor data available."
-msgstr ""
+msgstr "Данные датчика IPMI недоступны."
 
 msgid "FRU Information"
-msgstr ""
+msgstr "Информация FRU"
 
 msgid "No IPMI FRU data available."
-msgstr ""
+msgstr "Данные IPMI FRU недоступны."
 
 msgid "iSCSI Target Information & Status"
 msgstr "Информация и статус iSCSI Target"
@@ -3111,9 +3111,12 @@ msgstr "Пул не обнаружен."
 msgid ""
 "No pool was found. Try to force import from on-disk ZFS configuration."
 msgstr ""
+"Pool не обнаружен. Попробуйте принудительно импортировать конфигурацию ZFS с "
+"диска."
 
 msgid "No pool was found. Try to import from on-disk ZFS configuration."
 msgstr ""
+"Pool не обнаружен. Попробуйте импортировать конфигурацию ZFS с диска."
 
 msgid "Your ZFS system is not healthy."
 msgstr "Ваша система ZFS повреждена."
@@ -3239,10 +3242,10 @@ msgstr ""
 "помощью командной строки"
 
 msgid "Import on-disk ZFS configuration"
-msgstr ""
+msgstr "Импортировать конфигурацию ZFS с диска."
 
 msgid "Force import on-disk ZFS configuration"
-msgstr ""
+msgstr "Принудительный импорт конфигурации ZFS с диска"
 
 msgid ""
 "This page reflects the configuration that has been created with the WebGUI."
@@ -3388,34 +3391,34 @@ msgid "Mixed"
 msgstr "Смешанный"
 
 msgid "No encryption"
-msgstr ""
+msgstr "Без шифрования"
 
 msgid "Use default encryption cipher suite"
-msgstr ""
+msgstr "Использовать шифрование по умолчанию"
 
 msgid "Use aes-128-ccm encryption cipher suite"
-msgstr ""
+msgstr "Использовать aes-128-ccm шифрование"
 
 msgid "Use aes-192-ccm encryption cipher suite"
-msgstr ""
+msgstr "Использовать aes-192-ccm шифрование"
 
 msgid "Use aes-256-ccm encryption cipher suite"
-msgstr ""
+msgstr "Использовать aes-256-ccm шифрование"
 
 msgid "Use aes-128-gcm encryption cipher suite"
-msgstr ""
+msgstr "Использовать aes-128-gcm шифрование"
 
 msgid "Use aes-192-gcm encryption cipher suite"
-msgstr ""
+msgstr "Использовать aes-192-gcm шифрование"
 
 msgid "Use aes-256-gcm encryption cipher suite"
-msgstr ""
+msgstr "Использовать aes-256-gcm шифрование"
 
 msgid "Raw Key"
-msgstr ""
+msgstr "Необработанный ключ"
 
 msgid "Hex Key"
-msgstr ""
+msgstr "Hex ключ"
 
 msgid "Prompt"
 msgstr ""
@@ -4019,7 +4022,7 @@ msgstr ""
 "ZFS and add all supported feature flags on a pool)"
 
 msgid "Activate encryption feature"
-msgstr ""
+msgstr "Активировать функцию шифрования"
 
 msgid "Temporary Device"
 msgstr "Временное устройство"
@@ -4445,7 +4448,7 @@ msgid "Firmware Update"
 msgstr "Обновление прошивки"
 
 msgid "Boot Environments"
-msgstr ""
+msgstr "Среды запуска"
 
 msgid "Packages"
 msgstr "Пакеты"
@@ -5216,7 +5219,7 @@ msgid "GNU Lesser General Public License (LGPL)"
 msgstr "GNU Lesser General Public License (LGPL)"
 
 msgid "The Inner Net License, Version 2"
-msgstr ""
+msgstr "Внутренняя сетевая лицензия, версия 2"
 
 msgid "Mozilla Public License Version 2.0 (MPLv2)"
 msgstr "Mozilla Public License Version 2.0 (MPLv2)"
@@ -7332,6 +7335,13 @@ msgid ""
 "to the hosts allow parameter those hosts that should be permitted access. "
 "Leave this field empty to use default settings."
 msgstr ""
+"Эта опция представляет собой набор хостов, разделенных запятыми, пробелами "
+"или табуляцией, которым НЕ разрешен доступ к этому модулю. Если списки "
+"конфликтуют, приоритет имеет список разрешенных. В случае, если по умолчанию "
+"необходимо запретить все, используйте ключевое слово ALL (или маску сети "
+"0.0.0.0/0), а затем явно укажите в параметре Hosts Allow те хосты, которым "
+"должен быть разрешен доступ. Оставьте это поле пустым, чтобы использовать "
+"настройки по умолчанию."
 
 msgid ""
 "These parameters will be added to the module configuration in rsyncd.conf."
@@ -8402,100 +8412,106 @@ msgid "Reminder Settings"
 msgstr "Настройки напоминания"
 
 msgid "Locked"
-msgstr ""
+msgstr "Заблокировано"
 
 msgid "Delete Selected Boot Environments"
-msgstr ""
+msgstr "Удалить выбранную среду запуска"
 
 msgid "Do you really want to delete selected boot environments?"
-msgstr ""
+msgstr "Вы действительно хотите удалить выбранные переменные загрузки?"
 
 msgid "Failed to delete Boot Environment(s)."
-msgstr ""
+msgstr "Не удалось удалить загрузочную(е) среду(ы)"
 
 msgid "Age"
-msgstr ""
+msgstr "Возраст"
 
 msgid "Select"
-msgstr ""
+msgstr "Выбрать"
 
 msgid "Boot Environment"
-msgstr ""
+msgstr "Среда запуска"
 
 msgid "Active"
 msgstr "Активен"
 
 msgid "Mountpoint"
-msgstr ""
+msgstr "Точка подключения"
 
 msgid "Created"
-msgstr ""
+msgstr "Создано"
 
 msgid "Failed to create and/or activate Boot Environment."
-msgstr ""
+msgstr "Не удалось создать и/или активировать загрузочные переменные."
 
 msgid "Failed to create Boot Environment."
-msgstr ""
+msgstr "Не удалось создать загрузочные переменные."
 
 msgid ""
 "Activate Boot Environment after creation, note that system reboot is "
 "required for this boot environment to take place."
 msgstr ""
+"Активировать загрузочные переменные после создания. Обратите внимание, что "
+"для работы этих загрузочных переменных требуется перезагрузка системы."
 
 msgid ""
 "Append the date in the following format: YYYY-MM-DD-HHMMSS, if the name "
 "field is empty, the date will always be used as the boot environment name."
 msgstr ""
+"Добавьте дату в следующем формате: ГГГГ-ММ-ДД-ччммсс. Если поле имени пусто, "
+"дата будет всегда использоваться в качестве загрузочной переменной."
 
 #, php-format
 msgid "For additional information about boot environments and %s,"
-msgstr ""
+msgstr "Для дополнительной информации о загрузочных переменных и %s,"
 
 msgid "Failed to activate Boot Environment."
-msgstr ""
+msgstr "Не удалось активировать загрузочную переменную."
 
 msgid "Failed to rename Boot Environment."
-msgstr ""
+msgstr "Не удалось переименовать загрузочную переменную."
 
 msgid "Failed to mount Boot Environment."
-msgstr ""
+msgstr "Не удалось смонтировать загрузочную переменную."
 
 msgid "Failed to unmount Boot Environment."
-msgstr ""
+msgstr "Не удалось отключить загрузочную переменную."
 
 msgid "Failed to delete Boot Environment."
-msgstr ""
+msgstr "Не удалось удалить загрузочную переменную."
 
 msgid "Edit Boot Environment"
-msgstr ""
+msgstr "Изменить загрузочную переменную."
 
 msgid "Rename"
-msgstr ""
+msgstr "Переименовать"
 
 msgid "Mount"
-msgstr ""
+msgstr "Монтировать"
 
 msgid "Unmount"
-msgstr ""
+msgstr "Размонтировать"
 
 msgid "Append the date in the following format: YYYY-MM-DD-HHMMSS."
-msgstr ""
+msgstr "Добавьте дату в следующем формате: ГГГГ-ММ-ДД-ччммсс."
 
 msgid "Force"
-msgstr ""
+msgstr "Принудительно"
 
 msgid ""
 "Destroy the boot environment and its origin if any, without confirmation."
 msgstr ""
+"Уничтожьте загрузочную переменную и ее источник, если таковой имеется, без "
+"подтверждения."
 
 msgid "No boot environmen information available."
-msgstr ""
+msgstr "Информация о загрузочной переменной отсутствует."
 
 msgid "Boot Environment List"
-msgstr ""
+msgstr "Список загрузочных переменных"
 
 msgid "Boot Environment Snapshots"
-msgstr ""
+msgstr "Снимок загрузочных переменных"
 
 msgid "Add job"
 msgstr "Добавить задание"
@@ -8640,6 +8656,8 @@ msgstr "Email отправителя для отправки системных 
 msgid ""
 "Destination email address. Multiple email addresses are separated by a comma."
 msgstr ""
+"Адрес электронной почты получателя. Несколько адресов электронной почты "
+"разделённых запятой."
 
 msgid "Outgoing SMTP mail server address."
 msgstr "Адрес SMTP-сервера исходящей почты"
@@ -9546,11 +9564,13 @@ msgid "phpVirtualBox"
 msgstr "phpVirtualBox"
 
 msgid "Security Warning!"
-msgstr ""
+msgstr "Предупреждение системы безопасности!"
 
 msgid ""
 "Be careful when turning on above device options in production environments."
 msgstr ""
+"Будьте осторожны при включении вышеуказанных параметров устройства в "
+"продуктовых средах."
 
 msgid "No configured bridge interfaces."
 msgstr "Нет настроенных интерфейсов моста."
@@ -10129,6 +10149,8 @@ msgid ""
 "Restricted - Inherit ACEs except \"write ACL\" and \"write owner\" "
 "permissions"
 msgstr ""
+"Ограничено — наследует элементы управления доступом, за исключением "
+"разрешений «запись ACL» и «запись владельца»."
 
 msgid "Passthrough - Inherit all inheritable ACEs without any modifications"
 msgstr ""
@@ -10187,7 +10209,7 @@ msgstr ""
 "активен флаг функции lz4_compress, в противном случае используется LZJB."
 
 msgid "Zstandard Compression"
-msgstr ""
+msgstr "Zstandard сжатие"
 
 msgid "Fast Zstandard Compression"
 msgstr "Fast Zstandard Compression"
@@ -10323,7 +10345,7 @@ msgid "Skein, Verify"
 msgstr "Skein, сравнение"
 
 msgid "Edon-R, Verify"
-msgstr ""
+msgstr "Edon-R, проверка"
 
 msgid ""
 " Controls whether device nodes can be opened on this file system. The "
@@ -10400,7 +10422,7 @@ msgid "Auto mount"
 msgstr "Автоматическое монтирование"
 
 msgid "User defined mount point"
-msgstr ""
+msgstr "Определяемая пользователем точка монтирования"
 
 msgid "Do not mount"
 msgstr "Не монтировать"
@@ -10468,10 +10490,10 @@ msgstr ""
 "Ограничивает объем пространства, которое может использовать набор данных."
 
 msgid "Refquota type."
-msgstr ""
+msgstr "Тип эталона квоты."
 
 msgid "User defined refquota"
-msgstr ""
+msgstr "Определённая пользователем эталон квоты."
 
 msgid ""
 "Defines the minimum amount of space guaranteed to a dataset, not including "
@@ -10481,10 +10503,10 @@ msgstr ""
 "данных, не включая его потомков."
 
 msgid "Refreservation type."
-msgstr ""
+msgstr "Тип эталона резерва."
 
 msgid "User defined refreservation"
-msgstr ""
+msgstr "Определённый пользователем эталон резерва."
 
 msgid ""
 "Turning this property on causes the access time to be updated relative to "
@@ -10499,10 +10521,10 @@ msgstr ""
 "Минимальный объем пространства, гарантированный набору данных и его потомкам."
 
 msgid "Reservation type."
-msgstr ""
+msgstr "Тип резерва."
 
 msgid "User defined reservation"
-msgstr ""
+msgstr "Определённый пользователем резерв."
 
 msgid "Controls what is cached in the secondary cache (L2ARC)."
 msgstr "Управление кэшем во вторичном кэше (L2ARC)."
@@ -10521,7 +10543,7 @@ msgid "Controls whether the set-UID bit is respected for the file system."
 msgstr "Управляет соблюдается ли бит set-UID для файловой системы."
 
 msgid "Share NFS options."
-msgstr ""
+msgstr "Опции доступа NFS"
 
 msgid "Controls whether the file system is shared via NFS."
 msgstr ""
@@ -10537,7 +10559,7 @@ msgid "Custom sharing"
 msgstr "Пользовательский общий доступ"
 
 msgid "Share SMB options."
-msgstr ""
+msgstr "Опции доступа SMB"
 
 msgid "Controls whether the file system is shared via SMB."
 msgstr ""
@@ -10568,7 +10590,7 @@ msgid "Snapshot limit"
 msgstr "Предел снимков"
 
 msgid "User defined limit"
-msgstr ""
+msgstr "Определённый пользователем лимит"
 
 msgid ""
 "This value represents the threshold block size for including small file "
@@ -10611,7 +10633,7 @@ msgstr ""
 "Controls whether extended attributes are enabled for this file system."
 
 msgid "System attribute based xattrs"
-msgstr ""
+msgstr "xattrs на основе системных атрибутов"
 
 msgid "No ZFS filesystem information available."
 msgstr "Информация о файловой системе ZFS недоступна."
@@ -10702,7 +10724,7 @@ msgid "Defer Destroy"
 msgstr "Отложить Уничтожение"
 
 msgid "Encryption Root"
-msgstr ""
+msgstr "Корень шифрования"
 
 msgid "Filesystem Count"
 msgstr "Счетчик файловой системы"
@@ -10732,25 +10754,25 @@ msgid "Redact Snaps"
 msgstr ""
 
 msgid "Refcompressratio"
-msgstr ""
+msgstr "Эталонный коэффициент сжатия"
 
 msgid "Referenced"
 msgstr "Ссылается"
 
 msgid "Snapshot Count"
-msgstr ""
+msgstr "Количество снимков"
 
 msgid "Used by Children"
-msgstr ""
+msgstr "Используется детьми"
 
 msgid "Used by Dataset"
-msgstr ""
+msgstr "Используется набором данных"
 
 msgid "Used by Refreservation"
-msgstr ""
+msgstr "Используется эталонным резервом"
 
 msgid "Used by Snapshots"
-msgstr ""
+msgstr "Используется снимками"
 
 msgid "Userrefs"
 msgstr ""
@@ -10780,7 +10802,7 @@ msgid "GZIP Compression Level"
 msgstr "Уровень сжатия GZIP"
 
 msgid "Zstandard Compression Level"
-msgstr ""
+msgstr "Zstandard уровень сжатия"
 
 msgid "Fast Zstandard Compression Level"
 msgstr "Fast Zstandard Compression Level"
@@ -10819,10 +10841,10 @@ msgid "Non-blocking Mandatory Locks"
 msgstr "Неблокирующие обязательные блокировки"
 
 msgid "Overlay Mount"
-msgstr ""
+msgstr "Монтирование поверх"
 
 msgid "PBKDF2 Iterations"
-msgstr ""
+msgstr "PBKDF2 итерации"
 
 msgid "Primary Cache"
 msgstr "Первичный кеш"
@@ -10837,19 +10859,19 @@ msgid "Refquota"
 msgstr "Refquota"
 
 msgid "Refquota Type"
-msgstr ""
+msgstr "Тип эталонной квоты"
 
 msgid "Refreservation"
 msgstr "Refreservation"
 
 msgid "Refreservation Type"
-msgstr ""
+msgstr "Тип эталонного резерва"
 
 msgid "Relatime"
 msgstr ""
 
 msgid "Reservation Type"
-msgstr ""
+msgstr "Тип резерва"
 
 msgid "Secondary Cache"
 msgstr "Вторичный кеш"
@@ -10858,19 +10880,19 @@ msgid "Setuid"
 msgstr ""
 
 msgid "Share NFS Options"
-msgstr ""
+msgstr "Опции NFS доступа"
 
 msgid "Share NFS Type"
-msgstr ""
+msgstr "Тип NFS доступа"
 
 msgid "Share SMB Options"
-msgstr ""
+msgstr "Опции SMB доступа"
 
 msgid "Share SMB Type"
-msgstr ""
+msgstr "Тип SMB доступа"
 
 msgid "Snapshot Device Visibility"
-msgstr ""
+msgstr "Видимость моментального снимка устройства"
 
 msgid "Snapshot Folder Visibility"
 msgstr "Видимость папки моментального снимка"
@@ -10879,7 +10901,7 @@ msgid "Snapshot Limit"
 msgstr "Ограничение на моментальный снимок"
 
 msgid "Threshold Small Block Size"
-msgstr ""
+msgstr "Предел размера малого блока"
 
 msgid "Synchronous Requests Behaviour"
 msgstr "Поведение синхронных запросов"
@@ -10906,7 +10928,7 @@ msgid "Capacity Critical Threshold"
 msgstr "Критический порог емкости"
 
 msgid "Extended Destroy"
-msgstr ""
+msgstr "Подробное уничтожение"
 
 msgid ""
 "Display Used/Avail information from the filesystem instead of the Alloc/Free "
@@ -10965,12 +10987,14 @@ msgid "Must be a number between 90 and 95."
 msgstr "Должно быть число от 90 до 95."
 
 msgid "Destroy dataset and its dependents."
-msgstr ""
+msgstr "Уничтожить набор данных и его зависимые объекты."
 
 msgid ""
 "When enabled, destroying a dataset will also destroy all dependents "
 "(datasets, snapshots and clones)."
 msgstr ""
+"Если этот параметр включен, уничтожение набора данных также приведет к "
+"уничтожению всех зависимых объектов (наборов данных, снимков и клонов)."
 
 msgid "Lifetime"
 msgstr "Пожизненно"
@@ -14516,7 +14540,7 @@ msgstr ""
 "'Сетевом окружении'."
 
 msgid "Permit guest connections only."
-msgstr ""
+msgstr "Разрешить только гостевые подключения."
 
 msgid "Enable permission inheritance."
 msgstr "Включить наследование разрешений."
@@ -14651,7 +14675,7 @@ msgid "Browseable"
 msgstr "Просматриваемый"
 
 msgid "Guest Only"
-msgstr ""
+msgstr "Только для гостей"
 
 msgid "Inherit Permissions"
 msgstr "Наследовать права доступа"
@@ -14732,13 +14756,13 @@ msgid "Client Min. Protocol"
 msgstr "Минимальный протокол клиента"
 
 msgid "Server Signing"
-msgstr ""
+msgstr "Подписание сервера"
 
 msgid "Server SMB Encryption"
-msgstr ""
+msgstr "SMB-шифрование сервера"
 
 msgid "Client SMB Encryption"
-msgstr ""
+msgstr "SMB-шифрование клиента"
 
 msgid ""
 "This option affects how clients respond to Samba and is one of the most "
@@ -14808,25 +14832,31 @@ msgid ""
 "This controls whether the client is allowed or required to use SMB1 and SMB2 "
 "signing."
 msgstr ""
+"Это определяет, допустимо или необходимо использовать клиенту подписывание "
+"SMB1 и SMB2."
 
 msgid "Mandatory"
-msgstr ""
+msgstr "Обязательный"
 
 msgid ""
 "This parameter controls whether a remote client is allowed or required to "
 "use SMB encryption. (Effects for SMB3 and newer)."
 msgstr ""
+"Этот параметр определяет, допустимо или необходимо удаленному клиенту "
+"использовать шифрование SMB. (Влияет на SMB3 и новее)."
 
 msgid "Desired"
-msgstr ""
+msgstr "Желательный"
 
 msgid "Required "
-msgstr ""
+msgstr "Требуется "
 
 msgid ""
 "This parameter controls whether a client should try or is required to use "
 "SMB encryption. (Effects for SMB3 and newer)."
 msgstr ""
+"Этот параметр определяет, должен ли клиент пытаться использовать шифрование "
+"SMB или ему обязательно это сделать. (Влияет на SMB3 и новее)."
 
 msgid "The NetBIOS name of this Samba server."
 msgstr "NetBIOS-имя этого сервера Samba."
@@ -14900,7 +14930,7 @@ msgstr "Указывает кодировку Unix-машины, на котор
 msgid ""
 "The value of the parameter allows the debug level (logging level) to be "
 "specified."
-msgstr ""
+msgstr "Значение параметра позволяет указать уровень журналирования."
 
 msgid "Minimum"
 msgstr "Минимальный"
@@ -15675,16 +15705,16 @@ msgstr ""
 "классу обслуживания IEEE 802.1p и соответствует уровню приоритета кадра."
 
 msgid "Best effort (default)"
-msgstr ""
+msgstr "Лучшее из возможного (по умолчанию)"
 
 msgid "Background (lowest)"
-msgstr ""
+msgstr "Фоновый (самый низкий)"
 
 msgid "Excellent effort"
 msgstr ""
 
 msgid "Critical applications"
-msgstr ""
+msgstr "Критические приложения"
 
 msgid "Video < 100ms latency"
 msgstr "Задержка видео < 100мс"
