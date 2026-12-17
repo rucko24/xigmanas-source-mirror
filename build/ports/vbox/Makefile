@@ -39,9 +39,9 @@ do-install:
 	@${RM} -rf ${XIGMANAS_ROOTFS}/usr/local/share/virtualbox-ose
 	@${CP} -Rpv ${DEP_STAGEDIR}${PREFIX}/share/virtualbox-ose ${XIGMANAS_ROOTFS}/usr/local/share
 # misc
-	@${MKDIR} -p ${XIGMANAS_ROOTFS}/usr/local/lib/python3.11/site-packages
-	@${CP} -Rpv ${DEP_STAGEDIR}${PREFIX}/lib/python3.11/site-packages/vboxapi ${XIGMANAS_ROOTFS}/usr/local/lib/python3.11/site-packages
-	@${CP} -Rpv ${DEP_STAGEDIR}${PREFIX}/lib/python3.11/site-packages/xpcom ${XIGMANAS_ROOTFS}/usr/local/lib/python3.11/site-packages
+	@${MKDIR} -p ${XIGMANAS_ROOTFS}/usr/local/lib/python3.12/site-packages
+	@${CP} -Rpv ${DEP_STAGEDIR}${PREFIX}/lib/python3.12/site-packages/vboxapi ${XIGMANAS_ROOTFS}/usr/local/lib/python3.12/site-packages
+	@${CP} -Rpv ${DEP_STAGEDIR}${PREFIX}/lib/python3.12/site-packages/xpcom ${XIGMANAS_ROOTFS}/usr/local/lib/python3.12/site-packages
 # KMOD_STAGEDIR
 	@${INSTALL_SCRIPT} -v ${KMOD_STAGEDIR}${PREFIX}/etc/rc.d/vboxnet ${XIGMANAS_ROOTFS}/usr/local/etc/rc.d
 # boot/modules

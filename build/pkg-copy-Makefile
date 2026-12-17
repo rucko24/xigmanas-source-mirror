@@ -17,15 +17,15 @@ MKDIR = mkdir
 WWWDIR = /usr/local/www/phpvirtualbox
 
 SITE_PERL = ${PREFIX}/lib/perl5/site_perl
-PYTHON_SITELIBDIR = /usr/local/lib/python3.11/site-packages
-PYTHON_SITELIBDIR = /usr/local/lib/python3.11/site-packages
+PYTHON_SITELIBDIR = /usr/local/lib/python3.12/site-packages
+PYTHON_SITELIBDIR = /usr/local/lib/python3.12/site-packages
 
 ECHO_CMD = echo
 XZ_CMD = xz
 TAR = tar
 WRKSRC = /tmp/work-zone
 
-all: pkg-copy phpmyadmin php84-mods mariadb118 vbox py-wsdd minidlna python311 gettext opie #openzfs
+all: pkg-copy phpmyadmin php84-mods mariadb118 vbox py-wsdd minidlna python312 gettext opie #openzfs
 pkg-copy:
 
 ### bash/Makefile
@@ -529,9 +529,9 @@ pkg-copy:
 	@${CP} -pv ${SITE_PERL}/RRDp.pm ${XIGMANAS_ROOTFS}${SITE_PERL}
 	@${MKDIR} -p ${XIGMANAS_ROOTFS}${PYTHON_SITELIBDIR}
 
-## py311-rrdtool
+## py312-rrdtool
 
-	@${INSTALL_PROGRAM} -v ${PYTHON_SITELIBDIR}/rrdtool.cpython-311.so ${XIGMANAS_ROOTFS}${PYTHON_SITELIBDIR}
+	@${INSTALL_PROGRAM} -v ${PYTHON_SITELIBDIR}/rrdtool.cpython-312.so ${XIGMANAS_ROOTFS}${PYTHON_SITELIBDIR}
 
 ## dejavu
 # fonts
@@ -594,15 +594,15 @@ pkg-copy:
 	@${MKDIR} -p ${XIGMANAS_ROOTFS}${PREFIX}/include
 	@${CP} -Rpv ${PREFIX}/include/samba4 ${XIGMANAS_ROOTFS}${PREFIX}/include/
 
-# python3.11
-	@${MKDIR} -p ${XIGMANAS_ROOTFS}${PREFIX}/lib/python3.11/site-packages
-	for file in talloc.cpython-311.so tdb.cpython-311.so ldb.cpython-311.so; do \
-		${CP} -pv ${PREFIX}/lib/python3.11/site-packages/$${file} ${XIGMANAS_ROOTFS}${PREFIX}/lib/python3.11/site-packages; \
+# python3.12
+	@${MKDIR} -p ${XIGMANAS_ROOTFS}${PREFIX}/lib/python3.12/site-packages
+	for file in talloc.cpython-312.so tdb.cpython-312.so ldb.cpython-312.so; do \
+		${CP} -pv ${PREFIX}/lib/python3.12/site-packages/$${file} ${XIGMANAS_ROOTFS}${PREFIX}/lib/python3.12/site-packages; \
 	done
-	@${CP} -Rpv ${PREFIX}/lib/python3.11/site-packages/dns ${XIGMANAS_ROOTFS}${PREFIX}/lib/python3.11/site-packages
+	@${CP} -Rpv ${PREFIX}/lib/python3.12/site-packages/dns ${XIGMANAS_ROOTFS}${PREFIX}/lib/python3.12/site-packages
 # copy required modules dns markdown
-	@${CP} -Rpv ${PREFIX}/lib/python3.11/site-packages/dns ${XIGMANAS_ROOTFS}${PREFIX}/lib/python3.11/site-packages
-	@${CP} -Rpv ${PREFIX}/lib/python3.11/site-packages/markdown ${XIGMANAS_ROOTFS}${PREFIX}/lib/python3.11/site-packages
+	@${CP} -Rpv ${PREFIX}/lib/python3.12/site-packages/dns ${XIGMANAS_ROOTFS}${PREFIX}/lib/python3.12/site-packages
+	@${CP} -Rpv ${PREFIX}/lib/python3.12/site-packages/markdown ${XIGMANAS_ROOTFS}${PREFIX}/lib/python3.12/site-packages
 ### samba-nsupdate	
 	@${CP} -pv ${PREFIX}/bin/samba-nsupdate ${XIGMANAS_ROOTFS}${PREFIX}/bin
 # libexec
@@ -764,11 +764,11 @@ vbox:
 	@${RM} -rf ${XIGMANAS_ROOTFS}/usr/local/share/virtualbox-ose
 	@${CP} -Rpv ${XIGMANAS_PKG_STAGE}/vbox/${PREFIX}/share/virtualbox-ose ${XIGMANAS_ROOTFS}/usr/local/share
 # misc
-	@${MKDIR} -p ${XIGMANAS_ROOTFS}/usr/local/lib/python3.11/site-packages
-	# @${CP} -Rpv ${PREFIX}/lib/python3.11/site-packages/vboxapi ${XIGMANAS_ROOTFS}/usr/local/lib/python3.11/site-packages
-	# @${CP} -Rpv ${PREFIX}/lib/python3.11/site-packages/xpcom ${XIGMANAS_ROOTFS}/usr/local/lib/python3.11/site-packages
-	# @${CP} -Rpv ${XIGMANAS_PKG_STAGE}/vbox/${PREFIX}/lib/python3.11/site-packages/vboxapi ${XIGMANAS_ROOTFS}/usr/local/lib/python3.11/site-packages
-	# @${CP} -Rpv ${XIGMANAS_PKG_STAGE}/vbox/${PREFIX}/lib/python3.11/site-packages/xpcom ${XIGMANAS_ROOTFS}/usr/local/lib/python3.11/site-packages
+	@${MKDIR} -p ${XIGMANAS_ROOTFS}/usr/local/lib/python3.12/site-packages
+	# @${CP} -Rpv ${PREFIX}/lib/python3.12/site-packages/vboxapi ${XIGMANAS_ROOTFS}/usr/local/lib/python3.12/site-packages
+	# @${CP} -Rpv ${PREFIX}/lib/python3.12/site-packages/xpcom ${XIGMANAS_ROOTFS}/usr/local/lib/python3.12/site-packages
+	# @${CP} -Rpv ${XIGMANAS_PKG_STAGE}/vbox/${PREFIX}/lib/python3.12/site-packages/vboxapi ${XIGMANAS_ROOTFS}/usr/local/lib/python3.12/site-packages
+	# @${CP} -Rpv ${XIGMANAS_PKG_STAGE}/vbox/${PREFIX}/lib/python3.12/site-packages/xpcom ${XIGMANAS_ROOTFS}/usr/local/lib/python3.12/site-packages
 
 ### vbox-additions/Makefile
 vbox-additions:
@@ -853,22 +853,22 @@ gettext:
 	@echo "Start install gettext to ${XIGMANAS_ROOTFS}"
 	@${INSTALL_PROGRAM} -v ${PREFIX}/bin/gettext ${XIGMANAS_ROOTFS}/usr/local/bin
 
-### python311/Makefile
-python311:
-	@echo "Start install python311 to ${XIGMANAS_ROOTFS}"
+### python312/Makefile
+python312:
+	@echo "Start install python312 to ${XIGMANAS_ROOTFS}"
 # bin
-.for file in python3.11
+.for file in python3.12
 	@${INSTALL_PROGRAM} -v /usr/local/bin/${file} ${XIGMANAS_ROOTFS}/usr/local/bin
 .endfor
 # lib
-	touch ${XIGMANAS_ROOTFS}${PREFIX}/lib/libpython3.11.so.1.0-gdb.py
-.for file in python3.11
-	find ${XIGMANAS_ROOTFS}${PREFIX}/lib/libpython3.11.so.1.0-gdb.py -delete
+	touch ${XIGMANAS_ROOTFS}${PREFIX}/lib/libpython3.12.so.1.0-gdb.py
+.for file in python3.12
+	find ${XIGMANAS_ROOTFS}${PREFIX}/lib/libpython3.12.so.1.0-gdb.py -delete
 .endfor
-	@${INSTALL_PROGRAM} -v /usr/local/lib/libpython3.11.so.1.0 ${XIGMANAS_ROOTFS}${PREFIX}/lib
-	@${LN} -f -v -s libpython3.11.so.1.0 ${XIGMANAS_ROOTFS}${PREFIX}/lib/libpython3.11.so
-	@${LN} -f -v -s libpython3.11.so.1.0 ${XIGMANAS_ROOTFS}${PREFIX}/lib/libpython3.11.so.1
-	${CP} -Rpv ${PREFIX}/lib/python3.11 ${XIGMANAS_ROOTFS}/usr/local/lib
+	@${INSTALL_PROGRAM} -v /usr/local/lib/libpython3.12.so.1.0 ${XIGMANAS_ROOTFS}${PREFIX}/lib
+	@${LN} -f -v -s libpython3.12.so.1.0 ${XIGMANAS_ROOTFS}${PREFIX}/lib/libpython3.12.so
+	@${LN} -f -v -s libpython3.12.so.1.0 ${XIGMANAS_ROOTFS}${PREFIX}/lib/libpython3.12.so.1
+	${CP} -Rpv ${PREFIX}/lib/python3.12 ${XIGMANAS_ROOTFS}/usr/local/lib
 	${RM} -rfv ${XIGMANAS_ROOTFS}/usr/local/lib/python3*/test
 
 ### opie
