@@ -1,6 +1,6 @@
 PORTNAME=	sudo
 PORTVERSION=	1.9.17p2
-PORTREVISION=	0
+PORTREVISION=	3
 CATEGORIES=	security
 MASTER_SITES=	SUDO
 
@@ -30,6 +30,7 @@ CONFIGURE_ARGS=	--mandir=${PREFIX}/share/man \
 		--with-logincap \
 		--with-long-otp-prompt \
 		--with-rundir=/var/run/sudo \
+		--with-secure-path-value=/sbin:/bin:/usr/sbin:/usr/bin:${LOCALBASE}/sbin:${LOCALBASE}/bin \
 		--with-tty-tickets
 LDFLAGS+=	-lgcc
 
@@ -91,7 +92,8 @@ SSL_CONFIGURE_ON=	--enable-openssl=${OPENSSLBASE}
 
 .if ${FLAVOR:U} == sssd
 RUN_DEPENDS+=		sssd:security/sssd2
-CONFIGURE_ARGS+=	--with-sssd
+CONFIGURE_ARGS+=	--with-sssd \
+			--with-sssd-conf=${LOCALBASE}/etc/sssd/sssd.conf
 .endif
 
 LOGFAC?=		authpriv
@@ -114,7 +116,7 @@ CONFIGURE_ARGS+=	--enable-kerb5-instance="${SUDO_KERB5_INSTANCE}"
 
 .include <bsd.port.options.mk>
 
-.if ${OPSYS} == FreeBSD && ${OSVERSION} >= 1400072
+.if ${OPSYS} == FreeBSD
 . if ${PORT_OPTIONS:MOPIE}
 BUILD_DEPENDS+=	opie>0:security/opie
 RUN_DEPENDS+=	opie>0:security/opie
