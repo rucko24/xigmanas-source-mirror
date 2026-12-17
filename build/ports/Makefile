@@ -46,7 +46,7 @@
     SUBDIR += phpmyadmin
     SUBDIR += phpvirtualbox
     SUBDIR += proftpd
-    SUBDIR += python311
+    SUBDIR += python312
     SUBDIR += py-wsdd
     SUBDIR += rconf
     SUBDIR += rrdtool

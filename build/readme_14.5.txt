@@ -98,6 +98,7 @@ Changes:
 - Upgrade php8 to v8.4.28.
 - Upgrade bash to v5.3p20.
 - Upgrade arconf to v5.12.00.B28542.
+- Upgrade python to v.3.12.
 - 
 
 New:
