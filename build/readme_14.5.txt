@@ -83,7 +83,6 @@ Changes:
 - Upgrade dmidecode to version 3.7.
 - Upgrade e2fsprogs to version 1.47.4.
 - Upgrade open-vm-tools to version 13.0.10.
-- Upgrade virtualbox-ose to version 7.2.8.
 - Upgrade phpvirtualbox to version 7.2-3.
 - Upgrade microcode amd to version 20251202.
 - Upgrade netatalk to version 4.4.3.
@@ -104,6 +103,7 @@ Changes:
 - Upgrade nano to version 9.4.
 - Upgrade nut to version 2026.11.23.
 - Upgrade iperf3 to version 3.22.1.
+- Upgrade virtualbox-ose to version 7.2.22.
 - 
 
 New:
