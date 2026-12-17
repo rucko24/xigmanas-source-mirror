@@ -3,14 +3,14 @@ msgstr ""
 "Project-Id-Version: XigmaNAS\n"
 "Report-Msgid-Bugs-To: zoon01 <zoon01@xigmanas.com>\n"
 "POT-Creation-Date: 2025-11-11 18:59+0000\n"
-"PO-Revision-Date: 2025-01-24 15:08+0000\n"
-"Last-Translator: Marius Lund <Unknown>\n"
+"PO-Revision-Date: 2026-06-08 15:48+0000\n"
+"Last-Translator: Øyvind Edvardsen <Unknown>\n"
 "Language-Team: XigmaNAS\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"X-Launchpad-Export-Date: 2025-11-18 15:53+0000\n"
-"X-Generator: Launchpad (build 1d08ffb47b836b8a4c9a0f11318dfdea7420ab6d)\n"
+"X-Launchpad-Export-Date: 2026-12-17 21:09+0000\n"
+"X-Generator: Launchpad (build ad3435025ed572908e02cefacc5d2ebc2ff11132)\n"
 "X-Poedit-Country: NORWAY\n"
 "Language: \n"
 "X-Poedit-Language: Norwegian Bokmal\n"
@@ -20,10 +20,10 @@ msgid "Active Directory"
 msgstr "Active Directory"
 
 msgid "To use Active Directory the SMB service will be enabled as well."
-msgstr "For å bruke Active Direcory så vil SMB tjenesten bli skrudd på også."
+msgstr "For å bruke Active Direcory vil også SMB-tjenesten bli skrudd på."
 
 msgid "The following services will use AD authentication:"
-msgstr ""
+msgstr "Følgende tjenester bruker AD-autentisering:"
 
 msgid "Note"
 msgstr "Notat"
@@ -112,7 +112,8 @@ msgstr "Klartekst-legitimasjonen som du kan binde med."
 #, php-format
 msgid ""
 "The distinguished name with which to bind to the directory server, e.g. %s"
-msgstr "Det fornemme navnet som skal bindes til katalogtjeneren, f.eks. %s"
+msgstr ""
+"Det unike navnet som skal brukes for å binde til katalogserveren, f.eks %s"
 
 msgid "The credentials with which to bind."
 msgstr "Påloggingsinformasjonen å binde seg til."
@@ -128,7 +129,7 @@ msgid ""
 "This parameter specifies the suffix that is used for users when these are "
 "added to the LDAP directory, e.g. %s"
 msgstr ""
-"Denne parameteren spesifiserer suffikset som brukes for brukere når disse "
+"Denne parameteren spesifiserer suffikset som benyttes for brukere når disse "
 "legges til LDAP-katalogen, f.eks. %s"
 
 #, php-format
@@ -136,6 +137,8 @@ msgid ""
 "This parameter specifies the suffix that is used for groups when these are "
 "added to the LDAP directory, e.g. %s"
 msgstr ""
+"Denne parameteren spesifiserer suffikset som benyttes for grupper når disse "
+"legges til LDAP-katalogen, f.eks. %s"
 
 #, php-format
 msgid ""
@@ -337,10 +340,10 @@ msgid "Serial Number"
 msgstr ""
 
 msgid "Rotation Rate"
-msgstr ""
+msgstr "Rotasjonshastighet"
 
 msgid "Transfer Rate"
-msgstr ""
+msgstr "Overføringshastighet"
 
 msgid "Controller"
 msgstr ""
@@ -389,22 +392,22 @@ msgid "Device /dev/%s - %s"
 msgstr "Enhet /dev/%s - %s"
 
 msgid "FTP service is disabled."
-msgstr ""
+msgstr "FTP-tjeneste er ikke slått på."
 
 msgid "FTP User Information & Status"
-msgstr ""
+msgstr "FTP brukerinformasjon & status"
 
 msgid "IPMI Statistics"
-msgstr ""
+msgstr "IPMI-statistikk"
 
 msgid "Sensor Information"
-msgstr ""
+msgstr "Sensorinformasjon"
 
 msgid "Sensor List"
-msgstr ""
+msgstr "Sensorliste"
 
 msgid "Non-Recoverable"
-msgstr ""
+msgstr "Kan inke gjenopprettes"
 
 msgid "Non-Critical"
 msgstr ""
@@ -787,7 +790,7 @@ msgid ""
 msgstr ""
 
 msgid "The total count of errors when writing a sector."
-msgstr ""
+msgstr "Totalt antall feil ved skriving til en sektor."
 
 msgid "Count of off-track errors."
 msgstr ""
@@ -961,10 +964,10 @@ msgid "Count of 'Free Fall Events' detected."
 msgstr ""
 
 msgid "ID"
-msgstr ""
+msgstr "ID"
 
 msgid "Attribute Name"
-msgstr ""
+msgstr "Navn på attributt"
 
 msgid "Raw Value"
 msgstr ""
@@ -994,22 +997,22 @@ msgid "Selected UPS"
 msgstr ""
 
 msgid "ERROR:"
-msgstr ""
+msgstr "FEIL:"
 
 msgid "Manufacturer"
 msgstr "Produsent"
 
 msgid "Model"
-msgstr ""
+msgstr "Modell"
 
 msgid "Type"
 msgstr "Type"
 
 msgid "Serial number"
-msgstr ""
+msgstr "Serienummer"
 
 msgid "Firmware version"
-msgstr ""
+msgstr "Fastvare-versjon"
 
 msgid "UPS Waiting"
 msgstr ""
@@ -1033,7 +1036,7 @@ msgid "Overload"
 msgstr ""
 
 msgid "Battery Low"
-msgstr ""
+msgstr "Lavt batteri"
 
 msgid "Replace Battery UPS"
 msgstr ""
@@ -1048,19 +1051,19 @@ msgid "Load"
 msgstr "Last inn"
 
 msgid "Battery level"
-msgstr ""
+msgstr "Batterinivå"
 
 msgid "Battery voltage"
-msgstr ""
+msgstr "Batterispenning"
 
 msgid "Input voltage"
-msgstr ""
+msgstr "Inngangsspenning"
 
 msgid "Input frequency"
 msgstr ""
 
 msgid "Output voltage"
-msgstr ""
+msgstr "Utgangsspenning"
 
 msgid "Remaining battery runtime"
 msgstr ""
@@ -1072,7 +1075,7 @@ msgid "UPS status"
 msgstr "UPS-status"
 
 msgid "UPS alarms"
-msgstr ""
+msgstr "UPS-alarmer"
 
 msgid "Internal UPS clock time"
 msgstr ""
@@ -1084,13 +1087,13 @@ msgid "UPS model"
 msgstr ""
 
 msgid "Manufacturing date"
-msgstr ""
+msgstr "Produksjonsdato"
 
 msgid "Vendor ID"
-msgstr ""
+msgstr "Leverandør-ID"
 
 msgid "Product ID"
-msgstr ""
+msgstr "Produkt-ID"
 
 msgid "UPS firmware"
 msgstr ""
@@ -1220,10 +1223,10 @@ msgid "Input power quality (* opaque)"
 msgstr ""
 
 msgid "Input current (A)"
-msgstr ""
+msgstr "Inngangsstrøm (A)"
 
 msgid "Nominal input current (A)"
-msgstr ""
+msgstr "Nominell inngangsstrøm ( A)"
 
 msgid "Input line frequency (Hz)"
 msgstr ""
@@ -1256,10 +1259,10 @@ msgid "Outgoing Power/Inverter Information"
 msgstr ""
 
 msgid "Output voltage (V)"
-msgstr ""
+msgstr "Utgangsspenning (V)"
 
 msgid "Nominal output voltage (V)"
-msgstr ""
+msgstr "Nominell utgangsspenning (V)"
 
 msgid "Output frequency (Hz)"
 msgstr ""
@@ -1296,7 +1299,7 @@ msgid "Battery temperature"
 msgstr "Batteritemperatur"
 
 msgid "Nominal battery voltage"
-msgstr ""
+msgstr "Nominell batterispenning"
 
 msgid "When UPS switches to Low Battery"
 msgstr ""
@@ -1308,16 +1311,16 @@ msgid "Battery change date"
 msgstr "Dato for batteribytte"
 
 msgid "Battery manufacturing date"
-msgstr ""
+msgstr "Batteriets produksjonsdato"
 
 msgid "Number of battery packs"
-msgstr ""
+msgstr "Antall batteripakker"
 
 msgid "Number of bad battery packs"
-msgstr ""
+msgstr "Antall dårlige batteripakker"
 
 msgid "Battery chemistry"
-msgstr ""
+msgstr "Batteriets kjemi"
 
 msgid "Prevent deep discharge of battery"
 msgstr ""
@@ -1329,7 +1332,7 @@ msgid "Ambient Conditions From External Probe Equipment"
 msgstr ""
 
 msgid "Ambient temperature (degrees C)"
-msgstr ""
+msgstr "Omgivelsestemperatur (grader C)"
 
 msgid "Temperature alarm (enabled/disabled)"
 msgstr ""
@@ -1386,10 +1389,10 @@ msgid "Internal Server Information"
 msgstr ""
 
 msgid "Server information"
-msgstr ""
+msgstr "Server-informasjon"
 
 msgid "Server version"
-msgstr ""
+msgstr "Server-versjon"
 
 msgid "Show RAW UPS Info"
 msgstr ""
@@ -1446,7 +1449,7 @@ msgid "iTunes/DAAP"
 msgstr "iTunes/DAAP"
 
 msgid "Log file is empty."
-msgstr ""
+msgstr "Loggfilen er tom."
 
 msgid "Log"
 msgstr "Logg"
@@ -1458,7 +1461,7 @@ msgid "Remote Syslog Server"
 msgstr ""
 
 msgid "Log Filter"
-msgstr ""
+msgstr "Loggfilter"
 
 msgid "Clear"
 msgstr "Tøm"
@@ -1473,10 +1476,10 @@ msgid "Search event"
 msgstr ""
 
 msgid "Search"
-msgstr ""
+msgstr "Søk"
 
 msgid "Log Settings"
-msgstr ""
+msgstr "Logg-innstillinger"
 
 msgid "Target"
 msgstr "Mål"
@@ -1494,7 +1497,7 @@ msgid "Ping Host"
 msgstr ""
 
 msgid "Enter hostname or IP address."
-msgstr ""
+msgstr "Skriv vertsnavn eller IP-adresse."
 
 msgid "Select which interface to use."
 msgstr ""
@@ -1503,7 +1506,7 @@ msgid "Select number of ICMP ECHO REQUEST packets."
 msgstr ""
 
 msgid "Ping may take a while, please be patient."
-msgstr ""
+msgstr "Ping kan ta litt tid, vær tålmodig."
 
 msgid "Ping Output"
 msgstr ""
@@ -1527,7 +1530,7 @@ msgid "Flags"
 msgstr "Flagg"
 
 msgid "Use"
-msgstr ""
+msgstr "Bruk"
 
 msgid "MTU"
 msgstr "MTU"
@@ -1558,7 +1561,7 @@ msgid ""
 msgstr ""
 
 msgid "Traceroute may take a while, please be patient."
-msgstr ""
+msgstr "Traceroute kan ta litt tid, vær tålmodig."
 
 msgid "Traceroute Output"
 msgstr ""
@@ -1573,13 +1576,13 @@ msgid "Updatenotifier"
 msgstr ""
 
 msgid "Overview"
-msgstr ""
+msgstr "Oversikt"
 
 msgid "Key"
 msgstr "Nøkkel"
 
 msgid "Time Stamp"
-msgstr ""
+msgstr "Tidsstempel"
 
 msgid "Mode"
 msgstr "Modus"
@@ -1588,19 +1591,19 @@ msgid "Data"
 msgstr ""
 
 msgid "Processor"
-msgstr ""
+msgstr "Prosessor"
 
 msgid "New"
-msgstr ""
+msgstr "Ny"
 
 msgid "Modify"
-msgstr ""
+msgstr "Modifiser"
 
 msgid "Delete"
 msgstr "Slett"
 
 msgid "Remove"
-msgstr ""
+msgstr "Fjern"
 
 msgid "Add Encrypted Volume"
 msgstr "Legg til ett Kryptert Volum"
@@ -1648,10 +1651,10 @@ msgid "Disk"
 msgstr "Disk"
 
 msgid "Data Integrity"
-msgstr ""
+msgstr "Dataintegritet"
 
 msgid "Configuring"
-msgstr "Konfigruering"
+msgstr "Konfigurerer"
 
 msgid "Deleting"
 msgstr "Sletter"
@@ -1681,16 +1684,16 @@ msgid "You must add disks first."
 msgstr "Du må legge til disker først."
 
 msgid "You should use HTTPS as WebGUI protocol for sending passphrase."
-msgstr "Du bør bruke HTTPS som WebGUI protokol for å sende passord."
+msgstr "Du bør bruke HTTPS som WebGUI-protokoll for å sende passord."
 
 msgid "Encryption algorithm"
-msgstr "Krypterings algoritme"
+msgstr "Krypteringsalgoritme"
 
 msgid "Passphrase"
 msgstr "Passord"
 
 msgid "Passphrase Confirmation"
-msgstr ""
+msgstr "Passordbekreftelse"
 
 msgid "This disk already exists in the disk list."
 msgstr "Disken eksisterer allerede i disk listen."
@@ -1711,10 +1714,10 @@ msgid "Must choose one"
 msgstr "Må velge en"
 
 msgid "Algorithm"
-msgstr ""
+msgstr "Algoritme"
 
 msgid "Select an encryption algorithm to use."
-msgstr ""
+msgstr "Velg en krypteringsalgoritme."
 
 msgid "Default"
 msgstr "Standard"
@@ -1742,6 +1745,8 @@ msgid ""
 "This will erase ALL data on your disk! Do not use this option if you want to "
 "add an existing encrypted disk."
 msgstr ""
+"Dette vil slette ALLE data på disken din! Ikke bruk dette valget hvis du vil "
+"legge til en eksisterende kryptert disk."
 
 msgid "Cancel"
 msgstr "Avbryt"
@@ -1767,13 +1772,13 @@ msgid "Failed to upload file."
 msgstr "Opplasting av fil feilet."
 
 msgid "Encryption Tools"
-msgstr ""
+msgstr "Krypteringsverktøy"
 
 msgid "Attach"
-msgstr ""
+msgstr "Koble til"
 
 msgid "Detach"
-msgstr ""
+msgstr "Koble fra"
 
 msgid "Setkey"
 msgstr ""
@@ -1782,13 +1787,13 @@ msgid "List"
 msgstr "Liste"
 
 msgid "Backup"
-msgstr ""
+msgstr "Sikkerhetskopi"
 
 msgid "Restore"
-msgstr ""
+msgstr "Gjenopprett"
 
 msgid "Old Passphrase"
-msgstr ""
+msgstr "Gammelt passord"
 
 msgid "Backup File"
 msgstr ""
@@ -1818,13 +1823,13 @@ msgid "Failed to upload metadata backup file."
 msgstr "Feiler i å laste opp metadata sikkerhetskopi."
 
 msgid "Record is locked"
-msgstr ""
+msgstr "Posten er låst"
 
 msgid "Next"
-msgstr ""
+msgstr "Neste"
 
 msgid "Back"
-msgstr ""
+msgstr "Tilbake"
 
 msgid "Format"
 msgstr "Format"
@@ -1836,16 +1841,16 @@ msgid "UFS (GPT and Soft Updates)"
 msgstr ""
 
 msgid "FAT32"
-msgstr ""
+msgstr "FAT32"
 
 msgid "ZFS Storage Pool"
-msgstr ""
+msgstr "ZFS lagringspool"
 
 msgid "Unknown size"
-msgstr ""
+msgstr "Ukjent størrelse"
 
 msgid "Device not found"
-msgstr ""
+msgstr "Enhet ikke funnet"
 
 msgid "Device is mounted"
 msgstr ""
@@ -1856,31 +1861,32 @@ msgstr ""
 #, php-format
 msgid ""
 "The attribute '%s' may only consist of the characters [a-z], [A-Z] and [0-9]."
-msgstr ""
+msgstr "Attributt '%s' kan bare inneholde karakterene [a-z], [A-Z] og [0-9]."
 
 msgid "Volume Label"
-msgstr ""
+msgstr "Volumetikett"
 
 #, php-format
 msgid ""
 "The attribute '%s' may only consist of the characters [a-z], [A-Z], [0-9] "
 "and [._-]."
 msgstr ""
+"Attributt '%s' kan bare inneholde karakterene [a-z], [A-Z],  [0-9] og [._-]."
 
 msgid "HDD Format"
 msgstr ""
 
 msgid "Step"
-msgstr ""
+msgstr "Steg"
 
 msgid "HDD Management"
 msgstr ""
 
 msgid "Format Options"
-msgstr ""
+msgstr "Formateringsvalg"
 
 msgid "File System"
-msgstr ""
+msgstr "Filsystem"
 
 msgid "Select file system format."
 msgstr ""
@@ -1901,19 +1907,19 @@ msgid ""
 msgstr ""
 
 msgid "Advanced Format"
-msgstr ""
+msgstr "Avansert Format"
 
 msgid "Enable Advanced Format (4KB Sector Size)."
 msgstr ""
 
 msgid "GPT Partition"
-msgstr ""
+msgstr "GPT-partisjon"
 
 msgid "Create ZFS on a GPT partition."
 msgstr ""
 
 msgid "Keep MBR"
-msgstr ""
+msgstr "Behold MBR"
 
 msgid ""
 "Do not erase the Master Boot Record (useful for some RAID controller cards)."
@@ -1923,22 +1929,22 @@ msgid "Disk Selection"
 msgstr ""
 
 msgid "Invert Selection"
-msgstr ""
+msgstr "Inverter utvalg"
 
 msgid "Path"
 msgstr "Sti"
 
 msgid "Filesystem"
-msgstr ""
+msgstr "Filsystem"
 
 msgid "Reason Code"
 msgstr ""
 
 msgid "Unknown or Unformatted"
-msgstr ""
+msgstr "Ukjent eller uformatert"
 
 msgid "N/A"
-msgstr ""
+msgstr "I/T"
 
 msgid "Command output"
 msgstr ""
@@ -1947,7 +1953,7 @@ msgid "Add Disk"
 msgstr "Legg til disk"
 
 msgid "Edit Disk"
-msgstr ""
+msgstr "Rediger disk"
 
 msgid "Disk is marked for deletion"
 msgstr ""
@@ -2016,7 +2022,7 @@ msgid "Device Serial"
 msgstr ""
 
 msgid "to"
-msgstr ""
+msgstr "til"
 
 msgid "Always On"
 msgstr ""
@@ -2086,7 +2092,7 @@ msgid "Level 254 - Maximum Performance, Maximum Power Usage"
 msgstr ""
 
 msgid "Power management"
-msgstr ""
+msgstr "Strømstyring"
 
 msgid ""
 "This allows you to lower the power consumption of the disk, at the expense "
@@ -2115,7 +2121,7 @@ msgid "Extra options (usually empty)."
 msgstr "Ekstra alternativer (vanligvis tom)."
 
 msgid "Please check the documentation."
-msgstr ""
+msgstr "Sjekk dokumentasjonen."
 
 msgid "S.M.A.R.T. Options"
 msgstr ""
@@ -2130,7 +2136,7 @@ msgid ""
 msgstr ""
 
 msgid "Format Program"
-msgstr ""
+msgstr "Formateringsprogram"
 
 msgid "Preformatted file system"
 msgstr "Preformatert filsystem"
@@ -2139,7 +2145,7 @@ msgid "iSCSI Initiator Settings"
 msgstr ""
 
 msgid "Interval"
-msgstr ""
+msgstr "Intervall"
 
 msgid "Power Mode"
 msgstr ""
@@ -2157,10 +2163,10 @@ msgid "Interval must be greater or equal than 10 seconds."
 msgstr "Intervallet må være større enn eller lik 10 sekunder."
 
 msgid "Short Self-Test"
-msgstr ""
+msgstr "Kort selv-test"
 
 msgid "Long Self-Test"
-msgstr ""
+msgstr "Lang selv-test"
 
 msgid "Conveyance Self-Test"
 msgstr ""
@@ -2169,7 +2175,7 @@ msgid "Offline Immediate Test"
 msgstr ""
 
 msgid "Reload Page"
-msgstr ""
+msgstr "Last side på nytt"
 
 msgid "USB Mass Storage Devices"
 msgstr ""
@@ -2223,7 +2229,7 @@ msgid ""
 msgstr ""
 
 msgid "Temperature Monitoring"
-msgstr ""
+msgstr "Temperaturmonitorering"
 
 msgid ""
 "Report if the temperature had changed by at least N degrees Celsius since "
@@ -2243,7 +2249,7 @@ msgid "Self-Test Schedules"
 msgstr ""
 
 msgid "Scheduled Tests"
-msgstr ""
+msgstr "Planlagte tester"
 
 msgid "Edit self-test"
 msgstr "Endre selv-test"
@@ -2304,7 +2310,7 @@ msgid "Select a disk that is enabled for S.M.A.R.T. monitoring."
 msgstr "Velg en disk som er klar for S.M.A.R.T. overvåking."
 
 msgid "Schedule Time"
-msgstr ""
+msgstr "Planlagt tid"
 
 msgid "Mount Point"
 msgstr "Monteringspunkt"
@@ -2387,7 +2393,7 @@ msgid "Can't mount the system partition 1, the DATA partition is the 2."
 msgstr "Kan ikke montere system partisjon 1, DATA partisjonen er 2."
 
 msgid "Wrong partition type or partition number."
-msgstr ""
+msgstr "Feil partisjontype eller partisjonnummer."
 
 msgid "Can't get UFS ID."
 msgstr ""
@@ -2405,7 +2411,7 @@ msgid "The disk/partition is already configured."
 msgstr "Disken/partisjonen er allerede konfigurert."
 
 msgid "Duplicate mount point name."
-msgstr "Dupliker monteringspunkt navnet."
+msgstr "Monteringspunktet er allerede i bruk."
 
 msgid "Custom device"
 msgstr ""
@@ -2452,8 +2458,8 @@ msgid ""
 "Enable foreground/background file system consistency check during boot "
 "process."
 msgstr ""
-"Tillat forgrunns/backgrunns filsystem konsistens sjekk under oppstarts "
-"prosessen."
+"Tillat forgrunns/bakgrunns filsystem konsistens-sjekk under "
+"oppstartsprosessen."
 
 msgid "Access Restrictions"
 msgstr "Tilgangsrestriksjoner"
@@ -2493,6 +2499,8 @@ msgid ""
 "A mounted disk or partition will be unmounted temporarily to perform the "
 "requested action."
 msgstr ""
+"En montert disk eller partisjon vil midlertidig bli avmontert for å utføre "
+"valgt oppgave."
 
 msgid ""
 "Users will notice a service disruption when trying to access this mount "
@@ -2503,7 +2511,7 @@ msgid "Mount Point Fsck"
 msgstr ""
 
 msgid "Unmount Disk/Partition"
-msgstr ""
+msgstr "Avmonter disk/partisjon"
 
 msgid "Successful"
 msgstr "Vellykket"
@@ -2522,7 +2530,7 @@ msgid "Mount Point Tools"
 msgstr ""
 
 msgid "mount"
-msgstr ""
+msgstr "montér"
 
 msgid "umount"
 msgstr "avmontér"
@@ -2534,31 +2542,31 @@ msgid "Unmounting..."
 msgstr "Avmonterer..."
 
 msgid "GEOM not found."
-msgstr ""
+msgstr "Kunne ikke finne GEOM."
 
 msgid "GEOM details not available."
-msgstr ""
+msgstr "Detaljer for GEOM er ikke tilgjengelig."
 
 msgid "JBOD"
 msgstr "JBOD"
 
 msgid "GEOM"
-msgstr ""
+msgstr "GEOM"
 
 msgid "RAID 0/1/5"
 msgstr "RAID 0/1/5"
 
 msgid "Maintenance"
-msgstr ""
+msgstr "Vedlikehold"
 
 msgid "JBOD Status"
-msgstr ""
+msgstr "JBOD-status"
 
 msgid "JBOD Details"
 msgstr ""
 
 msgid "Details"
-msgstr ""
+msgstr "Detaljer"
 
 msgid "Volume Name"
 msgstr "Volum navn"
@@ -2586,13 +2594,13 @@ msgid "RAID is marked for removal"
 msgstr ""
 
 msgid "RAID is protected"
-msgstr ""
+msgstr "RAID er beskyttet"
 
 msgid "RAID is unlocked"
 msgstr ""
 
 msgid "Delete Selected RAID Volumes"
-msgstr ""
+msgstr "Slett valgte RAID-volumer"
 
 msgid "Do you want to delete selected RAID volumes?"
 msgstr ""
@@ -2601,7 +2609,7 @@ msgid "Stopped"
 msgstr "Stoppet"
 
 msgid "Message Board"
-msgstr ""
+msgstr "Meldingstavle"
 
 msgid "Info"
 msgstr "Info"
@@ -2611,10 +2619,10 @@ msgid "%1$s is used to create %2$s volumes."
 msgstr "%1$s ble brukt til å opprette %2$s volum"
 
 msgid "mount point"
-msgstr ""
+msgstr "monteringspunkt"
 
 msgid "A mounted RAID volume cannot be deleted."
-msgstr "et RAID volum som er tatt i bruk kan ikke slettes."
+msgstr "et RAID-volum som er tatt i bruk kan ikke slettes."
 
 #, php-format
 msgid "Remove the %s first before proceeding."
@@ -2688,7 +2696,7 @@ msgid "This option applies to GEOM RAID-1 only."
 msgstr ""
 
 msgid "Balance Algorithm"
-msgstr ""
+msgstr "Balanseringsalgoritme"
 
 msgid "Do not activate this option if you want to add an existing RAID."
 msgstr ""
@@ -2703,7 +2711,7 @@ msgid "Device List"
 msgstr ""
 
 msgid "Partition"
-msgstr ""
+msgstr "Partisjon"
 
 msgid "RAID1"
 msgstr "RAID1"
@@ -2745,10 +2753,10 @@ msgid "Stop the selected mirror."
 msgstr ""
 
 msgid "RAID-1"
-msgstr ""
+msgstr "RAID-1"
 
 msgid "RAID-1 Maintenance"
-msgstr ""
+msgstr "Vedlikehold av RAID-1"
 
 msgid "Submit Command"
 msgstr ""
@@ -2814,7 +2822,7 @@ msgid "RAID 0/1/5 Information & Status"
 msgstr ""
 
 msgid "Object name"
-msgstr "Objekt navn"
+msgstr "Objektnavn"
 
 msgid "RAID 0/1/5 Maintenance"
 msgstr ""
@@ -2830,10 +2838,10 @@ msgid "No pool was found. Try to import from on-disk ZFS configuration."
 msgstr ""
 
 msgid "Your ZFS system is not healthy."
-msgstr ""
+msgstr "Ditt ZFS-system er ikke i orden."
 
 msgid "ZFS"
-msgstr ""
+msgstr "ZFS"
 
 msgid "Configuration"
 msgstr "Konfigurasjon"
@@ -2863,10 +2871,10 @@ msgid "Synchronize"
 msgstr "Synkroniser"
 
 msgid "Used"
-msgstr ""
+msgstr "Brukt"
 
 msgid "Avail"
-msgstr ""
+msgstr "Tilgjengelig"
 
 msgid "Alloc"
 msgstr ""
@@ -2923,25 +2931,25 @@ msgid "Snapshot Visibility"
 msgstr ""
 
 msgid "on"
-msgstr ""
+msgstr "på"
 
 msgid "none"
-msgstr ""
+msgstr "ingen"
 
 msgid "off"
-msgstr ""
+msgstr "av"
 
 msgid "hidden"
-msgstr ""
+msgstr "skjult"
 
 msgid "visible"
-msgstr ""
+msgstr "synlig"
 
 msgid "Blocksize"
-msgstr ""
+msgstr "Blokkstørrelse"
 
 msgid "Sparse"
-msgstr ""
+msgstr "Spredt"
 
 msgid ""
 "This page reflects the current system configuration. It may be different to "
@@ -2995,22 +3003,22 @@ msgid "Add Dataset"
 msgstr "Legg til Datasett"
 
 msgid "Edit Dataset"
-msgstr ""
+msgstr "Rediger datasett"
 
 msgid "Dataset is marked for deletion"
-msgstr ""
+msgstr "Datasettet er markert for sletting"
 
 msgid "Dataset is locked"
-msgstr ""
+msgstr "Datasettet er låst"
 
 msgid "Dataset is unlocked"
-msgstr ""
+msgstr "Datasettet er ikke låst"
 
 msgid "Delete Selected Datasets"
-msgstr ""
+msgstr "Slett valgte datasett"
 
 msgid "Do you want to delete selected datasets?"
-msgstr ""
+msgstr "Ønsker du å slette valgte datasett?"
 
 msgid "Dataset"
 msgstr "Datasett"

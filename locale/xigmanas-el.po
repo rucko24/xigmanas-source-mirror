@@ -3,14 +3,14 @@ msgstr ""
 "Project-Id-Version: XigmaNAS\n"
 "Report-Msgid-Bugs-To: zoon01 <zoon01@xigmanas.com>\n"
 "POT-Creation-Date: 2025-11-11 18:59+0000\n"
-"PO-Revision-Date: 2025-10-16 16:33+0000\n"
-"Last-Translator: zoon01 <Unknown>\n"
+"PO-Revision-Date: 2026-01-09 08:52+0000\n"
+"Last-Translator: ChriZathens <c_kan1@hotmail.com>\n"
 "Language-Team: XigmaNAS\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"X-Launchpad-Export-Date: 2025-11-18 15:52+0000\n"
-"X-Generator: Launchpad (build 1d08ffb47b836b8a4c9a0f11318dfdea7420ab6d)\n"
+"X-Launchpad-Export-Date: 2026-12-17 21:08+0000\n"
+"X-Generator: Launchpad (build ad3435025ed572908e02cefacc5d2ebc2ff11132)\n"
 "X-Poedit-Country: Greece\n"
 "Language: \n"
 "X-Poedit-Language: Greek\n"
@@ -3466,34 +3466,34 @@ msgid "No encryption"
 msgstr "Χωρίς κρυπτογράφηση"
 
 msgid "Use default encryption cipher suite"
-msgstr ""
+msgstr "Χρήση σουίτας με την προεπιλεγμένη κρυπτογράφηση cipher"
 
 msgid "Use aes-128-ccm encryption cipher suite"
-msgstr ""
+msgstr "Χρήση σουίτας με κρυπτογράφηση aes-128-ccm cipher"
 
 msgid "Use aes-192-ccm encryption cipher suite"
-msgstr ""
+msgstr "Χρήση σουίτας με κρυπτογράφηση aes-192-ccm"
 
 msgid "Use aes-256-ccm encryption cipher suite"
-msgstr ""
+msgstr "Χρήση σουίτας με κρυπτογράφηση aes-256-ccm"
 
 msgid "Use aes-128-gcm encryption cipher suite"
-msgstr ""
+msgstr "Χρήση σουίτας με κρυπτογράφηση aes-128-gcm cipher"
 
 msgid "Use aes-192-gcm encryption cipher suite"
-msgstr ""
+msgstr "Χρήση σουίτας με κρυπτογράφηση aes-192-gcm"
 
 msgid "Use aes-256-gcm encryption cipher suite"
-msgstr ""
+msgstr "Χρήση σουίτας με κρυπτογράφηση aes-256-gcm"
 
 msgid "Raw Key"
-msgstr ""
+msgstr "Κλειδί Raw"
 
 msgid "Hex Key"
-msgstr ""
+msgstr "Κλειδί Hex"
 
 msgid "Prompt"
-msgstr ""
+msgstr "Προτροπή"
 
 msgid "File"
 msgstr "Αρχείο"
@@ -4098,7 +4098,7 @@ msgstr ""
 "ένα pool"
 
 msgid "Activate encryption feature"
-msgstr ""
+msgstr "Ενεργοποίηση χαρακτηριστικού κρυπτογράφησης"
 
 msgid "Temporary Device"
 msgstr "Προσωρινή συσκευή"
@@ -4538,7 +4538,7 @@ msgid "Firmware Update"
 msgstr "Αναβάθμιση Υλικολογισμικού"
 
 msgid "Boot Environments"
-msgstr ""
+msgstr "Boot Environments"
 
 msgid "Packages"
 msgstr "Πακέτα"
@@ -8572,100 +8572,107 @@ msgid "Reminder Settings"
 msgstr "Ρυθμίσεις Υπενθύμισης"
 
 msgid "Locked"
-msgstr ""
+msgstr "Κλειδωμένο"
 
 msgid "Delete Selected Boot Environments"
-msgstr ""
+msgstr "Διαγραφή Επιλεγμένων Boot Environments"
 
 msgid "Do you really want to delete selected boot environments?"
-msgstr ""
+msgstr "Θέλετε πραγματικά να διαγράψετε τα επιλεγμένα boot environments;"
 
 msgid "Failed to delete Boot Environment(s)."
-msgstr ""
+msgstr "Αποτυχία διαγραφής των Boot Environments."
 
 msgid "Age"
-msgstr ""
+msgstr "Παλαιότητα"
 
 msgid "Select"
-msgstr ""
+msgstr "Επιλογή"
 
 msgid "Boot Environment"
-msgstr ""
+msgstr "Boot Environment"
 
 msgid "Active"
 msgstr "Ενεργό"
 
 msgid "Mountpoint"
-msgstr ""
+msgstr "Σημείο προσάρτησης"
 
 msgid "Created"
-msgstr ""
+msgstr "Δημιουργήθηκε"
 
 msgid "Failed to create and/or activate Boot Environment."
-msgstr ""
+msgstr "Αποτυχία δημιουργίας ή/και ενεργοποίησης του Boot Environment."
 
 msgid "Failed to create Boot Environment."
-msgstr ""
+msgstr "Αποτυχία δημιουργίας του Boot Environment."
 
 msgid ""
 "Activate Boot Environment after creation, note that system reboot is "
 "required for this boot environment to take place."
 msgstr ""
+"Ενεργοποίηση του Boot Environment μετά τη δημιουργία, σημειώστε ότι "
+"χρειάζεται επανεκκίνηση για να ενεργοποιηθεί αυτό το boot environment."
 
 msgid ""
 "Append the date in the following format: YYYY-MM-DD-HHMMSS, if the name "
 "field is empty, the date will always be used as the boot environment name."
 msgstr ""
+"Προσάρτηση της ημερομηνίας με την παρακάτω μορφή: YYYY-MM-DD-HHMMSS, αν το "
+"πεδίο ονόματος είναι κενό, η ημερομηνία θα χρησιμοποιείται πάντα ως το όνομα "
+"του boot environment."
 
 #, php-format
 msgid "For additional information about boot environments and %s,"
-msgstr ""
+msgstr "Για περισσότερες πληροφορίες σχετικά με τα Boot Environment και %s,"
 
 msgid "Failed to activate Boot Environment."
-msgstr ""
+msgstr "Αποτυχία ενργοποίησης του Boot Environment."
 
 msgid "Failed to rename Boot Environment."
-msgstr ""
+msgstr "Αποτυχία μετονομασίας του Boot Environment."
 
 msgid "Failed to mount Boot Environment."
-msgstr ""
+msgstr "Αποτυχία προσάρτησης του Boot Environment."
 
 msgid "Failed to unmount Boot Environment."
-msgstr ""
+msgstr "Αποτυχία αποπροσάρτησης του Boot Environment."
 
 msgid "Failed to delete Boot Environment."
-msgstr ""
+msgstr "Αποτυχία διαγραφής του Boot Environment."
 
 msgid "Edit Boot Environment"
-msgstr ""
+msgstr "Επεξεργασία του Boot Environment."
 
 msgid "Rename"
-msgstr ""
+msgstr "Μετονομασία"
 
 msgid "Mount"
-msgstr ""
+msgstr "Προσάρτηση"
 
 msgid "Unmount"
-msgstr ""
+msgstr "Αποπροσάρτηση"
 
 msgid "Append the date in the following format: YYYY-MM-DD-HHMMSS."
-msgstr ""
+msgstr "Προσάρτηση της ημερομηνίας με την παρακάτω μορφή: YYYY-MM-DD-HHMMSS."
 
 msgid "Force"
-msgstr ""
+msgstr "Εξαναγκασμός"
 
 msgid ""
 "Destroy the boot environment and its origin if any, without confirmation."
 msgstr ""
+"Διαγραφή του boot environment και της προέλευσής του, αν υπάρχει, χωρίς "
+"επιβεβαίωση."
 
 msgid "No boot environmen information available."
-msgstr ""
+msgstr "Δε βρέθηκαν πληροφορίες για boot environment."
 
 msgid "Boot Environment List"
-msgstr ""
+msgstr "Λίστα των Boot Environments"
 
 msgid "Boot Environment Snapshots"
-msgstr ""
+msgstr "Snapshots των Boot Environments"
 
 msgid "Add job"
 msgstr "Προσθήκης εργασίας"
@@ -9743,11 +9750,13 @@ msgid "phpVirtualBox"
 msgstr "phpVirtualBox"
 
 msgid "Security Warning!"
-msgstr ""
+msgstr "Προειδοποίηση Ασφαλείας!"
 
 msgid ""
 "Be careful when turning on above device options in production environments."
 msgstr ""
+"Χρειάζεται προσοχή όταν ενεργοποιείτε τις παραπάνω επιλογές συσκευών σε "
+"παραγωγικά περιβάλλοντα."
 
 msgid "No configured bridge interfaces."
 msgstr "Δεν έχουν ρυθμιστεί διασυνδέσεις δικτύου."

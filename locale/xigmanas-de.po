@@ -3,14 +3,14 @@ msgstr ""
 "Project-Id-Version: XigmaNAS\n"
 "Report-Msgid-Bugs-To: zoon01 <zoon01@xigmanas.com>\n"
 "POT-Creation-Date: 2025-11-11 18:59+0000\n"
-"PO-Revision-Date: 2025-10-12 22:38+0000\n"
-"Last-Translator: zoon01 <Unknown>\n"
+"PO-Revision-Date: 2026-12-17 16:48+0000\n"
+"Last-Translator: apollo567 <apollo567@hotmail.de>\n"
 "Language-Team: XigmaNAS\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"X-Launchpad-Export-Date: 2025-11-18 15:52+0000\n"
-"X-Generator: Launchpad (build 1d08ffb47b836b8a4c9a0f11318dfdea7420ab6d)\n"
+"X-Launchpad-Export-Date: 2026-12-17 21:08+0000\n"
+"X-Generator: Launchpad (build ad3435025ed572908e02cefacc5d2ebc2ff11132)\n"
 "Language: de\n"
 "X-Poedit-SourceCharset: UTF-8\n"
 
@@ -4003,7 +4003,7 @@ msgstr ""
 "hinzu"
 
 msgid "Activate encryption feature"
-msgstr ""
+msgstr "Verschlüsselung aktivieren"
 
 msgid "Temporary Device"
 msgstr "temporäres Gerät"
@@ -4440,7 +4440,7 @@ msgid "Firmware Update"
 msgstr "Firmware-Aktualisierung"
 
 msgid "Boot Environments"
-msgstr ""
+msgstr "Startumgebung"
 
 msgid "Packages"
 msgstr "Pakete"
@@ -8447,40 +8447,40 @@ msgid "Reminder Settings"
 msgstr "Einstellungen für Erinnerungen"
 
 msgid "Locked"
-msgstr ""
+msgstr "Gesperrt"
 
 msgid "Delete Selected Boot Environments"
-msgstr ""
+msgstr "Ausgewählte Startumgebungen löschen"
 
 msgid "Do you really want to delete selected boot environments?"
-msgstr ""
+msgstr "Die ausgewählten Startumgebungen wirklich löschen ?"
 
 msgid "Failed to delete Boot Environment(s)."
-msgstr ""
+msgstr "Löschen der Startumgebung nicht erfolgreich"
 
 msgid "Age"
-msgstr ""
+msgstr "Alter"
 
 msgid "Select"
-msgstr ""
+msgstr "Auswählen"
 
 msgid "Boot Environment"
-msgstr ""
+msgstr "Startumgebung"
 
 msgid "Active"
 msgstr "Aktiv"
 
 msgid "Mountpoint"
-msgstr ""
+msgstr "Einhängepunkt"
 
 msgid "Created"
-msgstr ""
+msgstr "Erstellt"
 
 msgid "Failed to create and/or activate Boot Environment."
-msgstr ""
+msgstr "Die Startumgebung konnte nicht erstellt / nicht aktiviert werden !"
 
 msgid "Failed to create Boot Environment."
-msgstr ""
+msgstr "Die Startumgebung konnte nicht erstellt werden !"
 
 msgid ""
 "Activate Boot Environment after creation, note that system reboot is "
@@ -8497,10 +8497,10 @@ msgid "For additional information about boot environments and %s,"
 msgstr ""
 
 msgid "Failed to activate Boot Environment."
-msgstr ""
+msgstr "Die Startumgebung konnte nicht aktiviert werden !"
 
 msgid "Failed to rename Boot Environment."
-msgstr ""
+msgstr "Die Bezeichnung der  Startumgebung konnte nicht geändert werden !"
 
 msgid "Failed to mount Boot Environment."
 msgstr ""
@@ -8509,35 +8509,35 @@ msgid "Failed to unmount Boot Environment."
 msgstr ""
 
 msgid "Failed to delete Boot Environment."
-msgstr ""
+msgstr "Die Startumgebung konnte nicht gelöscht werden !"
 
 msgid "Edit Boot Environment"
 msgstr ""
 
 msgid "Rename"
-msgstr ""
+msgstr "Umbenennen"
 
 msgid "Mount"
-msgstr ""
+msgstr "Einhängen"
 
 msgid "Unmount"
-msgstr ""
+msgstr "Laufwerkseinbindung lösen"
 
 msgid "Append the date in the following format: YYYY-MM-DD-HHMMSS."
 msgstr ""
 
 msgid "Force"
-msgstr ""
+msgstr "Erzwingen"
 
 msgid ""
 "Destroy the boot environment and its origin if any, without confirmation."
 msgstr ""
 
 msgid "No boot environmen information available."
-msgstr ""
+msgstr "Keine Informationen zur Startumgebung verfügbar"
 
 msgid "Boot Environment List"
-msgstr ""
+msgstr "Liste der Startumgebungen"
 
 msgid "Boot Environment Snapshots"
 msgstr ""

@@ -3,14 +3,14 @@ msgstr ""
 "Project-Id-Version: XigmaNAS\n"
 "Report-Msgid-Bugs-To: zoon01 <zoon01@xigmanas.com>\n"
 "POT-Creation-Date: 2025-11-11 18:59+0000\n"
-"PO-Revision-Date: 2024-06-23 22:24+0000\n"
-"Last-Translator: Vicente Soriano <victek@gmail.com>\n"
+"PO-Revision-Date: 2025-11-26 09:55+0000\n"
+"Last-Translator: raul fernandez garcia <Unknown>\n"
 "Language-Team: XigmaNAS\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"X-Launchpad-Export-Date: 2025-11-18 15:53+0000\n"
-"X-Generator: Launchpad (build 1d08ffb47b836b8a4c9a0f11318dfdea7420ab6d)\n"
+"X-Launchpad-Export-Date: 2026-12-17 21:08+0000\n"
+"X-Generator: Launchpad (build ad3435025ed572908e02cefacc5d2ebc2ff11132)\n"
 "Language: es_ES\n"
 "X-Poedit-SourceCharset: utf-8\n"
 
@@ -433,13 +433,13 @@ msgid "Upper"
 msgstr "Maximo"
 
 msgid "No IPMI Sensor data available."
-msgstr ""
+msgstr "No hay datos de los sensores IPMI disponibles"
 
 msgid "FRU Information"
-msgstr ""
+msgstr "Información FRU"
 
 msgid "No IPMI FRU data available."
-msgstr ""
+msgstr "No hay datos FRU IPMI disponibles"
 
 msgid "iSCSI Target Information & Status"
 msgstr "Información y Estado del destino  iSCSI"
@@ -3112,9 +3112,13 @@ msgstr "No se encontró ninguna agrupación de dispositivos(pool)"
 msgid ""
 "No pool was found. Try to force import from on-disk ZFS configuration."
 msgstr ""
+"No se han encontrado pools, intenté importar de forma forzada de la "
+"configuración grabada en el disco ZFS"
 
 msgid "No pool was found. Try to import from on-disk ZFS configuration."
 msgstr ""
+"No se han encontrado pools, intenté importar la configuración grabada en el "
+"disco ZFS"
 
 msgid "Your ZFS system is not healthy."
 msgstr "Su sistema ZFS esta dañado"
@@ -3239,10 +3243,10 @@ msgstr ""
 "de la creada en la WebGUI pues refleja cambios realizados desde la CLI."
 
 msgid "Import on-disk ZFS configuration"
-msgstr ""
+msgstr "Importar configuración del disco ZFS"
 
 msgid "Force import on-disk ZFS configuration"
-msgstr ""
+msgstr "Forzar importar configuración del disco ZFS"
 
 msgid ""
 "This page reflects the configuration that has been created with the WebGUI."
@@ -3393,37 +3397,37 @@ msgid "Mixed"
 msgstr "Mixto"
 
 msgid "No encryption"
-msgstr ""
+msgstr "Sin cifrado"
 
 msgid "Use default encryption cipher suite"
-msgstr ""
+msgstr "Usar la suite de cifrado por defecto"
 
 msgid "Use aes-128-ccm encryption cipher suite"
-msgstr ""
+msgstr "Usar aes-128-ccm como cifrado por defecto"
 
 msgid "Use aes-192-ccm encryption cipher suite"
-msgstr ""
+msgstr "Usar aes-192-ccm como cifrado por defecto"
 
 msgid "Use aes-256-ccm encryption cipher suite"
-msgstr ""
+msgstr "Usar aes-256-ccm como cifrado por defecto"
 
 msgid "Use aes-128-gcm encryption cipher suite"
-msgstr ""
+msgstr "Usar aes-128-gcm como cifrado por defecto"
 
 msgid "Use aes-192-gcm encryption cipher suite"
-msgstr ""
+msgstr "Usar aes-192-gcm como cifrado por defecto"
 
 msgid "Use aes-256-gcm encryption cipher suite"
-msgstr ""
+msgstr "Usar aes-256-gcm como cifrado por defecto"
 
 msgid "Raw Key"
-msgstr ""
+msgstr "Clave plana"
 
 msgid "Hex Key"
-msgstr ""
+msgstr "Clave Hexadecimal"
 
 msgid "Prompt"
-msgstr ""
+msgstr "Prompt"
 
 msgid "File"
 msgstr "Archivo"
@@ -4040,7 +4044,7 @@ msgstr ""
 "agrupacion de dispositivos(Pool)"
 
 msgid "Activate encryption feature"
-msgstr ""
+msgstr "Activar cifrado"
 
 msgid "Temporary Device"
 msgstr "Dispositivo Temporal"
@@ -4471,7 +4475,7 @@ msgid "Firmware Update"
 msgstr "Actualización de Firmware"
 
 msgid "Boot Environments"
-msgstr ""
+msgstr "Entornos de arranque"
 
 msgid "Packages"
 msgstr "Paquetes"
@@ -8453,100 +8457,107 @@ msgid "Reminder Settings"
 msgstr "Configuraciones de recordatorio"
 
 msgid "Locked"
-msgstr ""
+msgstr "Bloqueado"
 
 msgid "Delete Selected Boot Environments"
-msgstr ""
+msgstr "Borrar los entornos de arranque seleccionados"
 
 msgid "Do you really want to delete selected boot environments?"
-msgstr ""
+msgstr "¿¿Realmente desea borrar los entornos de arranque seleccionados?"
 
 msgid "Failed to delete Boot Environment(s)."
-msgstr ""
+msgstr "Error al borrar los entornos de arranque seleccionados"
 
 msgid "Age"
-msgstr ""
+msgstr "Edad"
 
 msgid "Select"
-msgstr ""
+msgstr "Seleccionar"
 
 msgid "Boot Environment"
-msgstr ""
+msgstr "Entornos de arranque"
 
 msgid "Active"
 msgstr "Activo"
 
 msgid "Mountpoint"
-msgstr ""
+msgstr "Punto de montaje"
 
 msgid "Created"
-msgstr ""
+msgstr "Creado el"
 
 msgid "Failed to create and/or activate Boot Environment."
-msgstr ""
+msgstr "Error al crear/activar un entorno de arranque"
 
 msgid "Failed to create Boot Environment."
-msgstr ""
+msgstr "Error al crear un entorno de arranque"
 
 msgid ""
 "Activate Boot Environment after creation, note that system reboot is "
 "required for this boot environment to take place."
 msgstr ""
+"Activando entorno de arranque, recuerde que es necesario reiniciar la "
+"maquina para que se aplique."
 
 msgid ""
 "Append the date in the following format: YYYY-MM-DD-HHMMSS, if the name "
 "field is empty, the date will always be used as the boot environment name."
 msgstr ""
+"Agregue la fecha en el siguiente formato: AAAA-MM-DD-HHMMSS, si el campo de "
+"nombre está vacío, la fecha siempre se utilizará como nombre del entorno de "
+"arranque."
 
 #, php-format
 msgid "For additional information about boot environments and %s,"
 msgstr ""
+"Para obtener información adicional sobre los entornos de arranque y %s,"
 
 msgid "Failed to activate Boot Environment."
-msgstr ""
+msgstr "No se pudo activar el entorno de arranque."
 
 msgid "Failed to rename Boot Environment."
-msgstr ""
+msgstr "No se pudo renombrar el entorno de arranque."
 
 msgid "Failed to mount Boot Environment."
-msgstr ""
+msgstr "No se pudo montar el entorno de arranque."
 
 msgid "Failed to unmount Boot Environment."
-msgstr ""
+msgstr "No se pudo desmontar el entorno de arranque."
 
 msgid "Failed to delete Boot Environment."
-msgstr ""
+msgstr "No se pudo borrar el entorno de arranque."
 
 msgid "Edit Boot Environment"
-msgstr ""
+msgstr "Editar el entorno de arranque."
 
 msgid "Rename"
-msgstr ""
+msgstr "Renombrar"
 
 msgid "Mount"
-msgstr ""
+msgstr "Montar"
 
 msgid "Unmount"
-msgstr ""
+msgstr "Desmontar"
 
 msgid "Append the date in the following format: YYYY-MM-DD-HHMMSS."
-msgstr ""
+msgstr "Agregue la fecha en el siguiente formato: AAAA-MM-DD-HHMMSS."
 
 msgid "Force"
-msgstr ""
+msgstr "Forzar"
 
 msgid ""
 "Destroy the boot environment and its origin if any, without confirmation."
 msgstr ""
+"Destruye el entorno de arranque y su origen si lo hay, sin confirmación."
 
 msgid "No boot environmen information available."
-msgstr ""
+msgstr "No hay información disponible sobre el entorno de arranque."
 
 msgid "Boot Environment List"
-msgstr ""
+msgstr "Lista de entornos de arranque"
 
 msgid "Boot Environment Snapshots"
-msgstr ""
+msgstr "Instantáneas del entorno de arranque"
 
 msgid "Add job"
 msgstr "Agregar trabajo"
@@ -8689,6 +8700,8 @@ msgstr "De: dirección de e-mail para el envío de mensajes del sistema."
 msgid ""
 "Destination email address. Multiple email addresses are separated by a comma."
 msgstr ""
+"Dirección de correo electrónico de destino. Las direcciones de correo "
+"electrónico múltiples se separan con una coma."
 
 msgid "Outgoing SMTP mail server address."
 msgstr "Dirección del servidor de salida SMTP."
@@ -9588,11 +9601,13 @@ msgid "phpVirtualBox"
 msgstr "phpVirtualBox"
 
 msgid "Security Warning!"
-msgstr ""
+msgstr "¡Aviso de seguridad!"
 
 msgid ""
 "Be careful when turning on above device options in production environments."
 msgstr ""
+"Tenga cuidado al activar las opciones del dispositivo anteriores en entornos "
+"de producción."
 
 msgid "No configured bridge interfaces."
 msgstr "No configurado interfaces de puente"
@@ -10963,7 +10978,7 @@ msgid "Capacity Critical Threshold"
 msgstr "Alerta crítica de capacidad"
 
 msgid "Extended Destroy"
-msgstr ""
+msgstr "Destrucción extendida"
 
 msgid ""
 "Display Used/Avail information from the filesystem instead of the Alloc/Free "
@@ -11023,12 +11038,14 @@ msgid "Must be a number between 90 and 95."
 msgstr "Debe ser un número entre 90 y 95"
 
 msgid "Destroy dataset and its dependents."
-msgstr ""
+msgstr "Destruir el conjunto de datos y sus dependientes."
 
 msgid ""
 "When enabled, destroying a dataset will also destroy all dependents "
 "(datasets, snapshots and clones)."
 msgstr ""
+"Cuando está habilitada, la destrucción de un conjunto de datos también "
+"destruirá todos los dependientes (conjuntos de datos, instantáneas y clones)."
 
 msgid "Lifetime"
 msgstr "Tiempo de vida"

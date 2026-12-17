@@ -8,14 +8,14 @@ msgstr ""
 "Project-Id-Version: xigmanas\n"
 "Report-Msgid-Bugs-To: FULL NAME <EMAIL@ADDRESS>\n"
 "POT-Creation-Date: 2025-11-11 18:59+0000\n"
-"PO-Revision-Date: 2025-10-20 04:52+0000\n"
+"PO-Revision-Date: 2025-12-02 17:37+0000\n"
 "Last-Translator: boneni <Unknown>\n"
 "Language-Team: Lao <lo@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"X-Launchpad-Export-Date: 2025-11-18 15:53+0000\n"
-"X-Generator: Launchpad (build 1d08ffb47b836b8a4c9a0f11318dfdea7420ab6d)\n"
+"X-Launchpad-Export-Date: 2026-12-17 21:09+0000\n"
+"X-Generator: Launchpad (build ad3435025ed572908e02cefacc5d2ebc2ff11132)\n"
 
 msgid "Active Directory"
 msgstr "Active Directory"
@@ -3945,7 +3945,7 @@ msgid "Upgrade ZFS and add all supported feature flags on a pool"
 msgstr "ອັບເກຣດ ZFS ແລະ ເພີ່ມຄຸນສົມບັດທີ່ຮອງຮັບທັງໝົດໃສ່ພູລ"
 
 msgid "Activate encryption feature"
-msgstr ""
+msgstr "ເປີດໃຊ້ງານຄຸນສົມບັດການເຂົ້າລະຫັດ"
 
 msgid "Temporary Device"
 msgstr "ອຸປະກອນຊົ່ວຄາວ"
@@ -4357,7 +4357,7 @@ msgid "Firmware Update"
 msgstr "ອັບເດດເຟີມແວ"
 
 msgid "Boot Environments"
-msgstr ""
+msgstr "ສະພາບແວດລ້ອມການບູດ"
 
 msgid "Packages"
 msgstr "ແພັກເກດ"
@@ -8219,100 +8219,104 @@ msgid "Reminder Settings"
 msgstr "ການຕັ້ງຄ່າການແຈ້ງເຕືອນ"
 
 msgid "Locked"
-msgstr ""
+msgstr "ຖືກລັອກ"
 
 msgid "Delete Selected Boot Environments"
-msgstr ""
+msgstr "ລຶບສະພາບແວດລ້ອມການບູດທີ່ເລືອກ"
 
 msgid "Do you really want to delete selected boot environments?"
-msgstr ""
+msgstr "ເຈົ້າຕ້ອງການລຶບສະພາບແວດລ້ອມການບູດທີ່ເລືອກແທ້ບໍ່?"
 
 msgid "Failed to delete Boot Environment(s)."
-msgstr ""
+msgstr "ລຶບສະພາບແວດລ້ອມການບູດບໍ່ສຳເລັດ."
 
 msgid "Age"
-msgstr ""
+msgstr "ອາຍຸ"
 
 msgid "Select"
-msgstr ""
+msgstr "ເລືອກ"
 
 msgid "Boot Environment"
-msgstr ""
+msgstr "ສະພາບແວດລ້ອມການບູດ"
 
 msgid "Active"
 msgstr "ກຳລັງໃຊ້ງານ"
 
 msgid "Mountpoint"
-msgstr ""
+msgstr "ຈຸດເຊື່ອມຕໍ່"
 
 msgid "Created"
-msgstr ""
+msgstr "ສ້າງແລ້ວ"
 
 msgid "Failed to create and/or activate Boot Environment."
-msgstr ""
+msgstr "ສ້າງ ແລະ/ຫຼື ເປີດໃຊ້ງານສະພາບແວດລ້ອມການບູດບໍ່ສຳເລັດ."
 
 msgid "Failed to create Boot Environment."
-msgstr ""
+msgstr "ສ້າງສະພາບແວດລ້ອມການບູດບໍ່ສຳເລັດ."
 
 msgid ""
 "Activate Boot Environment after creation, note that system reboot is "
 "required for this boot environment to take place."
 msgstr ""
+"ເປີດໃຊ້ງານສະພາບແວດລ້ອມການບູດຫຼັງຈາກສ້າງ, ໝາຍເຫດ: "
+"ຈຳເປັນຕ້ອງເລີ່ມລະບົບໃໝ່ເພື່ອໃຫ້ສະພາບແວດລ້ອມການບູດນີ້ມີຜົນ."
 
 msgid ""
 "Append the date in the following format: YYYY-MM-DD-HHMMSS, if the name "
 "field is empty, the date will always be used as the boot environment name."
 msgstr ""
+"ຕື່ມວັນທີຕໍ່ທ້າຍໃນຮູບແບບ: YYYY-MM-DD-HHMMSS, ຖ້າຫ້ອງຊື່ຫວ່າງ, "
+"ວັນທີຈະຖືກໃຊ້ເປັນຊື່ສະພາບແວດລ້ອມການບູດສະເໝີ."
 
 #, php-format
 msgid "For additional information about boot environments and %s,"
-msgstr ""
+msgstr "ສຳລັບຂໍ້ມູນເພີ່ມເຕີມກ່ຽວກັບສະພາບແວດລ້ອມການບູດ ແລະ %s,"
 
 msgid "Failed to activate Boot Environment."
-msgstr ""
+msgstr "ເປີດໃຊ້ງານສະພາບແວດລ້ອມການບູດບໍ່ສຳເລັດ."
 
 msgid "Failed to rename Boot Environment."
-msgstr ""
+msgstr "ປ່ຽນຊື່ສະພາບແວດລ້ອມການບູດບໍ່ສຳເລັດ."
 
 msgid "Failed to mount Boot Environment."
-msgstr ""
+msgstr "ເຊື່ອມຕໍ່ສະພາບແວດລ້ອມການບູດບໍ່ສຳເລັດ."
 
 msgid "Failed to unmount Boot Environment."
-msgstr ""
+msgstr "ຕັດການເຊື່ອມຕໍ່ສະພາບແວດລ້ອມການບູດບໍ່ສຳເລັດ."
 
 msgid "Failed to delete Boot Environment."
-msgstr ""
+msgstr "ລຶບສະພາບແວດລ້ອມການບູດບໍ່ສຳເລັດ."
 
 msgid "Edit Boot Environment"
-msgstr ""
+msgstr "ແກ້ໄຂສະພາບແວດລ້ອມການບູດ"
 
 msgid "Rename"
-msgstr ""
+msgstr "ປ່ຽນຊື່"
 
 msgid "Mount"
-msgstr ""
+msgstr "ເມົ້າ"
 
 msgid "Unmount"
-msgstr ""
+msgstr "ຖອດເມົ້າ"
 
 msgid "Append the date in the following format: YYYY-MM-DD-HHMMSS."
-msgstr ""
+msgstr "ຕື່ມວັນທີຕໍ່ທ້າຍໃນຮູບແບບ: YYYY-MM-DD-HHMMSS."
 
 msgid "Force"
-msgstr ""
+msgstr "ບັງຄັບ"
 
 msgid ""
 "Destroy the boot environment and its origin if any, without confirmation."
-msgstr ""
+msgstr "ທຳລາຍສະພາບແວດລ້ອມການບູດ ແລະ ຕົ້ນທາງຂອງມັນຖ້າມີ, ໂດຍບໍ່ຕ້ອງຢືນຢັນ."
 
 msgid "No boot environmen information available."
-msgstr ""
+msgstr "ບໍ່ມີຂໍ້ມູນສະພາບແວດລ້ອມການບູດ."
 
 msgid "Boot Environment List"
-msgstr ""
+msgstr "ລາຍການສະພາບແວດລ້ອມການບູດ"
 
 msgid "Boot Environment Snapshots"
-msgstr ""
+msgstr "ພາບຖ່າຍສະພາບແວດລ້ອມການບູດ"
 
 msgid "Add job"
 msgstr "ເພີ່ມວຽກ"
