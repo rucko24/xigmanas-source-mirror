@@ -33,8 +33,6 @@ LIB_DEPENDS=	libb64.so:converters/libb64 \
 		libutp.so:net-p2p/libutp
 USES+=		cmake cpe iconv libtool pkgconfig ssl tar:xz
 
-NO_PKG_REGISTER= yes
-
 CPE_VENDOR=	transmissionbt
 CPE_PRODUCT=	transmission
 
