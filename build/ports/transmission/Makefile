@@ -1,6 +1,5 @@
 PORTNAME=		transmission
-DISTVERSION=	4.1.0-beta.2
-DISTVERSIONSUFFIX= +rac5c9e082d
+DISTVERSION=	4.1.5
 PORTREVISION=	0
 CATEGORIES=	net-p2p
 MASTER_SITES=	https://github.com/${PORTNAME}/${PORTNAME}/releases/download/${DISTVERSION}/
@@ -17,10 +16,13 @@ LICENSE=	     GPLv3+
 
 BUILD_DEPENDS=	${LOCALBASE}/include/fast_float/fast_float.h:math/fast_float \
 		${LOCALBASE}/include/fmt/format.h:devel/libfmt \
+		${LOCALBASE}/include/math/wide_integer/uintwide_t.h:math/wide-integer \
 		${LOCALBASE}/include/rapidjson/rapidjson.h:devel/rapidjson \
+		${LOCALBASE}/include/small/map.hpp:devel/small \
 		${LOCALBASE}/include/utf8cpp/utf8.h:devel/utf8cpp
 
 LIB_DEPENDS=	libb64.so:converters/libb64 \
+		libcrc32c.so:devel/crc32c \
 		libcurl.so:ftp/curl \
 		libdeflate.so:archivers/libdeflate \
 		libdht.so:devel/jech-dht \
@@ -29,7 +31,6 @@ LIB_DEPENDS=	libb64.so:converters/libb64 \
 		libnatpmp.so:net/libnatpmp \
 		libpsl.so:dns/libpsl \
 		libutp.so:net-p2p/libutp
-
 USES+=		cmake cpe iconv libtool pkgconfig ssl tar:xz
 
 NO_PKG_REGISTER= yes
@@ -63,10 +64,11 @@ do-install:
 # data
 	@${INSTALL_DATA} -v ${WRKSRC}/web/public_html/index.html ${XIGMANAS_ROOTFS}/usr/local/share/${PORTNAME}/web
 	@${INSTALL_DATA} -v ${WRKSRC}/web/public_html/transmission-app.css ${XIGMANAS_ROOTFS}/usr/local/share/${PORTNAME}/web
+	@${INSTALL_DATA} -v ${WRKSRC}/web/public_html/transmission-app.css.map ${XIGMANAS_ROOTFS}/usr/local/share/${PORTNAME}/web
 	@${INSTALL_DATA} -v ${WRKSRC}/web/public_html/transmission-app.js ${XIGMANAS_ROOTFS}/usr/local/share/${PORTNAME}/web
 	@${INSTALL_DATA} -v ${WRKSRC}/web/public_html/images/favicon.ico ${XIGMANAS_ROOTFS}/usr/local/share/${PORTNAME}/web/images
-	@${INSTALL_DATA} -v ${WRKSRC}/web/public_html/images/favicon.png ${XIGMANAS_ROOTFS}/usr/local/share/${PORTNAME}/web/images
-	@${INSTALL_DATA} -v ${WRKSRC}/web/public_html/images/webclip-icon.png ${XIGMANAS_ROOTFS}/usr/local/share/${PORTNAME}/web/images
+	@${INSTALL_DATA} -v ${WRKSRC}/web/public_html/images/favicon.svg ${XIGMANAS_ROOTFS}/usr/local/share/${PORTNAME}/web/images
+	@${INSTALL_DATA} -v ${WRKSRC}/web/public_html/images/apple-touch-icon.png ${XIGMANAS_ROOTFS}/usr/local/share/${PORTNAME}/web/images
 # XigmaNAS® end install
 	@echo "End install to ${XIGMANAS_ROOTFS}"
 .include <bsd.port.mk>
