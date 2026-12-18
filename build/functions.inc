@@ -2274,7 +2274,7 @@ $DIALOG --ascii-lines --title \"$XIGMANAS_PRODUCTNAME - Ports\" \\
 			if [ -f /var/db/pkg/local.sqlite ]; then
 				cp -p /var/db/pkg/local.sqlite $XIGMANAS_WORKINGDIR/pkg
 			fi
-			# Local build fix: pkg cannot register a name that already exists, so drop
+			# pkg cannot register a name that already exists, so drop
 			# the selected ports from this throw-away copy (host files are untouched).
 			for port in $(cat ${ports} | tr -d '"'); do
 				name=$(make -C ${XIGMANAS_SVNDIR}/build/ports/${port} -V PKGBASE);
