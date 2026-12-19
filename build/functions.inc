@@ -95,7 +95,7 @@ XIGMANAS_IMG_SIZE=460
 if [ "amd64" = ${XIGMANAS_ARCH} ]; then
 	XIGMANAS_MFSROOT_SIZE=144
 	XIGMANAS_MDLOCAL_SIZE=1600
-	XIGMANAS_MDLOCAL_MINI_SIZE=52
+	XIGMANAS_MDLOCAL_MINI_SIZE=64
 	XIGMANAS_IMG_SIZE=500
 fi
 
@@ -636,7 +636,7 @@ make_mdlocal_mini() {
 	mdconfig -d -u ${md}
 
 	echo "Compressing mdlocal-mini"
-	xz -${XIGMANAS_COMPLEVEL}v -T $XIGMANAS_XZ_THREADS -M $XIGMANAS_XZ_MEM_LIMIT $XIGMANAS_WORKINGDIR/image.bin
+	xz -${XIGMANAS_COMPLEVEL}v -T $XIGMANAS_XZ_THREADS -M $XIGMANAS_XZ_MEM_LIMIT $XIGMANAS_WORKINGDIR/mdlocal-mini
 	[ -f $XIGMANAS_WORKINGDIR/mdlocal-mini.files ] && rm -f $XIGMANAS_WORKINGDIR/mdlocal-mini.files
 
 	return 0
@@ -1087,7 +1087,7 @@ create_image() {
 	md=$(mdconfig -a -t vnode -f ${XIGMANAS_WORKINGDIR}/image.bin -x ${XIGMANAS_IMG_SECTS} -y ${XIGMANAS_IMG_HEADS})
 	diskinfo -v ${md}
 
-	IMGSIZEM=470
+	IMGSIZEM=480
 
 	# create 1MB aligned MBR image
 	echo "===> Creating MBR partition on this memory disk"
@@ -2274,7 +2274,7 @@ $DIALOG --ascii-lines --title \"$XIGMANAS_PRODUCTNAME - Ports\" \\
 			if [ -f /var/db/pkg/local.sqlite ]; then
 				cp -p /var/db/pkg/local.sqlite $XIGMANAS_WORKINGDIR/pkg
 			fi
-			# pkg cannot register a name that already exists, so drop
+			# Local build fix: pkg cannot register a name that already exists, so drop
 			# the selected ports from this throw-away copy (host files are untouched).
 			for port in $(cat ${ports} | tr -d '"'); do
 				name=$(make -C ${XIGMANAS_SVNDIR}/build/ports/${port} -V PKGBASE);
