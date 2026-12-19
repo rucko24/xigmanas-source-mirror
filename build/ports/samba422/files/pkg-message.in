@@ -12,13 +12,13 @@ How to start: http://wiki.samba.org/index.php/Samba4/HOWTO
 %%AD_DC%%* Provisioning script is: %%PREFIX%%/bin/samba-tool
 %%AD_DC%%
 %%AD_DC%%For the working DNS updates you will need to either build dns/bind9*
-%%AD_DC%%with the enabled GSSAPI(GSSAPI_MIT5 is recommended) or install
-%%AD_DC%%dns/samba-nsupdate package, which is preconfigured with such a support.
+%%AD_DC%%with the enabled GSSAPI(GSSAPI_MIT is recommended). The
+%%AD_DC%%dns/bind-tools package built with GSSAPI_MIT provides such an nsupdate.
 %%AD_DC%%
 %%AD_DC%%You will need to specify location of the 'nsupdate' command in the
 %%AD_DC%%%%SAMBA4_CONFIG%% file:
 %%AD_DC%%
-%%AD_DC%%    nsupdate command = %%PREFIX%%/bin/samba-nsupdate -g
+%%AD_DC%%    nsupdate command = %%PREFIX%%/bin/nsupdate -g
 %%AD_DC%%
 %%AD_DC%%For additional documentation check: https://wiki.samba.org/index.php/User_Documentation
 
