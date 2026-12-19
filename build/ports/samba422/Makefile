@@ -162,7 +162,7 @@ ZEROCONF_DESC=			Zero configuration networking
 ZEROCONF_NONE_DESC=		Zeroconf support is absent
 
 DNS_DESC=			DNS frontend
-NSUPDATE_DESC=			Use samba NSUPDATE utility for AD DC
+NSUPDATE_DESC=			Use nsupdate from dns/bind-tools for AD DC
 ##############################################################################
 # XXX: Unconditional dependencies which can't be switched off(if present in
 # the system)
@@ -327,7 +327,7 @@ MDNSRESPONDER_CONFIGURE_ENABLE=	dnssd
 MDNSRESPONDER_LIB_DEPENDS=	libdns_sd.so:net/mDNSResponder
 MDNSRESPONDER_VARS=		SAMBA4_SERVICES+=mdnsd
 ##############################################################################
-NSUPDATE_RUN_DEPENDS=		samba-nsupdate:dns/samba-nsupdate
+NSUPDATE_RUN_DEPENDS=		nsupdate:dns/bind-tools
 ##############################################################################
 MEMORY_DEBUG_IMPLIES=		DEBUG
 MEMORY_DEBUG_CONFIGURE_ENV=	ADDITIONAL_CFLAGS="-DENABLE_JEMALLOC `pkg-config --cflags jemalloc`" ADDITIONAL_LDFLAGS="`pkg-config --libs jemalloc`"
@@ -691,8 +691,8 @@ post-install: post-install-rm-junk post-install-fix-manpages
 .for file in samba_dnsupdate samba_downgrade_db samba_kcc samba_spnupdate samba_upgradedns samba-gpupdate
 	${INSTALL_SCRIPT} -v ${STAGEDIR}${PREFIX}/sbin/${file} ${XIGMANAS_ROOTFS}${PREFIX}/sbin
 .endfor
-# add samba-nsupdate
-	${CP} -Rpv ${PREFIX}/bin/samba-nsupdate ${XIGMANAS_ROOTFS}${PREFIX}/bin
+# add nsupdate (from dns/bind-tools, built with GSSAPI_MIT)
+	${CP} -Rpv ${PREFIX}/bin/nsupdate ${XIGMANAS_ROOTFS}${PREFIX}/bin
 # python
 	${CP} -Rpv ${STAGEDIR}${PREFIX}/lib/python3.12/site-packages/$${file} ${XIGMANAS_ROOTFS}${PREFIX}/lib/python3.12/site-packages; \
 	for file in ldb.cpython-312.so talloc.cpython-312.so tdb.cpython-312.so; do \

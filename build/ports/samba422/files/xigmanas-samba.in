@@ -543,7 +543,7 @@ sambaad_mkconf_cmd() {
 			--value-of 'concat("dns forwarder = ",//sambaad/dns_forwarder)' --nl \
 		--break \
 		--output 'idmap_ldb:use rfc2307 = yes' --nl \
-		--output 'nsupdate command = /usr/local/bin/samba-nsupdate -g' --nl \
+		--output 'nsupdate command = /usr/local/bin/nsupdate -g' --nl \
 		--nl \
 		--match '//sambaad/auxparam' \
 			--value-of '.' --nl \
