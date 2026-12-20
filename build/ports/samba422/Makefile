@@ -677,7 +677,9 @@ post-install: post-install-rm-junk post-install-fix-manpages
 	${LN} -f -v -s nss_wins.so.1 ${XIGMANAS_ROOTFS}${PREFIX}/lib/nss_wins.so
 # libdata
 	@${MKDIR} -p ${XIGMANAS_ROOTFS}${PREFIX}/libdata
-	${CP} -Rpv ${STAGEDIR}${PREFIX}/libdata/ldconfig ${XIGMANAS_ROOTFS}${PREFIX}/libdata/
+# Note: install-ldconfig-file runs after post-install, so the file is not yet in ${STAGEDIR} here.
+	@${MKDIR} -p ${XIGMANAS_ROOTFS}${PREFIX}/libdata/ldconfig
+	${ECHO_CMD} "${SAMBA4_LIBDIR}" > ${XIGMANAS_ROOTFS}${PREFIX}/libdata/ldconfig/${PORTNAME}
 	${CP} -Rpv ${STAGEDIR}${PREFIX}/libdata/pkgconfig ${XIGMANAS_ROOTFS}${PREFIX}/libdata/
 # share
 	${CP} -Rpv ${STAGEDIR}${PREFIX}/share/${SAMBA4_PORTNAME}22 ${XIGMANAS_ROOTFS}${PREFIX}/share
