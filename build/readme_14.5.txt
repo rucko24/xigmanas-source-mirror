@@ -84,7 +84,6 @@ Changes:
 - Upgrade dmidecode to version 3.7.
 - Upgrade e2fsprogs to version 1.47.4.
 - Upgrade open-vm-tools to version 13.0.10.
-- Upgrade phpvirtualbox to version 7.2-3.
 - Upgrade microcode amd to version 20251202.
 - Upgrade netatalk to version 4.4.3.
 - Upgrade pecl-APCu to version 5.1.28.
@@ -107,6 +106,7 @@ Changes:
 - Upgrade transmission to version 4.1.5.
 - Upgrade iperf3 to version 3.22.2.
 - Upgrade gzip to version 1.15.
+- Upgrade phpvirtualbox to version 7.2-4.
 - 
 
 New:
