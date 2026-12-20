@@ -1,6 +1,6 @@
 PORTNAME=		minidlna
 PORTVERSION=	1.3.3
-PORTREVISION=   10
+PORTREVISION=   11
 PORTEPOCH=	1
 CATEGORIES=	net multimedia www
 
@@ -14,8 +14,8 @@ NO_LICENSES_DIALOGS=	yes
 LICENSE=	GPLv2
 
 CFLAGS+=	-I${LOCALBASE}/ffmpeg4/include
-LIB_DEPENDS=	libsqlite3.so:databases/sqlite3 \
-		libexif.so:graphics/libexif \
+
+LIB_DEPENDS=	libexif.so:graphics/libexif \
 		libid3tag.so:audio/libid3tag \
 		libogg.so:audio/libogg \
 		libvorbis.so:audio/libvorbis \
@@ -30,7 +30,7 @@ CPPFLAGS+=	-I${LOCALBASE}/ffmpeg4/include -I${LOCALBASE}/include
 LDFLAGS+=	-L${LOCALBASE}/ffmpeg4/lib -L${LOCALBASE}/lib
 CFLAGS+=	-DXigmaNAS
 LIBS+=		-L${LOCALBASE}/lib
-USES+=		autoreconf cpe gettext-tools iconv jpeg
+USES+=		autoreconf cpe gettext-tools iconv jpeg sqlite
 
 USE_GITHUB=     yes
 GH_ACCOUNT=     glebius
