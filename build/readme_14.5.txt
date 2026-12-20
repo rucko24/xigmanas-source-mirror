@@ -106,6 +106,7 @@ Changes:
 - Upgrade virtualbox-ose to version 7.2.22.
 - Upgrade transmission to version 4.1.5.
 - Upgrade iperf3 to version 3.22.2.
+- Upgrade gzip to version 1.15.
 - 
 
 New:
