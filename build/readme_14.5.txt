@@ -103,9 +103,9 @@ Changes:
 - Upgrade msmtp to version 1.8.34.
 - Upgrade nano to version 9.4.
 - Upgrade nut to version 2026.11.23.
-- Upgrade iperf3 to version 3.22.1.
 - Upgrade virtualbox-ose to version 7.2.22.
 - Upgrade transmission to version 4.1.5.
+- Upgrade iperf3 to version 3.22.2.
 - 
 
 New:
