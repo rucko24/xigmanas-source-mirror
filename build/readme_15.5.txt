@@ -1,4 +1,4 @@
-		README & CHANGELOG FOR XIGMANAS® 14.5.0.5 - Ingsley
+		README & CHANGELOG FOR XIGMANAS® 15.2.0.5 - BETA
 
 		IMPORTANT - PLEASE READ CAREFULLY
 
@@ -76,10 +76,10 @@ To evaluate HAST, you need two of the same-configured XigmaNAS® servers.
 iSCSI, CIFS, NFS, GPTUFS and ZFS on HAST is currently supported.
 For master node of WebGUI, carp advskew is assumed as 0 or 1.
 
-BUILD 14.5.0.5.xxxxx
+BUILD 15.2.0.5.xxxxx
 ====================
 Changes:
-- Upgrade underlying OS to 14.5-RELEASE P5.
+- Upgrade underlying OS to 15.2-RELEASE Px.
 - Upgrade jQuery to version 4.1.0.
 - Upgrade dmidecode to version 3.7.
 - Upgrade e2fsprogs to version 1.47.4.
@@ -101,12 +101,12 @@ Changes:
 - Upgrade msmtp to version 1.8.34.
 - Upgrade nano to version 9.4.
 - Upgrade nut to version 2026.11.23.
-- Upgrade virtualbox-ose to version 7.2.22.
 - Upgrade transmission to version 4.1.5.
 - Upgrade iperf3 to version 3.22.2.
 - Upgrade gzip to version 1.15.
 - Upgrade phpvirtualbox to version 7.2-4.
 - Upgrade proftpd to version 1.3.9g.
+- Upgrade virtualbox-ose to version 7.2.22.
 - 
 
 New:
