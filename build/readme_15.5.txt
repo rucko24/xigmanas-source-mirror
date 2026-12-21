@@ -107,6 +107,7 @@ Changes:
 - Upgrade phpvirtualbox to version 7.2-4.
 - Upgrade proftpd to version 1.3.9g.
 - Upgrade virtualbox-ose to version 7.2.24.
+- Upgrade tmux to version 3.8a.
 - 
 
 New:
