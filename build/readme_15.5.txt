@@ -106,7 +106,7 @@ Changes:
 - Upgrade gzip to version 1.15.
 - Upgrade phpvirtualbox to version 7.2-4.
 - Upgrade proftpd to version 1.3.9g.
-- Upgrade virtualbox-ose to version 7.2.22.
+- Upgrade virtualbox-ose to version 7.2.24.
 - 
 
 New:
