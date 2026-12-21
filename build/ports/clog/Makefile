@@ -33,8 +33,8 @@ do-build:
 	@${TAR} -zxvf ${FILESDIR}/clog-1.0.1.tar.gz -C /usr/src/usr.bin
 .endif
 
-	@${MAKE} -C /usr/src/usr.bin/syslogd
-	@${MAKE} -C /usr/src/usr.bin/clog
+	@${MAKE} -C /usr/src/usr.bin/syslogd MK_WERROR=no
+	@${MAKE} -C /usr/src/usr.bin/clog MK_WERROR=no
 
 do-install:
 # XigmaNAS® Install
