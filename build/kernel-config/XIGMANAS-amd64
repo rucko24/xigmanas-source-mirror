@@ -10,6 +10,9 @@ makeoptions	MODULES_EXTRA+="iser"
 #####################################################################
 device		speaker
 
+# Qlogic FibreChannel target mode, see isp(4)
+options 	ISP_TARGET_MODE
+
 # for ZFS tuning
 options		VM_KMEM_SIZE_SCALE=1
 options 	KSTACK_PAGES=6
