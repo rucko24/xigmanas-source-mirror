@@ -2168,7 +2168,7 @@ base-ports() {
 	echo "-------------------------------------------------------------------------------";
 	echo "===> Start install sources to distfiles directory"
 	mkdir /usr/ports/distfiles
-	cp -f ${XIGMANAS_SVNDIR}/build/ports/distfiles/arcconf_B27960.zip /usr/ports/distfiles
+	cp -f ${XIGMANAS_SVNDIR}/build/ports/distfiles/arcconf_B28542.zip /usr/ports/distfiles
 	echo "arcconf_B27960.zip"
 	cp -f ${XIGMANAS_SVNDIR}/build/ports/distfiles/CLI_freebsd-from_the_10.2.2.1_9.5.5.1_codesets.zip /usr/ports/distfiles
 	echo "CLI_freebsd-from_the_10.2.2.1_9.5.5.1_codesets.zip"
