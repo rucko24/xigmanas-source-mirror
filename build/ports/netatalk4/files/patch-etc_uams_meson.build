@@ -1,6 +1,6 @@
 --- etc/uams/meson.build.orig	2025-08-07 15:36:39 UTC
 +++ etc/uams/meson.build
-@@ -24,7 +24,7 @@ library(
+@@ -24,7 +24,7 @@
      name_suffix: lib_suffix,
      override_options: 'b_lundef=false',
      install: true,
@@ -9,7 +9,7 @@
  )
  
  library(
-@@ -36,7 +36,7 @@ library(
+@@ -36,7 +36,7 @@
      name_suffix: lib_suffix,
      override_options: 'b_lundef=false',
      install: true,
@@ -18,7 +18,7 @@
  )
  
  library(
-@@ -48,7 +48,7 @@ library(
+@@ -48,7 +48,7 @@
      name_suffix: lib_suffix,
      override_options: 'b_lundef=false',
      install: true,
@@ -27,7 +27,7 @@
  )
  
  library(
-@@ -60,7 +60,7 @@ library(
+@@ -60,7 +60,7 @@
      name_suffix: lib_suffix,
      override_options: 'b_lundef=false',
      install: true,
@@ -36,7 +36,16 @@
  )
  
  library(
-@@ -72,7 +72,7 @@ library(
+@@ -72,7 +72,7 @@
+     name_suffix: lib_suffix,
+     override_options: 'b_lundef=false',
+     install: true,
+-    install_dir: libdir / 'netatalk',
++    install_dir: libexecdir / 'netatalk-uams',
+ )
+ 
+ library(
+@@ -84,7 +84,7 @@
      name_suffix: lib_suffix,
      override_options: 'b_lundef=false',
      install: true,
@@ -45,7 +54,7 @@
  )
  
  if have_pam
-@@ -85,7 +85,7 @@ if have_pam
+@@ -97,7 +97,7 @@
          name_suffix: lib_suffix,
          override_options: 'b_lundef=false',
          install: true,
@@ -54,7 +63,7 @@
      )
  
      library(
-@@ -97,7 +97,7 @@ if have_pam
+@@ -109,7 +109,7 @@
          name_suffix: lib_suffix,
          override_options: 'b_lundef=false',
          install: true,
@@ -63,7 +72,7 @@
      )
  
      library(
-@@ -109,40 +109,40 @@ if have_pam
+@@ -121,40 +121,40 @@
          name_suffix: lib_suffix,
          override_options: 'b_lundef=false',
          install: true,
@@ -111,7 +120,7 @@
          pointing_to: 'uams_dhx2_passwd.so',
      )
  endif
-@@ -158,6 +158,6 @@ if have_krb5_uam
+@@ -170,6 +170,6 @@
          name_suffix: lib_suffix,
          override_options: 'b_lundef=false',
          install: true,
