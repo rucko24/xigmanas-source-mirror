@@ -169,8 +169,8 @@ sbin/growfs
 ## gpart -- control utility for the disk partitioning GEOM class
 sbin/gpart
 
-## gvinum -- Volume manager (RAID0,1,5)
-sbin/gvinum
+## gvinum -- Volume manager (RAID0,1,5)  (removed in FreeBSD 15)
+#sbin/gvinum
 
 ## hastd -- Highly Available Storage daemon
 sbin/hastd
@@ -349,7 +349,7 @@ usr/bin/bzip2recover
 usr/bin/du
 
 ## dialog -- display dialog boxes from shell scripts
-usr/bin/dialog
+#usr/bin/dialog
 
 ## fstat -- identify active files
 usr/bin/fstat
@@ -1033,7 +1033,7 @@ usr/lib/libcasper.so
 #usr/lib/engines/libgost.so
 
 ####### contents of /lib/casper
-lib/casper/libcap_*.so*
+lib/libcap_*.so*
 
 # SNMP modules
 usr/lib/snmp_hostres.so.*:usr/lib/snmp_hostres.so
@@ -1087,7 +1087,7 @@ boot/boot1.efi
 
 ####### ZFS boot
 boot/gptzfsboot
-boot/zfsboot
+#boot/zfsboot
 boot/zfsloader
 
 ####### Loader
@@ -1246,4 +1246,4 @@ etc/pkg/FreeBSD.conf
 #usr/share/keys/pkg/revoked/*
 usr/share/keys/pkg/trusted/*
 etc/gss/mech
-etc/gss/qop
+#etc/gss/qop
