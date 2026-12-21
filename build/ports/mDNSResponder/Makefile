@@ -1,5 +1,5 @@
 PORTNAME=		mDNSResponder
-PORTVERSION=	2600.140.3
+PORTVERSION=	2881.120.11
 PORTREVISION=	0
 CATEGORIES=	net dns
 MASTER_SITES=	https://opensource.apple.com/tarballs/mDNSResponder/ \
