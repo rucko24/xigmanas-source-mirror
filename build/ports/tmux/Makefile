@@ -1,5 +1,5 @@
 PORTNAME=		tmux
-PORTVERSION=	3.5a
+PORTVERSION=	3.8a
 PORTREVISION=	0
 CATEGORIES=	sysutils
 MASTER_SITES=	https://github.com/tmux/tmux/releases/download/${PORTVERSION}/
