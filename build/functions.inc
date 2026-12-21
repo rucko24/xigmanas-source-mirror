@@ -1475,7 +1475,7 @@ create_usb () {
 	MDLSIZE=$(stat -f "%z" ${XIGMANAS_WORKINGDIR}/mdlocal.xz)
 	MDLSIZE2=$(stat -f "%z" ${XIGMANAS_WORKINGDIR}/mdlocal-mini.xz)
 	IMGSIZEM=$(expr \( $IMGSIZE + $MFSSIZE + $MDLSIZE + $MDLSIZE2 - 1 + 1024 \* 1024 \) / 1024 / 1024)
-	USBROOTM=776
+	USBROOTM=800
 	USB_SECTS=63
 	USB_HEADS=255
 
@@ -1674,7 +1674,7 @@ create_usb_gpt() {
 	IMGSIZEM=$(expr \( $IMGSIZE + $MFSSIZE + $MDLSIZE + $MDLSIZE2 - 1 + 1024 \* 1024 \) / 1024 / 1024)
 	UEFISIZE=200
 	BOOTSIZE=512
-	USBROOTM=768
+	USBROOTM=800
 	USB_SECTS=63
 	USB_HEADS=255
 	EFI_MOUNT="/tmp/install_efi"
