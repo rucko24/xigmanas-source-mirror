@@ -1685,7 +1685,7 @@ index 25b00581a..3d6a2c9be 100644
  		if($g['platform'] === 'full'):
  			if($g['zroot']):
 diff --git a/www/login.php b/www/login.php
-index 7764dd25f..049a41e8f 100644
+index 7764dd25f..c817525d7 100644
 --- a/www/login.php
 +++ b/www/login.php
 @@ -36,12 +36,108 @@ require_once 'autoload.php';
@@ -1778,7 +1778,7 @@ index 7764dd25f..049a41e8f 100644
 +				$state->clearFailures('u:' . $totp_pending['uid']);
 +				$login_finish($totp_pending['uid'],$totp_pending['name'],(bool)$totp_pending['admin'],$totp_pending['timezone'] ?? null,(bool)$totp_pending['load_language'],$totp_pending['language'] ?? null);
 +			endif;
-+			$state->addFailure($ip_key);
++//			wrong codes only count against the account: other users behind the same address are not locked out
 +			$state->addFailure('u:' . $totp_pending['uid']);
 +			write_log(sprintf('AUTH: Invalid two-factor code for username %s from IP address %s',$totp_pending['name'],$remote_addr));
 +			$_SESSION['totp_pending']['tries'] = (int)($totp_pending['tries'] ?? 0) + 1;
@@ -2015,7 +2015,7 @@ index 5fc92e81b..a17b41258 100644
  include 'fbegin.inc';
 diff --git a/www/system_totp.php b/www/system_totp.php
 new file mode 100644
-index 000000000..5db350a35
+index 000000000..dfea21e1e
 --- /dev/null
 +++ b/www/system_totp.php
 @@ -0,0 +1,412 @@
@@ -2420,7 +2420,7 @@ index 000000000..5db350a35
 +			'<li>' . gtext('After the password, the login asks for a code from an authentication app on your device.') . '</li>' .
 +			'<li>' . gtext('The login also accepts a recovery code, which works only once.') . '</li>' .
 +			'<li>' . gtext('If you lose your phone and your recovery codes, choose "Reset WebGUI Password" in the console menu: it sets the default password and turns off two-factor authentication for the administrator account. For a portal user, the administrator has to disable it.') . '</li>' .
-+			'<li>' . sprintf(gtext('Failed attempts are limited: after %d wrong codes or passwords the address is blocked for %d minutes.'),$limit_failures,$limit_minutes) . '</li>' .
++			'<li>' . sprintf(gtext('Failed attempts are limited: after %d wrong passwords the address is blocked, and after %d wrong codes the account is blocked, for %d minutes.'),$limit_failures,$limit_failures,$limit_minutes) . '</li>' .
 +			'</ul></div>';
 +		html_remark2('note',gtext('Note'),$helpinghand);
 +?>
