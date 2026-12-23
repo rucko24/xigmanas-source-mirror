@@ -45,14 +45,18 @@ namespace common;
  *	The algorithm follows ISO/IEC 18004.
  */
 class QrCode {
+
 	private const MAX_VERSION = 10;
 	public const LEVEL_M = 'M';
 	public const LEVEL_Q = 'Q';
-//	error correction codewords per block, index = version
+
+	//	error correction codewords per block, index = version
 	private const ECC_PER_BLOCK = ['M' => [0,10,16,26,18,24,16,18,22,22,26],'Q' => [0,13,22,18,26,18,24,18,22,20,24]];
-//	number of error correction blocks, index = version
+
+	//	number of error correction blocks, index = version
 	private const NUM_BLOCKS = ['M' => [0,1,1,1,2,2,4,4,4,5,5],'Q' => [0,1,1,2,2,4,4,6,6,8,8]];
-//	format bits of the levels
+
+	//	format bits of the levels
 	private const FORMAT_BITS = ['M' => 0,'Q' => 3];
 	private const N1 = 3;
 	private const N2 = 3;
@@ -65,12 +69,13 @@ class QrCode {
 	private int $size;
 	private array $modules = [];
 	private array $isFunction = [];
-/**
- *	Encode text as a QR code.
- *	@param string $text
- *	@param string $level LEVEL_M or LEVEL_Q.
- *	@return array|null Rows of booleans (true = dark module), or null if the text is too long.
- */
+
+	/**
+	 *	Encode text as a QR code.
+	 *	@param string $text
+	 *	@param string $level LEVEL_M or LEVEL_Q.
+	 *	@return array|null Rows of booleans (true = dark module), or null if the text is too long.
+	 */
 	public static function encode(string $text,string $level = self::LEVEL_M): ?array {
 		if(!isset(self::FORMAT_BITS[$level])):
 			return null;
@@ -87,16 +92,17 @@ class QrCode {
 		endfor;
 		return null;
 	}
-/**
- *	Make an SVG image of a matrix.
- *	@param array $matrix From encode().
- *	@param int $module_size Pixels per module.
- *	@param int $border Quiet zone in modules (the standard asks for 4).
- *	@param string|null $logo Data URI of an image to put in the middle. Only use it with a
- *	code made with error correction level Q, the image hides about 5 % of the modules.
- *	@param bool $rounded Draw soft dots and rounded corner squares instead of plain squares.
- *	@return string
- */
+
+	/**
+	 *	Make an SVG image of a matrix.
+	 *	@param array $matrix From encode().
+	 *	@param int $module_size Pixels per module.
+	 *	@param int $border Quiet zone in modules (the standard asks for 4).
+	 *	@param string|null $logo Data URI of an image to put in the middle. Only use it with a
+	 *	code made with error correction level Q, the image hides about 5 % of the modules.
+	 *	@param bool $rounded Draw soft dots and rounded corner squares instead of plain squares.
+	 *	@return string
+	 */
 	public static function toSvg(array $matrix,int $module_size = 5,int $border = 4,?string $logo = null,bool $rounded = false): string {
 		$size = count($matrix);
 		$dimension = ($size + 2 * $border);
@@ -118,9 +124,10 @@ class QrCode {
 			$finders
 		);
 	}
-/**
- *	Dark modules as one path of squares.
- */
+
+	/**
+	 *	Dark modules as one path of squares.
+	 */
 	private static function svgModulesPlain(array $matrix,int $border): string {
 		$path = '';
 		foreach($matrix as $y => $row):
@@ -132,16 +139,18 @@ class QrCode {
 		endforeach;
 		return '<path d="' . $path . '" fill="#000000"/>';
 	}
-/**
- *	Is the module part of one of the three corner squares?
- */
+
+	/**
+	 *	Is the module part of one of the three corner squares?
+	 */
 	private static function inCorner(int $x,int $y,int $size): bool {
 		return ($y < 7 && ($x < 7 || $x >= $size - 7)) || ($y >= $size - 7 && $x < 7);
 	}
-/**
- *	Dark modules as small rounded squares (one shape, used again for every module).
- *	The corner squares are not included, see svgFinders().
- */
+
+	/**
+	 *	Dark modules as small rounded squares (one shape, used again for every module).
+	 *	The corner squares are not included, see svgFinders().
+	 */
 	private static function svgModulesRounded(array $matrix,int $border): string {
 		$size = count($matrix);
 		$uses = '';
@@ -155,9 +164,10 @@ class QrCode {
 //		one rounded square (0.9 module wide), repeated for every dark module
 		return '<defs><rect id="d" x="0.05" y="0.05" width="0.9" height="0.9" rx="0.3" fill="#000000"/></defs>' . $uses;
 	}
-/**
- *	The three corner squares as rounded shapes.
- */
+
+	/**
+	 *	The three corner squares as rounded shapes.
+	 */
 	private static function svgFinders(int $size,int $border): string {
 		$finders = '';
 		foreach([[0,0],[$size - 7,0],[0,$size - 7]] as [$cx,$cy]):
@@ -172,9 +182,10 @@ class QrCode {
 		endforeach;
 		return $finders;
 	}
-/**
- *	The logo in the middle, on a white square. Empty if there is no valid logo.
- */
+
+	/**
+	 *	The logo in the middle, on a white square. Empty if there is no valid logo.
+	 */
 	private static function svgLogo(?string $logo,int $size,int $border): string {
 		if($logo === null || preg_match('~^data:image/png;base64,[A-Za-z0-9+/=]+$~',$logo) !== 1):
 			return '';
@@ -194,6 +205,7 @@ class QrCode {
 			$logo
 		);
 	}
+
 	private function __construct(int $version,string $level) {
 		$this->version = $version;
 		$this->level = $level;
@@ -201,6 +213,7 @@ class QrCode {
 		$this->modules = array_fill(0,$this->size,array_fill(0,$this->size,false));
 		$this->isFunction = array_fill(0,$this->size,array_fill(0,$this->size,false));
 	}
+
 	private static function rawModules(int $version): int {
 		$result = (16 * $version + 128) * $version + 64;
 		if($version >= 2):
@@ -212,9 +225,11 @@ class QrCode {
 		endif;
 		return $result;
 	}
+
 	private static function dataCodewords(int $version,string $level): int {
 		return intdiv(self::rawModules($version),8) - self::ECC_PER_BLOCK[$level][$version] * self::NUM_BLOCKS[$level][$version];
 	}
+
 	private function build(array $bytes,int $capacity,int $count_bits): array {
 		$this->drawFunctionPatterns();
 		$this->drawCodewords($this->addEccAndInterleave(self::dataBytes($bytes,$capacity,$count_bits)));
@@ -223,9 +238,10 @@ class QrCode {
 		$this->drawFormatBits($best_mask);
 		return $this->modules;
 	}
-/**
- *	Data codewords: mode (byte), length, data, terminator and padding.
- */
+
+	/**
+	 *	Data codewords: mode (byte), length, data, terminator and padding.
+	 */
 	private static function dataBytes(array $bytes,int $capacity,int $count_bits): array {
 		$bits = [];
 		$append = function(int $value,int $length) use (&$bits): void {
@@ -255,9 +271,10 @@ class QrCode {
 		endfor;
 		return $data;
 	}
-/**
- *	The mask with the lowest penalty. The modules are left without a mask.
- */
+
+	/**
+	 *	The mask with the lowest penalty. The modules are left without a mask.
+	 */
 	private function bestMask(): int {
 		$best_mask = 0;
 		$best_penalty = PHP_INT_MAX;
@@ -273,6 +290,7 @@ class QrCode {
 		endfor;
 		return $best_mask;
 	}
+
 	private static function initTables(): void {
 		if(self::$exp !== null):
 			return;
@@ -292,12 +310,14 @@ class QrCode {
 			self::$exp[$i] = self::$exp[$i - 255];
 		endfor;
 	}
+
 	private static function gfMul(int $a,int $b): int {
 		if($a === 0 || $b === 0):
 			return 0;
 		endif;
 		return self::$exp[self::$log[$a] + self::$log[$b]];
 	}
+
 	private static function rsDivisor(int $degree): array {
 		$result = array_fill(0,$degree,0);
 		$result[$degree - 1] = 1;
@@ -313,6 +333,7 @@ class QrCode {
 		endfor;
 		return $result;
 	}
+
 	private static function rsRemainder(array $data,array $divisor): array {
 		$degree = count($divisor);
 		$result = array_fill(0,$degree,0);
@@ -325,6 +346,7 @@ class QrCode {
 		endforeach;
 		return $result;
 	}
+
 	private function addEccAndInterleave(array $data): array {
 		self::initTables();
 		$num_blocks = self::NUM_BLOCKS[$this->level][$this->version];
@@ -356,10 +378,12 @@ class QrCode {
 		endfor;
 		return $result;
 	}
+
 	private function setFunction(int $x,int $y,bool $dark): void {
 		$this->modules[$y][$x] = $dark;
 		$this->isFunction[$y][$x] = true;
 	}
+
 	private function drawFunctionPatterns(): void {
 		for($i = 0;$i < $this->size;$i++):
 			$this->setFunction(6,$i,$i % 2 === 0);
@@ -381,6 +405,7 @@ class QrCode {
 		$this->drawFormatBits(0);
 		$this->drawVersion();
 	}
+
 	private function alignmentPositions(): array {
 		if($this->version === 1):
 			return [];
@@ -393,6 +418,7 @@ class QrCode {
 		endfor;
 		return $result;
 	}
+
 	private function drawFinder(int $x,int $y): void {
 		for($dy = -4;$dy <= 4;$dy++):
 			for($dx = -4;$dx <= 4;$dx++):
@@ -405,6 +431,7 @@ class QrCode {
 			endfor;
 		endfor;
 	}
+
 	private function drawAlignment(int $x,int $y): void {
 		for($dy = -2;$dy <= 2;$dy++):
 			for($dx = -2;$dx <= 2;$dx++):
@@ -412,6 +439,7 @@ class QrCode {
 			endfor;
 		endfor;
 	}
+
 	private function drawFormatBits(int $mask): void {
 		$data = (self::FORMAT_BITS[$this->level] << 3) | $mask;
 		$rem = $data;
@@ -436,6 +464,7 @@ class QrCode {
 		endfor;
 		$this->setFunction(8,$this->size - 8,true);
 	}
+
 	private function drawVersion(): void {
 		if($this->version < 7):
 			return;
@@ -453,6 +482,7 @@ class QrCode {
 			$this->setFunction($b,$a,$dark);
 		endfor;
 	}
+
 	private function drawCodewords(array $data): void {
 		$total_bits = count($data) * 8;
 		$i = 0;
@@ -465,10 +495,11 @@ class QrCode {
 			$right -= 2;
 		endwhile;
 	}
-/**
- *	Draw the data bits in a pair of columns (the right one is $right), zigzag from bottom to top or from top to bottom.
- *	@param int $i Index of the next bit, advanced here.
- */
+
+	/**
+	 *	Draw the data bits in a pair of columns (the right one is $right), zigzag from bottom to top or from top to bottom.
+	 *	@param int $i Index of the next bit, advanced here.
+	 */
 	private function drawColumnPair(int $right,array $data,int $total_bits,int &$i): void {
 		$upward = (($right + 1) & 2) === 0;
 		for($vert = 0;$vert < $this->size;$vert++):
@@ -482,6 +513,7 @@ class QrCode {
 			endfor;
 		endfor;
 	}
+
 	private function applyMask(int $mask): void {
 		for($y = 0;$y < $this->size;$y++):
 			for($x = 0;$x < $this->size;$x++):
@@ -501,18 +533,21 @@ class QrCode {
 			endfor;
 		endfor;
 	}
+
 	private function penaltyScore(): int {
 		return $this->penaltyRuns(true) + $this->penaltyRuns(false) + $this->penaltyBlocks() + $this->penaltyBalance();
 	}
-/**
- *	Penalty of the runs of the same color and of the finder-like patterns, in all rows or in all columns.
- */
+
+	/**
+	 *	Penalty of the runs of the same color and of the finder-like patterns, in all rows or in all columns.
+	 */
 	private static function runPenalty(int $run_length): int {
 		if($run_length === 5):
 			return self::N1;
 		endif;
 		return ($run_length > 5) ? 1 : 0;
 	}
+
 	private function penaltyRuns(bool $rows): int {
 		$result = 0;
 		$size = $this->size;
@@ -538,9 +573,10 @@ class QrCode {
 		endfor;
 		return $result;
 	}
-/**
- *	Penalty of the 2 x 2 blocks of the same color.
- */
+
+	/**
+	 *	Penalty of the 2 x 2 blocks of the same color.
+	 */
 	private function penaltyBlocks(): int {
 		$result = 0;
 		$size = $this->size;
@@ -554,9 +590,10 @@ class QrCode {
 		endfor;
 		return $result;
 	}
-/**
- *	Penalty for a different number of dark and light modules.
- */
+
+	/**
+	 *	Penalty for a different number of dark and light modules.
+	 */
 	private function penaltyBalance(): int {
 		$dark = 0;
 		foreach($this->modules as $row):
@@ -570,12 +607,14 @@ class QrCode {
 		$steps = intdiv(abs($dark * 20 - $total * 10) + $total - 1,$total) - 1;
 		return $steps * self::N4;
 	}
+
 	private function historyCount(array $history): int {
 		$n = $history[1];
 		$core = $n > 0 && $history[2] === $n && $history[3] === $n * 3 && $history[4] === $n && $history[5] === $n;
 		return (($core && $history[0] >= $n * 4 && $history[6] >= $n) ? 1 : 0)
 			+ (($core && $history[6] >= $n * 4 && $history[0] >= $n) ? 1 : 0);
 	}
+
 	private function historyTerminate(bool $run_color,int $run_length,array &$history): int {
 		if($run_color):
 			$this->historyAdd($run_length,$history);
@@ -585,6 +624,7 @@ class QrCode {
 		$this->historyAdd($run_length,$history);
 		return $this->historyCount($history);
 	}
+
 	private function historyAdd(int $run_length,array &$history): void {
 		if($history[0] === 0):
 			$run_length += $this->size;

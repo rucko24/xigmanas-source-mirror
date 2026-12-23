@@ -48,6 +48,7 @@ namespace common;
  *	Recovery codes are only ever compared, so they are stored as password hashes.
  */
 class TotpVault {
+
 	public const KEY_BYTES = 32;
 	public const RECOVERY_CODES = 10;
 	private const PREFIX = 'v1:';
@@ -55,30 +56,33 @@ class TotpVault {
 	private const IV_BYTES = 12;
 	private const TAG_BYTES = 16;
 	private const RECOVERY_ALPHABET = '23456789abcdefghjkmnpqrstuvwxyz';
-/**
- *	Read the key file. The file is created when it does not exist and $create is true.
- *	@param string $key_file Path of the key file.
- *	@param bool $create
- *	@return string|null The raw key, or null if it is missing, unreadable or has the wrong size.
- */
+
+	/**
+	 *	Read the key file. The file is created when it does not exist and $create is true.
+	 *	@param string $key_file Path of the key file.
+	 *	@param bool $create
+	 *	@return string|null The raw key, or null if it is missing, unreadable or has the wrong size.
+	 */
 	public static function loadKey(string $key_file,bool $create = false): ?string {
 		if(is_file($key_file)):
 			return self::readKeyFile($key_file);
 		endif;
 		return $create ? self::createKeyFile($key_file) : null;
 	}
-/**
- *	Read an existing key file.
- *	@return string|null The raw key, or null if it is unreadable or has the wrong size.
- */
+
+	/**
+	 *	Read an existing key file.
+	 *	@return string|null The raw key, or null if it is unreadable or has the wrong size.
+	 */
 	private static function readKeyFile(string $key_file): ?string {
 		$key = @file_get_contents($key_file);
 		return (is_string($key) && strlen($key) === self::KEY_BYTES) ? $key : null;
 	}
-/**
- *	Create a new key file with restrictive permissions from the start.
- *	@return string|null The raw key, or null if it could not be written.
- */
+
+	/**
+	 *	Create a new key file with restrictive permissions from the start.
+	 *	@return string|null The raw key, or null if it could not be written.
+	 */
 	private static function createKeyFile(string $key_file): ?string {
 		$key = random_bytes(self::KEY_BYTES);
 //		fail if the file appeared meanwhile
@@ -99,13 +103,14 @@ class TotpVault {
 		@chmod($key_file,0600);
 		return $key;
 	}
-/**
- *	Encrypt a secret.
- *	@param string $plain
- *	@param string $key Raw key from loadKey().
- *	@param string $context Binds the ciphertext to its owner (e.g. the user id), so it cannot be moved to another account.
- *	@return string|null Text that is safe to store in config.xml, or null on failure.
- */
+
+	/**
+	 *	Encrypt a secret.
+	 *	@param string $plain
+	 *	@param string $key Raw key from loadKey().
+	 *	@param string $context Binds the ciphertext to its owner (e.g. the user id), so it cannot be moved to another account.
+	 *	@return string|null Text that is safe to store in config.xml, or null on failure.
+	 */
 	public static function encrypt(string $plain,string $key,string $context): ?string {
 		if(strlen($key) !== self::KEY_BYTES):
 			return null;
@@ -118,13 +123,14 @@ class TotpVault {
 		endif;
 		return self::PREFIX . base64_encode($iv . $tag . $cipher);
 	}
-/**
- *	Decrypt a secret.
- *	@param string $stored Value from encrypt().
- *	@param string $key Raw key from loadKey().
- *	@param string $context Must be the same text that was given to encrypt().
- *	@return string|null The secret, or null if the key or context is wrong or the data was altered.
- */
+
+	/**
+	 *	Decrypt a secret.
+	 *	@param string $stored Value from encrypt().
+	 *	@param string $key Raw key from loadKey().
+	 *	@param string $context Must be the same text that was given to encrypt().
+	 *	@return string|null The secret, or null if the key or context is wrong or the data was altered.
+	 */
 	public static function decrypt(string $stored,string $key,string $context): ?string {
 		if(strlen($key) !== self::KEY_BYTES || strncmp($stored,self::PREFIX,strlen(self::PREFIX)) !== 0):
 			return null;
@@ -139,11 +145,12 @@ class TotpVault {
 		$plain = openssl_decrypt($cipher,self::CIPHER,$key,OPENSSL_RAW_DATA,$iv,$tag,$context);
 		return ($plain === false) ? null : $plain;
 	}
-/**
- *	Create a set of one-time recovery codes.
- *	@param int $count
- *	@return array The codes in clear text (show them once) and the hashes to store.
- */
+
+	/**
+	 *	Create a set of one-time recovery codes.
+	 *	@param int $count
+	 *	@return array The codes in clear text (show them once) and the hashes to store.
+	 */
 	public static function createRecoveryCodes(int $count = self::RECOVERY_CODES): array {
 		$plain = [];
 		$hashes = [];
@@ -158,13 +165,14 @@ class TotpVault {
 		endfor;
 		return ['plain' => $plain,'hashes' => $hashes];
 	}
-/**
- *	Check a recovery code and tell which stored hash it matches.
- *	All hashes are checked so the time does not reveal which one matched.
- *	@param string $input Code typed by the user, with or without the hyphen.
- *	@param array $hashes Stored hashes.
- *	@return int|null Index of the matching hash (remove it so the code works only once), or null.
- */
+
+	/**
+	 *	Check a recovery code and tell which stored hash it matches.
+	 *	All hashes are checked so the time does not reveal which one matched.
+	 *	@param string $input Code typed by the user, with or without the hyphen.
+	 *	@param array $hashes Stored hashes.
+	 *	@return int|null Index of the matching hash (remove it so the code works only once), or null.
+	 */
 	public static function findRecoveryCode(string $input,array $hashes): ?int {
 		$input = strtolower(str_replace(['-',' '],'',$input));
 		if(strlen($input) !== 10):

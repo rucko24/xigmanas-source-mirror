@@ -48,20 +48,22 @@ namespace common;
  *	The built-in administrator has the user id 0.
  */
 class TotpAccount {
+
 	private array $config;
 	private string $keyFile;
 	private TotpState $state;
 	private $persist;
 	private $mountRw;
 	private $mountRo;
-/**
- *	@param array $config The configuration array, kept by reference.
- *	@param string $key_file Path of the key file.
- *	@param TotpState $state Runtime state (last accepted counter).
- *	@param callable $persist Saves the configuration (write_config).
- *	@param callable|null $mount_rw Makes the key file location writable.
- *	@param callable|null $mount_ro Makes it read-only again.
- */
+
+	/**
+	 *	@param array $config The configuration array, kept by reference.
+	 *	@param string $key_file Path of the key file.
+	 *	@param TotpState $state Runtime state (last accepted counter).
+	 *	@param callable $persist Saves the configuration (write_config).
+	 *	@param callable|null $mount_rw Makes the key file location writable.
+	 *	@param callable|null $mount_ro Makes it read-only again.
+	 */
 	public function __construct(array &$config,string $key_file,TotpState $state,callable $persist,?callable $mount_rw = null,?callable $mount_ro = null) {
 		$this->config = &$config;
 		$this->keyFile = $key_file;
@@ -70,11 +72,12 @@ class TotpAccount {
 		$this->mountRw = $mount_rw;
 		$this->mountRo = $mount_ro;
 	}
-/**
- *	Create the object for the running WebGUI, with the global configuration and
- *	the standard locations of the key file and the state file.
- *	@return self
- */
+
+	/**
+	 *	Create the object for the running WebGUI, with the global configuration and
+	 *	the standard locations of the key file and the state file.
+	 *	@return self
+	 */
 	public static function fromGlobals(): self {
 		global $config,$g;
 
@@ -87,19 +90,23 @@ class TotpAccount {
 			'conf_mount_ro'
 		);
 	}
+
 	private static function entryKey(string $uid): ?string {
 		return ctype_digit($uid) ? 'u' . $uid : null;
 	}
+
 	private static function context(string $uid,string $name): string {
 		return 'totp|' . $uid . '|' . $name;
 	}
+
 	private function save(): void {
 		($this->persist)();
 	}
-/**
- *	The stored entry of an account.
- *	@return array|null null if there is none, or if it belongs to another login name.
- */
+
+	/**
+	 *	The stored entry of an account.
+	 *	@return array|null null if there is none, or if it belongs to another login name.
+	 */
 	public function getEntry(string $uid,string $name): ?array {
 		$key = self::entryKey($uid);
 		if($key === null):
@@ -111,10 +118,12 @@ class TotpAccount {
 		endif;
 		return $entry;
 	}
+
 	public function isEnabled(string $uid,string $name): bool {
 		$entry = $this->getEntry($uid,$name);
 		return $entry !== null && ($entry['enable'] ?? '') === '1';
 	}
+
 	private function recoveryHashes(?array $entry): array {
 		$text = $entry['recovery'] ?? '';
 		if(!is_string($text) || $text === ''):
@@ -122,16 +131,19 @@ class TotpAccount {
 		endif;
 		return explode(',',$text);
 	}
+
 	public function recoveryCount(string $uid,string $name): int {
 		return count($this->recoveryHashes($this->getEntry($uid,$name)));
 	}
-/**
- *	Can the secret of the account be decrypted? False if the key file is missing
- *	or does not match, for example after a configuration was restored on another system.
- */
+
+	/**
+	 *	Can the secret of the account be decrypted? False if the key file is missing
+	 *	or does not match, for example after a configuration was restored on another system.
+	 */
 	public function isReadable(string $uid,string $name): bool {
 		return $this->readSecret($uid,$name) !== null;
 	}
+
 	private function readSecret(string $uid,string $name): ?string {
 		$entry = $this->getEntry($uid,$name);
 		if($entry === null || !is_string($entry['secret'] ?? null)):
@@ -143,13 +155,14 @@ class TotpAccount {
 		endif;
 		return TotpVault::decrypt($entry['secret'],$key,self::context($uid,$name));
 	}
-/**
- *	Turn two-factor on for an account.
- *	@param string $uid
- *	@param string $name Login name.
- *	@param string $secret Base32 secret that the user has already confirmed with a valid code.
- *	@return array|null The recovery codes in clear text (show them once), or null on failure.
- */
+
+	/**
+	 *	Turn two-factor on for an account.
+	 *	@param string $uid
+	 *	@param string $name Login name.
+	 *	@param string $secret Base32 secret that the user has already confirmed with a valid code.
+	 *	@return array|null The recovery codes in clear text (show them once), or null on failure.
+	 */
 	private function loadKeyForWrite(): ?string {
 		if($this->mountRw !== null):
 			($this->mountRw)();
@@ -160,6 +173,7 @@ class TotpAccount {
 		endif;
 		return $key;
 	}
+
 	public function activate(string $uid,string $name,string $secret): ?array {
 		$key_name = self::entryKey($uid);
 		$key = ($key_name === null) ? null : $this->loadKeyForWrite();
@@ -180,11 +194,12 @@ class TotpAccount {
 		$this->save();
 		return $codes['plain'];
 	}
-/**
- *	Remove the two-factor entry of an account from the configuration array.
- *	The caller saves the configuration.
- *	@return bool True if there was an entry.
- */
+
+	/**
+	 *	Remove the two-factor entry of an account from the configuration array.
+	 *	The caller saves the configuration.
+	 *	@return bool True if there was an entry.
+	 */
 	public function removeEntry(string $uid): bool {
 		$key = self::entryKey($uid);
 		if($key !== null && isset($this->config['access']['totp'][$key])):
@@ -193,18 +208,20 @@ class TotpAccount {
 		endif;
 		return false;
 	}
-/**
- *	Turn two-factor off for an account and forget its secret.
- */
+
+	/**
+	 *	Turn two-factor off for an account and forget its secret.
+	 */
 	public function deactivate(string $uid): void {
 		if($this->removeEntry($uid)):
 			$this->save();
 		endif;
 	}
-/**
- *	Replace all recovery codes of an account with new ones.
- *	@return array|null The new codes in clear text, or null if two-factor is not enabled.
- */
+
+	/**
+	 *	Replace all recovery codes of an account with new ones.
+	 *	@return array|null The new codes in clear text, or null if two-factor is not enabled.
+	 */
 	public function regenerateRecovery(string $uid,string $name): ?array {
 		if(!$this->isEnabled($uid,$name)):
 			return null;
@@ -214,14 +231,15 @@ class TotpAccount {
 		$this->save();
 		return $codes['plain'];
 	}
-/**
- *	Check the second factor of a login.
- *	@param string $uid
- *	@param string $name Login name.
- *	@param string $input A TOTP code or a recovery code.
- *	@param int|null $time Unix time, null for now.
- *	@return string|null 'totp', 'recovery' (that code is now used up), or null if the input is not valid.
- */
+
+	/**
+	 *	Check the second factor of a login.
+	 *	@param string $uid
+	 *	@param string $name Login name.
+	 *	@param string $input A TOTP code or a recovery code.
+	 *	@param int|null $time Unix time, null for now.
+	 *	@return string|null 'totp', 'recovery' (that code is now used up), or null if the input is not valid.
+	 */
 	public function checkCode(string $uid,string $name,string $input,?int $time = null): ?string {
 		$entry = $this->getEntry($uid,$name);
 		if($entry === null || ($entry['enable'] ?? '') !== '1'):
@@ -233,9 +251,10 @@ class TotpAccount {
 //		recovery codes still work when the secret cannot be read
 		return $this->useRecoveryCode($uid,$entry,$input) ? 'recovery' : null;
 	}
-/**
- *	Check a TOTP code. A code that was already accepted is refused.
- */
+
+	/**
+	 *	Check a TOTP code. A code that was already accepted is refused.
+	 */
 	private function checkTotp(string $uid,string $name,string $input,?int $time): bool {
 		$secret = $this->readSecret($uid,$name);
 		if($secret === null):
@@ -248,9 +267,10 @@ class TotpAccount {
 		endif;
 		return $counter !== null;
 	}
-/**
- *	Check a recovery code. The code is used up and the configuration is saved.
- */
+
+	/**
+	 *	Check a recovery code. The code is used up and the configuration is saved.
+	 */
 	private function useRecoveryCode(string $uid,array $entry,string $input): bool {
 		$hashes = $this->recoveryHashes($entry);
 		$index = TotpVault::findRecoveryCode($input,$hashes);
@@ -262,12 +282,13 @@ class TotpAccount {
 		$this->save();
 		return true;
 	}
-/**
- *	Remove the entries whose secret cannot be decrypted with the key of this system.
- *	Used after a configuration was restored: entries from another system are useless here.
- *	The caller saves the configuration.
- *	@return int Number of entries removed.
- */
+
+	/**
+	 *	Remove the entries whose secret cannot be decrypted with the key of this system.
+	 *	Used after a configuration was restored: entries from another system are useless here.
+	 *	The caller saves the configuration.
+	 *	@return int Number of entries removed.
+	 */
 	public function dropUnreadable(): int {
 		$removed = 0;
 		$entries = $this->config['access']['totp'] ?? null;

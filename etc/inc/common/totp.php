@@ -44,15 +44,17 @@ namespace common;
  *	the secret safe and for remembering the last accepted counter.
  */
 class Totp {
+
 	public const PERIOD = 30;
 	public const DIGITS = 6;
 	public const SECRET_BYTES = 20;
 	private const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-/**
- *	Encode binary data as base32 (RFC 4648), without padding.
- *	@param string $data
- *	@return string
- */
+
+	/**
+	 *	Encode binary data as base32 (RFC 4648), without padding.
+	 *	@param string $data
+	 *	@return string
+	 */
 	public static function base32Encode(string $data): string {
 		$bits = '';
 		$length = strlen($data);
@@ -65,11 +67,12 @@ class Totp {
 		endforeach;
 		return $result;
 	}
-/**
- *	Decode base32 (RFC 4648). Case, spaces, hyphens and '=' padding are ignored.
- *	@param string $text
- *	@return string|null Binary data, or null if the text contains invalid characters.
- */
+
+	/**
+	 *	Decode base32 (RFC 4648). Case, spaces, hyphens and '=' padding are ignored.
+	 *	@param string $text
+	 *	@return string|null Binary data, or null if the text contains invalid characters.
+	 */
 	public static function base32Decode(string $text): ?string {
 		$text = strtoupper(str_replace([' ','-','='],'',$text));
 		$bits = '';
@@ -89,28 +92,31 @@ class Totp {
 		endforeach;
 		return $result;
 	}
-/**
- *	Create a new random secret.
- *	@return string The secret as base32 text.
- */
+
+	/**
+	 *	Create a new random secret.
+	 *	@return string The secret as base32 text.
+	 */
 	public static function generateSecret(): string {
 		return self::base32Encode(random_bytes(self::SECRET_BYTES));
 	}
-/**
- *	Time step counter for a point in time.
- *	@param int|null $time Unix time, null for now.
- *	@return int
- */
+
+	/**
+	 *	Time step counter for a point in time.
+	 *	@param int|null $time Unix time, null for now.
+	 *	@return int
+	 */
 	public static function counter(?int $time = null): int {
 		return intdiv($time ?? time(),self::PERIOD);
 	}
-/**
- *	Compute the code of a counter value (RFC 4226).
- *	@param string $secret Base32 secret.
- *	@param int $counter
- *	@param int $digits
- *	@return string|null Zero padded code, or null if the secret is invalid.
- */
+
+	/**
+	 *	Compute the code of a counter value (RFC 4226).
+	 *	@param string $secret Base32 secret.
+	 *	@param int $counter
+	 *	@param int $digits
+	 *	@return string|null Zero padded code, or null if the secret is invalid.
+	 */
 	public static function code(string $secret,int $counter,int $digits = self::DIGITS): ?string {
 		$key = self::base32Decode($secret);
 		if($key === null || $key === '' || $counter < 0):
@@ -124,21 +130,22 @@ class Totp {
 			| ord($hash[$offset + 3]);
 		return str_pad((string)($value % (10 ** $digits)),$digits,'0',STR_PAD_LEFT);
 	}
-/**
- *	Check a code entered by the user.
- *
- *	Counters from ($now - $window) to ($now + $window) are accepted, which
- *	tolerates a clock that is a little slow or fast. A counter that is not
- *	greater than $last_counter is refused, so a code cannot be used twice.
- *	All candidates are compared in constant time and no early exit is taken.
- *
- *	@param string $secret Base32 secret.
- *	@param string $input Code typed by the user (spaces are ignored).
- *	@param int|null $last_counter Counter of the last accepted code, null if none.
- *	@param int $window Number of time steps tolerated in each direction.
- *	@param int|null $time Unix time, null for now.
- *	@return int|null The counter that matched (store it as new last counter), or null.
- */
+
+	/**
+	 *	Check a code entered by the user.
+	 *
+	 *	Counters from ($now - $window) to ($now + $window) are accepted, which
+	 *	tolerates a clock that is a little slow or fast. A counter that is not
+	 *	greater than $last_counter is refused, so a code cannot be used twice.
+	 *	All candidates are compared in constant time and no early exit is taken.
+	 *
+	 *	@param string $secret Base32 secret.
+	 *	@param string $input Code typed by the user (spaces are ignored).
+	 *	@param int|null $last_counter Counter of the last accepted code, null if none.
+	 *	@param int $window Number of time steps tolerated in each direction.
+	 *	@param int|null $time Unix time, null for now.
+	 *	@return int|null The counter that matched (store it as new last counter), or null.
+	 */
 	public static function verify(string $secret,string $input,?int $last_counter = null,int $window = 1,?int $time = null): ?int {
 		$input = str_replace(' ','',$input);
 		if(preg_match('/^[0-9]{' . self::DIGITS . '}$/',$input) !== 1):
@@ -157,13 +164,14 @@ class Totp {
 		endfor;
 		return $matched;
 	}
-/**
- *	Build the otpauth:// URI that authenticator apps read from a QR code.
- *	@param string $secret Base32 secret.
- *	@param string $account User name.
- *	@param string $issuer Name shown in the app, e.g. the host name.
- *	@return string
- */
+
+	/**
+	 *	Build the otpauth:// URI that authenticator apps read from a QR code.
+	 *	@param string $secret Base32 secret.
+	 *	@param string $account User name.
+	 *	@param string $issuer Name shown in the app, e.g. the host name.
+	 *	@return string
+	 */
 	public static function otpauthUri(string $secret,string $account,string $issuer): string {
 		$label = rawurlencode($issuer) . ':' . rawurlencode($account);
 //		algorithm (SHA1), digits (6) and period (30) are left out on purpose: they are the defaults of
