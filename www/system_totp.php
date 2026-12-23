@@ -194,7 +194,11 @@ $(window).on("load",function() {
 		print_info_box($savemsg);
 	endif;
 	if(!$ntp_enabled):
-		print_warning_box(gtext('The time server (NTP) is not enabled. Two-factor codes depend on the correct time, a clock that is wrong will lock users out. Enable it in System > General.'));
+		print_warning_box(
+			gtext('The time server (NTP) is not enabled. Two-factor codes depend on the correct time, a clock that is wrong will lock users out.')
+			. ' '
+			. sprintf(gtext('Enable it in %s.'),'<a href="system.php#ntp_enable_tr">' . gtext('System > General') . '</a>')
+		);
 	endif;
 ?>
 	<table class="area_data_settings">
