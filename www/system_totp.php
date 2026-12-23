@@ -163,6 +163,10 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'):
 				exit;
 			endif;
 			break;
+		case 'done':
+//			back to the status page after the recovery codes were shown
+			header($sphere_header);
+			exit;
 		case 'cancel':
 			unset($_SESSION['totp_setup']);
 			header($sphere_header);
@@ -334,6 +338,11 @@ $(window).on("load",function() {
 		<p><strong><?=gtext('Recovery codes');?></strong></p>
 		<p><?=gtext('Keep these codes in a safe place. Each code can be used once instead of the code of the app, for example when the device is lost. They are shown only now.');?></p>
 		<pre style="font-size:1.2em;line-height:1.6;"><?=htmlspecialchars(implode("\n",$new_codes));?></pre>
+	</div>
+	<div id="submit">
+<?php
+		echo html_button('done',gtext('I have saved the codes'));
+?>
 	</div>
 <?php
 	elseif(is_array($setup)):
