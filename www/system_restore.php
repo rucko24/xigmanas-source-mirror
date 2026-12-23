@@ -115,6 +115,18 @@ if($_POST):
 	else:
 		$errormsg = sprintf(gtext('The configuration could not be restored. No file was uploaded!'),$g_file_upload_error[$_FILES['conffile']['error']]);
 	endif;
+//	Post/Redirect/Get: show the result on a new page, so that reloading it does not send the form (and the file) again.
+//	The server reboots when that page was shown, once.
+	$_SESSION['restore_result'] = ['errormsg' => $errormsg ?? null,'savemsg' => $savemsg ?? null,'reboot' => $cmd_system_reboot];
+	header($sphere_header);
+	exit;
+endif;
+$restore_result = $_SESSION['restore_result'] ?? null;
+unset($_SESSION['restore_result']);
+if(is_array($restore_result)):
+	$errormsg = $restore_result['errormsg'] ?? null;
+	$savemsg = $restore_result['savemsg'] ?? null;
+	$cmd_system_reboot = ($restore_result['reboot'] ?? false) === true;
 endif;
 $pgtitle = [gtext('System'),gtext('Restore Configuration')];
 include 'fbegin.inc';
