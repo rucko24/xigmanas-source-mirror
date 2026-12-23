@@ -170,12 +170,15 @@ class totp_account {
 			return null;
 		endif;
 		$codes = totp_vault::create_recovery_codes();
-		$this->config['access']['totp'][$key_name] = [
+//		the 'access' branch can be an empty tag (a string) in a configuration, make sure it is an array
+		$branch = &arr::make_branch($this->config,'access','totp');
+		$branch[$key_name] = [
 			'name' => $name,
 			'enable' => '1',
 			'secret' => $encrypted,
 			'recovery' => implode(',',$codes['hashes'])
 		];
+		unset($branch);
 		$this->save();
 		return $codes['plain'];
 	}
