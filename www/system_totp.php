@@ -72,16 +72,10 @@ $account = totp_account::from_globals();
  *	@return string|null Null if the image cannot be made, the code is then shown without it.
  */
 function totp_logo_data_uri(): ?string {
-	$file = __DIR__ . '/images/login_logo.png';
-	if(!function_exists('imagecreatefrompng') || !is_readable($file)):
-		return null;
-	endif;
-	$source = @imagecreatefrompng($file);
-	if($source === false):
-		return null;
-	endif;
 	$side = 68; // the symbol takes the first 68 x 68 pixels of the image
-	if(imagesx($source) < $side || imagesy($source) < $side):
+	$file = __DIR__ . '/images/login_logo.png';
+	$source = (function_exists('imagecreatefrompng') && is_readable($file)) ? @imagecreatefrompng($file) : false;
+	if($source === false || imagesx($source) < $side || imagesy($source) < $side):
 		return null;
 	endif;
 	$symbol = imagecreatetruecolor($side,$side);
@@ -231,6 +225,9 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'):
 			$enabled = false;
 			write_log(sprintf('TOTP: Two-factor authentication disabled for user %s from IP address %s',$name,$remote_addr));
 			$savemsg = gtext('Two-factor authentication has been disabled.');
+			break;
+		default:
+//			unknown button, show the page again
 			break;
 	endswitch;
 endif;
