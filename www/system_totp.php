@@ -310,26 +310,13 @@ $(window).on("load",function() {
 ?>
 	</div>
 <?php
-	elseif($enabled):
-?>
-	<div id="submit">
-<?php
-		echo html_button('regenerate',gtext('New recovery codes'));
-		echo html_button('disable',gtext('Turn off'));
-?>
-	</div>
-<?php
-	else:
-?>
-	<div id="submit">
-<?php
-		echo html_button('setup',gtext('Set up'));
-?>
-	</div>
-<?php
 	endif;
-?>
-<?php
+	if(!is_array($setup) && !is_array($new_codes)):
+//		buttons of the page, after the settings of the administrators (if any)
+		$main_buttons = $enabled
+			? html_button('regenerate',gtext('New recovery codes')) . html_button('disable',gtext('Turn off'))
+			: html_button('setup',gtext('Set up'));
+	endif;
 	if($is_admin_session && !is_array($setup) && !is_array($new_codes)):
 ?>
 	<table class="area_data_settings">
@@ -344,14 +331,21 @@ $(window).on("load",function() {
 		</thead>
 		<tbody>
 <?php
-			html_inputbox2('totp_maxfail',gtext('Failed attempts'),$_POST['totp_maxfail'] ?? (string)$limit_failures,sprintf(gtext('Failed attempts before an address or an account is blocked (%d to %d). Also counts wrong passwords at the login.'),totp_state::MIN_FAILURES,totp_state::MAX_FAILURES_LIMIT),true,5);
-			html_inputbox2('totp_lockminutes',gtext('Blocking time'),$_POST['totp_lockminutes'] ?? (string)$limit_minutes,sprintf(gtext('Minutes (%d to %d). The block is forgotten when the system restarts.'),totp_state::MIN_LOCK_MINUTES,totp_state::MAX_LOCK_MINUTES),true,5);
+			html_inputbox2('totp_maxfail',gtext('Failed attempts'),$_POST['totp_maxfail'] ?? (string)$limit_failures,sprintf(gtext('Failed attempts before an address or an account is blocked (%d to %d, default: 5). Also counts wrong passwords at the login.'),totp_state::MIN_FAILURES,totp_state::MAX_FAILURES_LIMIT),true,5);
+			html_inputbox2('totp_lockminutes',gtext('Blocking time'),$_POST['totp_lockminutes'] ?? (string)$limit_minutes,sprintf(gtext('Minutes (%d to %d, default: 15). The block is forgotten when the system restarts.'),totp_state::MIN_LOCK_MINUTES,totp_state::MAX_LOCK_MINUTES),true,5);
 ?>
 		</tbody>
 	</table>
-	<div id="submit_limits">
 <?php
-		echo html_button('limits',gtext('Save limits'));
+	endif;
+	if(isset($main_buttons)):
+?>
+	<div id="submit">
+<?php
+		echo $main_buttons;
+		if($is_admin_session):
+			echo html_button('limits',gtext('Save limits'));
+		endif;
 ?>
 	</div>
 <?php
@@ -362,7 +356,7 @@ $(window).on("load",function() {
 		$helpinghand = '<div id="enumeration"><ul>' .
 			'<li>' . gtext('After the password, the login asks for a code from an authentication app on your device.') . '</li>' .
 			'<li>' . gtext('The login also accepts a recovery code, which works only once.') . '</li>' .
-			'<li>' . sprintf(gtext('Wrong codes are limited, after %d failed attempts the address is blocked for %d minutes.'),$limit_failures,$limit_minutes) . '</li>' .
+			'<li>' . sprintf(gtext('Wrong codes are limited, after %d failed attempts (default: 5) the address is blocked for %d minutes (default: 15).'),$limit_failures,$limit_minutes) . '</li>' .
 			'</ul></div>';
 		html_remark2('note',gtext('Note'),$helpinghand);
 ?>
