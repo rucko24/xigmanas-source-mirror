@@ -346,7 +346,7 @@ $(window).on("load",function() {
 ?>
 	<div id="submit">
 <?php
-		echo html_button('confirm',gtext('Turn on'));
+		echo html_button('confirm',gtext('Enable'));
 		echo html_button('cancel',gtext('Cancel'));
 ?>
 	</div>
@@ -355,8 +355,8 @@ $(window).on("load",function() {
 	if(!is_array($setup) && !is_array($new_codes)):
 //		buttons of the page, after the settings of the administrators (if any)
 		$main_buttons = $enabled
-			? html_button('regenerate',gtext('New recovery codes')) . html_button('disable',gtext('Turn off'))
-			: html_button('setup',gtext('Set up'));
+			? html_button('regenerate',gtext('New recovery codes')) . html_button('disable',gtext('Disable'))
+			: html_button('setup',gtext('Enable'));
 	endif;
 	if($is_admin_session && !is_array($setup) && !is_array($new_codes)):
 ?>

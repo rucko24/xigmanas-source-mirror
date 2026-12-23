@@ -106,7 +106,7 @@ if($_POST):
 				$cmd_system_reboot = true;
 				$savemsg = sprintf(gtext('The configuration has been restored. The server is now rebooting.'));
 				if(!empty($totp_removed)):
-					$savemsg .= ' ' . gtext('Two-factor authentication of some accounts was turned off because its secret cannot be read on this system. Turn it on again in System > Two-factor authentication.');
+					$savemsg .= ' ' . gtext('Two-factor authentication of some accounts was turned off because its secret cannot be read on this system. Enable it again in System > Two-factor authentication.');
 				endif;
 			else:
 				$errormsg = gtext('The configuration could not be restored.');
