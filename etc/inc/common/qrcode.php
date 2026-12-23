@@ -100,74 +100,98 @@ class qrcode {
 	public static function to_svg(array $matrix,int $module_size = 5,int $border = 4,?string $logo = null,bool $rounded = false): string {
 		$size = count($matrix);
 		$dimension = ($size + 2 * $border);
-		$path = '';
-		$finders = '';
 		if($rounded):
-//			the three corner squares are drawn as shapes, the other modules as small rounded squares
-			$corners = [[0,0],[$size - 7,0],[0,$size - 7]];
-			foreach($corners as [$cx,$cy]):
-				$x0 = $cx + $border;
-				$y0 = $cy + $border;
-				$finders .= sprintf(
-					'<rect x="%1$d" y="%2$d" width="7" height="7" rx="2" fill="#000000"/>'
-					. '<rect x="%3$d" y="%4$d" width="5" height="5" rx="1.4" fill="#ffffff"/>'
-					. '<rect x="%5$d" y="%6$d" width="3" height="3" rx="0.9" fill="#000000"/>',
-					$x0,$y0,$x0 + 1,$y0 + 1,$x0 + 2,$y0 + 2
-				);
-			endforeach;
-			for($y = 0;$y < $size;$y++):
-				for($x = 0;$x < $size;$x++):
-					if(!$matrix[$y][$x]):
-						continue;
-					endif;
-					$in_corner = ($y < 7 && ($x < 7 || $x >= $size - 7)) || ($y >= $size - 7 && $x < 7);
-					if($in_corner):
-						continue;
-					endif;
-					$path .= sprintf('<use href="#d" x="%d" y="%d"/>',$x + $border,$y + $border);
-				endfor;
-			endfor;
+			$modules = self::svg_modules_rounded($matrix,$border);
+			$finders = self::svg_finders($size,$border);
 		else:
-			for($y = 0;$y < $size;$y++):
-				for($x = 0;$x < $size;$x++):
-					if($matrix[$y][$x]):
-						$path .= sprintf('M%d,%dh1v1h-1z',$x + $border,$y + $border);
-					endif;
-				endfor;
-			endfor;
-		endif;
-		$logo_svg = '';
-		if($logo !== null && preg_match('~^data:image/png;base64,[A-Za-z0-9+/=]+$~',$logo) === 1):
-//			odd number of modules, so that the image is centered on the modules
-			$logo_size = (int)round($size * 0.22);
-			if($logo_size % 2 === 0):
-				$logo_size++;
-			endif;
-			$logo_pos = $border + intdiv($size - $logo_size,2);
-			$logo_svg = sprintf(
-				'<rect x="%1$d" y="%1$d" width="%2$d" height="%2$d" fill="#ffffff"/><image x="%3$d" y="%3$d" width="%4$d" height="%4$d" href="%5$s"/>',
-				$logo_pos - 1,
-				$logo_size + 2,
-				$logo_pos,
-				$logo_size,
-				$logo
-			);
-		endif;
-		if($rounded):
-//			one rounded square (0.9 module wide), repeated for every dark module
-			$path = '<defs><rect id="d" x="0.05" y="0.05" width="0.9" height="0.9" rx="0.3" fill="#000000"/></defs>' . $path;
-		else:
-			$path = '<path d="' . $path . '" fill="#000000"/>';
+			$modules = self::svg_modules_plain($matrix,$border);
+			$finders = '';
 		endif;
 		return sprintf(
 			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %1$d %1$d" width="%2$d" height="%2$d" shape-rendering="%5$s">'
 			. '<rect width="100%%" height="100%%" fill="#ffffff"/>%3$s%6$s%4$s</svg>',
 			$dimension,
 			$dimension * $module_size,
-			$path,
-			$logo_svg,
+			$modules,
+			self::svg_logo($logo,$size,$border),
 			$rounded ? 'geometricPrecision' : 'crispEdges',
 			$finders
+		);
+	}
+/**
+ *	Dark modules as one path of squares.
+ */
+	private static function svg_modules_plain(array $matrix,int $border): string {
+		$path = '';
+		foreach($matrix as $y => $row):
+			foreach($row as $x => $dark):
+				if($dark):
+					$path .= sprintf('M%d,%dh1v1h-1z',$x + $border,$y + $border);
+				endif;
+			endforeach;
+		endforeach;
+		return '<path d="' . $path . '" fill="#000000"/>';
+	}
+/**
+ *	Is the module part of one of the three corner squares?
+ */
+	private static function in_corner(int $x,int $y,int $size): bool {
+		return ($y < 7 && ($x < 7 || $x >= $size - 7)) || ($y >= $size - 7 && $x < 7);
+	}
+/**
+ *	Dark modules as small rounded squares (one shape, used again for every module).
+ *	The corner squares are not included, see svg_finders().
+ */
+	private static function svg_modules_rounded(array $matrix,int $border): string {
+		$size = count($matrix);
+		$uses = '';
+		foreach($matrix as $y => $row):
+			foreach($row as $x => $dark):
+				if($dark && !self::in_corner($x,$y,$size)):
+					$uses .= sprintf('<use href="#d" x="%d" y="%d"/>',$x + $border,$y + $border);
+				endif;
+			endforeach;
+		endforeach;
+//		one rounded square (0.9 module wide), repeated for every dark module
+		return '<defs><rect id="d" x="0.05" y="0.05" width="0.9" height="0.9" rx="0.3" fill="#000000"/></defs>' . $uses;
+	}
+/**
+ *	The three corner squares as rounded shapes.
+ */
+	private static function svg_finders(int $size,int $border): string {
+		$finders = '';
+		foreach([[0,0],[$size - 7,0],[0,$size - 7]] as [$cx,$cy]):
+			$x0 = $cx + $border;
+			$y0 = $cy + $border;
+			$finders .= sprintf(
+				'<rect x="%1$d" y="%2$d" width="7" height="7" rx="2" fill="#000000"/>'
+				. '<rect x="%3$d" y="%4$d" width="5" height="5" rx="1.4" fill="#ffffff"/>'
+				. '<rect x="%5$d" y="%6$d" width="3" height="3" rx="0.9" fill="#000000"/>',
+				$x0,$y0,$x0 + 1,$y0 + 1,$x0 + 2,$y0 + 2
+			);
+		endforeach;
+		return $finders;
+	}
+/**
+ *	The logo in the middle, on a white square. Empty if there is no valid logo.
+ */
+	private static function svg_logo(?string $logo,int $size,int $border): string {
+		if($logo === null || preg_match('~^data:image/png;base64,[A-Za-z0-9+/=]+$~',$logo) !== 1):
+			return '';
+		endif;
+//		odd number of modules, so that the image is centered on the modules
+		$logo_size = (int)round($size * 0.22);
+		if($logo_size % 2 === 0):
+			$logo_size++;
+		endif;
+		$logo_pos = $border + intdiv($size - $logo_size,2);
+		return sprintf(
+			'<rect x="%1$d" y="%1$d" width="%2$d" height="%2$d" fill="#ffffff"/><image x="%3$d" y="%3$d" width="%4$d" height="%4$d" href="%5$s"/>',
+			$logo_pos - 1,
+			$logo_size + 2,
+			$logo_pos,
+			$logo_size,
+			$logo
 		);
 	}
 	private function __construct(int $version,string $level) {
@@ -192,7 +216,17 @@ class qrcode {
 		return intdiv(self::raw_modules($version),8) - self::ECC_PER_BLOCK[$level][$version] * self::NUM_BLOCKS[$level][$version];
 	}
 	private function build(array $bytes,int $capacity,int $count_bits): array {
-//		bit stream: mode (byte), length, data, terminator, padding
+		$this->draw_function_patterns();
+		$this->draw_codewords($this->add_ecc_and_interleave(self::data_bytes($bytes,$capacity,$count_bits)));
+		$best_mask = $this->best_mask();
+		$this->apply_mask($best_mask);
+		$this->draw_format_bits($best_mask);
+		return $this->modules;
+	}
+/**
+ *	Data codewords: mode (byte), length, data, terminator and padding.
+ */
+	private static function data_bytes(array $bytes,int $capacity,int $count_bits): array {
 		$bits = [];
 		$append = function(int $value,int $length) use (&$bits): void {
 			for($i = $length - 1;$i >= 0;$i--):
@@ -219,9 +253,12 @@ class qrcode {
 		for($pad = 0xec;count($data) < $capacity;$pad ^= 0xec ^ 0x11):
 			$data[] = $pad;
 		endfor;
-		$this->draw_function_patterns();
-		$this->draw_codewords($this->add_ecc_and_interleave($data));
-//		choose the mask with the lowest penalty
+		return $data;
+	}
+/**
+ *	The mask with the lowest penalty. The modules are left without a mask.
+ */
+	private function best_mask(): int {
 		$best_mask = 0;
 		$best_penalty = PHP_INT_MAX;
 		for($mask = 0;$mask < 8;$mask++):
@@ -234,9 +271,7 @@ class qrcode {
 			endif;
 			$this->apply_mask($mask);
 		endfor;
-		$this->apply_mask($best_mask);
-		$this->draw_format_bits($best_mask);
-		return $this->modules;
+		return $best_mask;
 	}
 	private static function init_tables(): void {
 		if(self::$exp !== null):
@@ -299,10 +334,11 @@ class qrcode {
 		$short_block_len = intdiv($raw_codewords,$num_blocks);
 		$blocks = [];
 		$divisor = self::rs_divisor($block_ecc_len);
-		for($i = 0,$k = 0;$i < $num_blocks;$i++):
+		$offset = 0;
+		for($i = 0;$i < $num_blocks;$i++):
 			$length = $short_block_len - $block_ecc_len + (($i < $num_short_blocks) ? 0 : 1);
-			$block = array_slice($data,$k,$length);
-			$k += $length;
+			$block = array_slice($data,$offset,$length);
+			$offset += $length;
 			$ecc = self::rs_remainder($block,$divisor);
 			if($i < $num_short_blocks):
 				$block[] = 0;
@@ -420,7 +456,8 @@ class qrcode {
 	private function draw_codewords(array $data): void {
 		$total_bits = count($data) * 8;
 		$i = 0;
-		for($right = $this->size - 1;$right >= 1;$right -= 2):
+		$right = $this->size - 1;
+		while($right >= 1):
 			if($right === 6):
 				$right = 5;
 			endif;
@@ -435,7 +472,8 @@ class qrcode {
 					endif;
 				endfor;
 			endfor;
-		endfor;
+			$right -= 2;
+		endwhile;
 	}
 	private function apply_mask(int $mask): void {
 		for($y = 0;$y < $this->size;$y++):
@@ -457,54 +495,46 @@ class qrcode {
 		endfor;
 	}
 	private function penalty_score(): int {
+		return $this->penalty_runs(true) + $this->penalty_runs(false) + $this->penalty_blocks() + $this->penalty_balance();
+	}
+/**
+ *	Penalty of the runs of the same color and of the finder-like patterns, in all rows or in all columns.
+ */
+	private function penalty_runs(bool $rows): int {
 		$result = 0;
 		$size = $this->size;
-		for($y = 0;$y < $size;$y++):
+		for($line = 0;$line < $size;$line++):
 			$run_color = false;
-			$run_x = 0;
+			$run_length = 0;
 			$history = [0,0,0,0,0,0,0];
-			for($x = 0;$x < $size;$x++):
-				if($this->modules[$y][$x] === $run_color):
-					$run_x++;
-					if($run_x === 5):
+			for($pos = 0;$pos < $size;$pos++):
+				$module = $rows ? $this->modules[$line][$pos] : $this->modules[$pos][$line];
+				if($module === $run_color):
+					$run_length++;
+					if($run_length === 5):
 						$result += self::N1;
-					elseif($run_x > 5):
+					elseif($run_length > 5):
 						$result++;
 					endif;
-				else:
-					$this->history_add($run_x,$history);
-					if(!$run_color):
-						$result += $this->history_count($history) * self::N3;
-					endif;
-					$run_color = $this->modules[$y][$x];
-					$run_x = 1;
+					continue;
 				endif;
-			endfor;
-			$result += $this->history_terminate($run_color,$run_x,$history) * self::N3;
-		endfor;
-		for($x = 0;$x < $size;$x++):
-			$run_color = false;
-			$run_y = 0;
-			$history = [0,0,0,0,0,0,0];
-			for($y = 0;$y < $size;$y++):
-				if($this->modules[$y][$x] === $run_color):
-					$run_y++;
-					if($run_y === 5):
-						$result += self::N1;
-					elseif($run_y > 5):
-						$result++;
-					endif;
-				else:
-					$this->history_add($run_y,$history);
-					if(!$run_color):
-						$result += $this->history_count($history) * self::N3;
-					endif;
-					$run_color = $this->modules[$y][$x];
-					$run_y = 1;
+				$this->history_add($run_length,$history);
+				if(!$run_color):
+					$result += $this->history_count($history) * self::N3;
 				endif;
+				$run_color = $module;
+				$run_length = 1;
 			endfor;
-			$result += $this->history_terminate($run_color,$run_y,$history) * self::N3;
+			$result += $this->history_terminate($run_color,$run_length,$history) * self::N3;
 		endfor;
+		return $result;
+	}
+/**
+ *	Penalty of the 2 x 2 blocks of the same color.
+ */
+	private function penalty_blocks(): int {
+		$result = 0;
+		$size = $this->size;
 		for($y = 0;$y < $size - 1;$y++):
 			for($x = 0;$x < $size - 1;$x++):
 				$color = $this->modules[$y][$x];
@@ -513,6 +543,12 @@ class qrcode {
 				endif;
 			endfor;
 		endfor;
+		return $result;
+	}
+/**
+ *	Penalty for a different number of dark and light modules.
+ */
+	private function penalty_balance(): int {
 		$dark = 0;
 		foreach($this->modules as $row):
 			foreach($row as $module):
@@ -521,10 +557,9 @@ class qrcode {
 				endif;
 			endforeach;
 		endforeach;
-		$total = $size * $size;
-		$k = intdiv(abs($dark * 20 - $total * 10) + $total - 1,$total) - 1;
-		$result += $k * self::N4;
-		return $result;
+		$total = $this->size * $this->size;
+		$steps = intdiv(abs($dark * 20 - $total * 10) + $total - 1,$total) - 1;
+		return $steps * self::N4;
 	}
 	private function history_count(array $history): int {
 		$n = $history[1];
