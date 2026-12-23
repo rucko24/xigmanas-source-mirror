@@ -36,12 +36,108 @@ require_once 'autoload.php';
 
 use common\arr;
 use common\session;
+use common\TotpAccount;
+use common\TotpState;
 
 session::start();
 
 require_once 'guiconfig.inc';
 
 unset($input_errors);
+$remote_addr = (isset($_SERVER['REMOTE_ADDR']) && is_string($_SERVER['REMOTE_ADDR'])) ? $_SERVER['REMOTE_ADDR'] : '';
+//	failed attempts are counted per IP address, by default 5 failures block the address for 15 minutes
+//	(the limits can be changed on the two-factor authentication page by an administrator)
+$state = TotpState::fromConfig($g['varrun_path'] . DIRECTORY_SEPARATOR . 'totp_state.json',$config);
+$ip_key = 'ip:' . $remote_addr;
+$totp_account = TotpAccount::fromGlobals();
+//	second step of the login: the password was correct and a code from the authentication app is needed
+$totp_pending = $_SESSION['totp_pending'] ?? null;
+if(!is_array($totp_pending) || !is_string($totp_pending['uid'] ?? null) || !is_string($totp_pending['name'] ?? null) || !is_int($totp_pending['ts'] ?? null) || (time() - $totp_pending['ts']) > 300):
+	unset($_SESSION['totp_pending']);
+	$totp_pending = null;
+endif;
+$totp_step = is_array($totp_pending);
+$login_expired = false;
+/**
+ *	Finish a login: start the session of the user and go to the start page.
+ */
+$login_finish = function(string $uid,string $name,bool $admin,?string $timezone,bool $load_language,?string $language) use ($remote_addr): void {
+	write_log(sprintf('AUTH: %s logged in from IP address %s',$name,$remote_addr));
+	unset($_SESSION['totp_pending']);
+	session::init($uid,$name,$admin,$timezone);
+	if($load_language):
+		system_language_load($language);
+	endif;
+	header('Location: index.php');
+	exit;
+};
+/**
+ *	The password is correct. Log in, or ask for the second factor if the user has turned it on.
+ */
+//	two-factor authentication has to be allowed in System > Advanced
+$totp_allowed = isset($config['system']['enabletotp']);
+$login_password_ok = function(string $uid,string $name,bool $admin,?string $timezone,bool $load_language,?string $language) use ($login_finish,$totp_account,$totp_allowed,&$totp_step): void {
+	if($totp_allowed && $totp_account->isEnabled($uid,$name)):
+//		new session id for the step that waits for the code
+		session_regenerate_id(true);
+		$_SESSION['totp_pending'] = [
+			'uid' => $uid,
+			'name' => $name,
+			'admin' => $admin,
+			'timezone' => $timezone,
+			'load_language' => $load_language,
+			'language' => $language,
+			'ts' => time(),
+			'tries' => 0
+		];
+		$totp_step = true;
+		return;
+	endif;
+	$login_finish($uid,$name,$admin,$timezone,$load_language,$language);
+};
+//	handle the second step
+if(($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['totp_cancel'])):
+	unset($_SESSION['totp_pending']);
+	$totp_pending = null;
+	$totp_step = false;
+	$skip_password_check = true;
+elseif(($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['totp_code'])):
+	$skip_password_check = true;
+	if(!$totp_step):
+		$login_expired = true;
+	else:
+		$wait = max($state->lockedFor($ip_key),$state->lockedFor('u:' . $totp_pending['uid']));
+		if($wait > 0):
+			write_log(sprintf('AUTH: Too many failed attempts for username %s from IP address %s',$totp_pending['name'],$remote_addr));
+			$input_errors = sprintf(gettext('Too many failed attempts. Try again in %d minutes.'),(int)ceil($wait / 60));
+			unset($_SESSION['totp_pending']);
+			$totp_step = false;
+		else:
+			$code = (is_string($_POST['totp_code'])) ? $_POST['totp_code'] : '';
+			$result = $totp_account->checkCode($totp_pending['uid'],$totp_pending['name'],$code);
+			if($result !== null):
+				if($result === 'recovery'):
+					write_log(sprintf('AUTH: Recovery code used by username %s from IP address %s',$totp_pending['name'],$remote_addr));
+				endif;
+				$state->clearFailures('u:' . $totp_pending['uid']);
+				$login_finish($totp_pending['uid'],$totp_pending['name'],(bool)$totp_pending['admin'],$totp_pending['timezone'] ?? null,(bool)$totp_pending['load_language'],$totp_pending['language'] ?? null);
+			endif;
+//			wrong codes only count against the account: other users behind the same address are not locked out
+			$state->addFailure('u:' . $totp_pending['uid']);
+			write_log(sprintf('AUTH: Invalid two-factor code for username %s from IP address %s',$totp_pending['name'],$remote_addr));
+			$_SESSION['totp_pending']['tries'] = (int)($totp_pending['tries'] ?? 0) + 1;
+			if($_SESSION['totp_pending']['tries'] >= 5):
+				unset($_SESSION['totp_pending']);
+				$totp_step = false;
+				$input_errors = gettext('Invalid login credentials.');
+			else:
+				$input_errors = gettext('Invalid code.');
+			endif;
+		endif;
+	endif;
+else:
+	$skip_password_check = false;
+endif;
 $rm_name = 'REQUEST_METHOD';
 $rm_activities = ['POST' => 'POST'];
 if(array_key_exists($rm_name,$_SERVER)):
@@ -51,13 +147,19 @@ if(array_key_exists($rm_name,$_SERVER)):
 else:
 	$rm_value = null;
 endif;
-if(isset($rm_value)):
+if(isset($rm_value) && !$skip_password_check):
 	switch($rm_value):
 		case 'POST':
+//			too many failed attempts from this address: do not even look at the password
+			$wait = $state->lockedFor($ip_key);
+			if($wait > 0):
+				write_log(sprintf('AUTH: Too many failed attempts from IP address %s',$remote_addr));
+				$input_errors = sprintf(gettext('Too many failed attempts. Try again in %d minutes.'),(int)ceil($wait / 60));
+				break;
+			endif;
 //			FreeBSD reference for regular expression: usr.sbin/pw/pw_user.c -> pw_checkname
 			$regexp = '/^[0-9A-Za-z\.;\[\]_\{\}][0-9A-Za-z\-\.;\[\]_\{\}]*\$?$/';
 			$username = filter_input(INPUT_POST,'username',FILTER_VALIDATE_REGEXP,['flags' => FILTER_REQUIRE_SCALAR,'options' => ['default' => null,'regexp' => $regexp]]);
-			$remote_addr = (isset($_SERVER['REMOTE_ADDR']) && is_string($_SERVER['REMOTE_ADDR'])) ? $_SERVER['REMOTE_ADDR'] : '';
 			if(isset($username)):
 				arr::make_branch($config,'system');
 				$authentication_successful = false;
@@ -90,10 +192,8 @@ if(isset($rm_value)):
 						endif;
 					endif;
 					if($authentication_successful):
-						write_log(sprintf('AUTH: %s logged in from IP address %s',$username,$remote_addr));
-						session::init(0,$username,true);
-						header('Location: index.php');
-						exit;
+						$login_password_ok('0',$username,true,null,false,null);
+						break;
 					endif;
 				else:
 					if($continue_checking):
@@ -161,31 +261,12 @@ if(isset($rm_value)):
 						if(isset($portal_user['userportal']) && is_string($portal_user['userportal'])):
 							switch($portal_user['userportal']):
 								case 'admin':
-//									user has admin access permission
-									$id = $system_user['uid'];
-									$name = $system_user['name'];
-									$has_admin_rights = true;
-									$language = $portal_user['language'] ?? null;
-									$timezone = $portal_user['timezone'] ?? $config['system']['timezone'] ?? 'UTC';
-									write_log(sprintf('AUTH: %s logged in from IP address %s',$username,$remote_addr));
-									session::init($id,$name,$has_admin_rights,$timezone);
-									system_language_load($language);
-									header('Location: index.php');
-									exit;
-									break;
 								case '1':
-//									user has user portal permission
-									$id = $system_user['uid'];
-									$name = $system_user['name'];
-									$has_admin_rights = false;
+//									'admin': user has admin access permission, '1': user has user portal permission
 									$language = $portal_user['language'] ?? null;
 									$timezone = $portal_user['timezone'] ?? $config['system']['timezone'] ?? 'UTC';
-									write_log(sprintf('AUTH: %s logged in from IP address %s',$username,$remote_addr));
-									session::init($id,$name,$has_admin_rights,$timezone);
-									system_language_load($language);
-									header('Location: index.php');
-									exit;
-									break;
+									$login_password_ok((string)$system_user['uid'],(string)$system_user['name'],$portal_user['userportal'] === 'admin',$timezone,true,$language);
+									break 2;
 								default:
 									write_log(sprintf('AUTH: No portal access for username %s from IP address %s',$username,$remote_addr));
 									$language = null;
@@ -196,9 +277,13 @@ if(isset($rm_value)):
 						endif;
 					endif;
 				endif;
-				$input_errors = gettext('Invalid login credentials.');
+				if(!$totp_step):
+					$state->addFailure($ip_key);
+					$input_errors = gettext('Invalid login credentials.');
+				endif;
 			else:
 				write_log(sprintf('AUTH: Empty or invalid username %s from IP address %s',$username,$remote_addr));
+				$state->addFailure($ip_key);
 				$input_errors = gettext('Invalid login credentials.');
 			endif;
 			break;
@@ -224,11 +309,21 @@ $loginpagedata->
 		pop()->
 		addDIV(['class' => 'loginpage-header-hostname'])->
 			insDIV(['class' => 'loginpage-hostname'],system_get_hostname());
-$loginpagedata->
-	addDIV(['class' => 'loginpage-body'])->
-		insINPUT(['type' => 'text','id' => 'username','class' => 'loginpage-body-item','name' => 'username','placeholder' => gettext('Username'),'autofocus' => 'autofocus','autocomplete' => 'username'])->
-		insINPUT(['type' => 'password','id' => 'password','class' => 'loginpage-body-item','name' => 'password','placeholder' => gettext('Password'),'autocomplete' => 'current-password'])->
-		insINPUT(['type' => 'submit','value' => gettext('Login')]);
+if($totp_step):
+	$loginpagedata->
+		addDIV(['class' => 'loginpage-body'])->
+			insINPUT(['type' => 'text','id' => 'totp_code','class' => 'loginpage-body-item','name' => 'totp_code','placeholder' => gettext('Authentication code or recovery code'),'autofocus' => 'autofocus','autocomplete' => 'one-time-code'])->
+			insINPUT(['type' => 'submit','value' => gettext('Login')])->
+			insINPUT(['type' => 'submit','name' => 'totp_cancel','value' => gettext('Cancel'),'formnovalidate' => 'formnovalidate']);
+	$focus_id = 'totp_code';
+else:
+	$loginpagedata->
+		addDIV(['class' => 'loginpage-body'])->
+			insINPUT(['type' => 'text','id' => 'username','class' => 'loginpage-body-item','name' => 'username','placeholder' => gettext('Username'),'autofocus' => 'autofocus','autocomplete' => 'username'])->
+			insINPUT(['type' => 'password','id' => 'password','class' => 'loginpage-body-item','name' => 'password','placeholder' => gettext('Password'),'autocomplete' => 'current-password'])->
+			insINPUT(['type' => 'submit','value' => gettext('Login')]);
+	$focus_id = 'username';
+endif;
 $loginpagedata->
 	addElement('footer',['class' => 'loginpage-footer'])->
 		push()->addDIV(['class' => 'loginpage-footer-item'])->
@@ -239,9 +334,12 @@ $loginpagedata->
 			insA(['target' => '_blank','rel' => 'noreferrer','href' => 'https://web.libera.chat/#xigmanas'],gettext('IRC XigmaNAS'))->
 		pop()->addDIV(['class' => 'loginpage-footer-item'])->
 			insA(['target' => '_blank','rel' => 'noreferrer','href' => 'https://www.paypal.com/cgi-bin/webscr?cmd=_donations&business=info%40xigmanas%2ecom&lc=US&item_name=XigmaNAS&currency_code=USD&bn=PP%2dDonationsBF%3abtn_donateCC_LG%2egif%3aNonHosted'],gettext('Donate'));
+if($login_expired):
+	$input_errors = gettext('The login has expired. Please log in again.');
+endif;
 if(!empty($input_errors)):
 	$loginpagedata->
 		insDIV(['class' => 'loginpage-error'],$input_errors);
 endif;
-$document->add_js_document_ready(sprintf('document.getElementById("%s").focus();','username'));
+$document->add_js_document_ready(sprintf('document.getElementById("%s").focus();',$focus_id));
 $document->render();

@@ -67,6 +67,7 @@ $pconfig['disablefirmwarecheck'] = isset($config['system']['disablefirmwarecheck
 $pconfig['disablebeep'] = isset($config['system']['disablebeep']);
 $pconfig['microcode_update'] = isset($config['system']['microcode_update']);
 $pconfig['disableextensionmenu'] = isset($config['system']['disableextensionmenu']);
+$pconfig['enabletotp'] = isset($config['system']['enabletotp']);
 $pconfig['zeroconf'] = isset($config['system']['zeroconf']);
 $pconfig['powerd'] = isset($config['system']['powerd']);
 $pconfig['pwmode'] = $config['system']['pwmode'];
@@ -154,6 +155,16 @@ if($_POST):
 			$_SESSION['g']['headermenu'] = [];
 		endif;
 		$config['system']['disableextensionmenu'] = $helpinghand;
+		$helpinghand = $cop->get_enabletotp()->validate_input();
+		if(isset($config['system']['enabletotp']) !== $helpinghand):
+			//	reset header menu
+			$_SESSION['g']['headermenu'] = [];
+		endif;
+		if($helpinghand):
+			$config['system']['enabletotp'] = true;
+		else:
+			unset($config['system']['enabletotp']);
+		endif;
 		$config['system']['disablebeep'] = $cop->get_disablebeep()->validate_input();
 		$helpinghand = $cop->get_microcode_update()->validate_input();
 		if(isset($config['system']['microcode_update']) !== $helpinghand):
@@ -318,6 +329,7 @@ $document->render();
 				$node->c2($cop->get_disablefirmwarecheck(),!empty($pconfig['disablefirmwarecheck']));
 			endif;
 			$node->c2($cop->get_disableextensionmenu(),!empty($pconfig['disableextensionmenu']));
+			$node->c2($cop->get_enabletotp(),!empty($pconfig['enabletotp']));
 			$node->render();
 ?>
 		</tbody>

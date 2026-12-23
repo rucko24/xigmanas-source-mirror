@@ -37,6 +37,7 @@ require_once 'auth.inc';
 require_once 'guiconfig.inc';
 
 use common\arr;
+use common\TotpAccount;
 use gui\document;
 
 $sphere_scriptname = basename(__FILE__);
@@ -92,8 +93,21 @@ if($_POST):
 				$ret = config_install($_FILES['conffile']['tmp_name']);
 			endif;
 			if($ret == 0):
+//				Two-factor settings of another system cannot be used here: the key of the secrets is not part of a backup.
+//				Remove the entries that cannot be read with the key of this system, so nobody is locked out.
+				$config = parse_xml_config($g['conf_path'] . DIRECTORY_SEPARATOR . 'config.xml',true,$g['xml_rootobj'],'nas4free');
+				if(!empty($config['access']['totp']) && is_array($config['access']['totp'])):
+					$totp_removed = TotpAccount::fromGlobals()->dropUnreadable();
+					if($totp_removed > 0):
+						write_config();
+						write_log(sprintf('TOTP: Two-factor authentication was turned off for %d account(s) after the restore, the secrets are not readable on this system',$totp_removed));
+					endif;
+				endif;
 				$cmd_system_reboot = true;
 				$savemsg = sprintf(gtext('The configuration has been restored. The server is now rebooting.'));
+				if(!empty($totp_removed)):
+					$savemsg .= ' ' . gtext('Two-factor authentication of some accounts was turned off because its secret cannot be read on this system. Enable it again in System > Two-factor authentication.');
+				endif;
 			else:
 				$errormsg = gtext('The configuration could not be restored.');
 			endif;
@@ -101,6 +115,18 @@ if($_POST):
 	else:
 		$errormsg = sprintf(gtext('The configuration could not be restored. No file was uploaded!'),$g_file_upload_error[$_FILES['conffile']['error']]);
 	endif;
+//	Post/Redirect/Get: show the result on a new page, so that reloading it does not send the form (and the file) again.
+//	The server reboots when that page was shown, once.
+	$_SESSION['restore_result'] = ['errormsg' => $errormsg ?? null,'savemsg' => $savemsg ?? null,'reboot' => $cmd_system_reboot];
+	header($sphere_header);
+	exit;
+endif;
+$restore_result = $_SESSION['restore_result'] ?? null;
+unset($_SESSION['restore_result']);
+if(is_array($restore_result)):
+	$errormsg = $restore_result['errormsg'] ?? null;
+	$savemsg = $restore_result['savemsg'] ?? null;
+	$cmd_system_reboot = ($restore_result['reboot'] ?? false) === true;
 endif;
 $pgtitle = [gtext('System'),gtext('Restore Configuration')];
 include 'fbegin.inc';
