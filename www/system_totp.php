@@ -41,10 +41,10 @@ require_once 'guiconfig.inc';
 
 use common\arr;
 use common\session;
-use common\qrcode;
-use common\totp;
-use common\totp_account;
-use common\totp_state;
+use common\QrCode;
+use common\Totp;
+use common\TotpAccount;
+use common\TotpState;
 
 $sphere_scriptname = basename(__FILE__);
 $sphere_header = 'Location: ' . $sphere_scriptname;
@@ -62,10 +62,10 @@ if(!isset($config['system']['enabletotp'])):
 endif;
 $remote_addr = (isset($_SERVER['REMOTE_ADDR']) && is_string($_SERVER['REMOTE_ADDR'])) ? $_SERVER['REMOTE_ADDR'] : '';
 $lock_key = 'pw:' . $uid;
-$state = totp_state::fromConfig($g['varrun_path'] . DIRECTORY_SEPARATOR . 'totp_state.json',$config);
+$state = TotpState::fromConfig($g['varrun_path'] . DIRECTORY_SEPARATOR . 'totp_state.json',$config);
 $is_admin_session = session::is_admin();
-[$limit_failures,$limit_minutes] = totp_state::limitsFromConfig($config);
-$account = totp_account::fromGlobals();
+[$limit_failures,$limit_minutes] = TotpState::limitsFromConfig($config);
+$account = TotpAccount::fromGlobals();
 /**
  *	The round symbol of the XigmaNAS logo (the left part of the login logo) as a data URI,
  *	to put in the middle of the QR code.
@@ -142,11 +142,11 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'):
 			endif;
 			$failures = filter_var($_POST['totp_maxfail'] ?? null,FILTER_VALIDATE_INT);
 			$minutes = filter_var($_POST['totp_lockminutes'] ?? null,FILTER_VALIDATE_INT);
-			if($failures === false || $failures < totp_state::MIN_FAILURES || $failures > totp_state::MAX_FAILURES_LIMIT):
-				$input_errors[] = sprintf(gtext('The number of failed attempts must be between %d and %d.'),totp_state::MIN_FAILURES,totp_state::MAX_FAILURES_LIMIT);
+			if($failures === false || $failures < TotpState::MIN_FAILURES || $failures > TotpState::MAX_FAILURES_LIMIT):
+				$input_errors[] = sprintf(gtext('The number of failed attempts must be between %d and %d.'),TotpState::MIN_FAILURES,TotpState::MAX_FAILURES_LIMIT);
 			endif;
-			if($minutes === false || $minutes < totp_state::MIN_LOCK_MINUTES || $minutes > totp_state::MAX_LOCK_MINUTES):
-				$input_errors[] = sprintf(gtext('The blocking time must be between %d and %d minutes.'),totp_state::MIN_LOCK_MINUTES,totp_state::MAX_LOCK_MINUTES);
+			if($minutes === false || $minutes < TotpState::MIN_LOCK_MINUTES || $minutes > TotpState::MAX_LOCK_MINUTES):
+				$input_errors[] = sprintf(gtext('The blocking time must be between %d and %d minutes.'),TotpState::MIN_LOCK_MINUTES,TotpState::MAX_LOCK_MINUTES);
 			endif;
 			if(empty($input_errors)):
 				$config['system']['totp_maxfail'] = (string)$failures;
@@ -167,7 +167,7 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'):
 			exit;
 		case 'setup':
 			if(!$enabled):
-				$_SESSION['totp_setup'] = ['secret' => totp::generateSecret(),'tries' => 0];
+				$_SESSION['totp_setup'] = ['secret' => Totp::generateSecret(),'tries' => 0];
 			endif;
 			header($sphere_header);
 			exit;
@@ -181,7 +181,7 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'):
 				break;
 			endif;
 			$code = (isset($_POST['code']) && is_string($_POST['code'])) ? $_POST['code'] : '';
-			if(totp::verify($setup['secret'],$code) === null):
+			if(Totp::verify($setup['secret'],$code) === null):
 				$_SESSION['totp_setup']['tries'] = (int)($setup['tries'] ?? 0) + 1;
 				$input_errors[] = gtext('The code is not correct. Check that the clock of this system and of your device are right.');
 				if($_SESSION['totp_setup']['tries'] >= 5):
@@ -291,14 +291,14 @@ $(window).on("load",function() {
 			endif;
 			if(is_array($setup) && !is_array($new_codes)):
 				$issuer = system_get_hostname();
-				$uri = totp::otpauthUri($setup['secret'],$name,$issuer);
+				$uri = Totp::otpauthUri($setup['secret'],$name,$issuer);
 //				error correction level Q, so that the logo in the middle does not matter
 				$logo = null;
-				$matrix = qrcode::encode($uri,qrcode::LEVEL_Q);
+				$matrix = QrCode::encode($uri,QrCode::LEVEL_Q);
 				if($matrix !== null):
 					$logo = totpLogoDataUri();
 				else:
-					$matrix = qrcode::encode($uri);
+					$matrix = QrCode::encode($uri);
 				endif;
 ?>
 			<tr>
@@ -307,7 +307,7 @@ $(window).on("load",function() {
 					<p><?=gtext('Scan this image with an authentication app (for example FreeOTP, Aegis, Google Authenticator or Microsoft Authenticator), then enter the code that the app shows.');?></p>
 <?php
 				if($matrix !== null):
-					echo '<div style="text-align:center;padding:8px 0;"><div style="background:#fff;display:inline-block;padding:10px;line-height:0;border-radius:18px;box-shadow:0 4px 16px rgba(0,0,0,0.28);">',qrcode::toSvg($matrix,5,4,$logo,true),'</div></div>';
+					echo '<div style="text-align:center;padding:8px 0;"><div style="background:#fff;display:inline-block;padding:10px;line-height:0;border-radius:18px;box-shadow:0 4px 16px rgba(0,0,0,0.28);">',QrCode::toSvg($matrix,5,4,$logo,true),'</div></div>';
 				endif;
 ?>
 				</td>
@@ -372,8 +372,8 @@ $(window).on("load",function() {
 		</thead>
 		<tbody>
 <?php
-			html_inputbox2('totp_maxfail',gtext('Failed attempts'),$_POST['totp_maxfail'] ?? (string)$limit_failures,sprintf(gtext('Default: 5 attempts. Failed attempts before an address or an account is blocked (%d to %d). Also counts wrong passwords at the login.'),totp_state::MIN_FAILURES,totp_state::MAX_FAILURES_LIMIT),true,5);
-			html_inputbox2('totp_lockminutes',gtext('Blocking time'),$_POST['totp_lockminutes'] ?? (string)$limit_minutes,sprintf(gtext('Default: 15 minutes. Time an address or an account stays blocked (%d to %d minutes). The block is forgotten when the system restarts.'),totp_state::MIN_LOCK_MINUTES,totp_state::MAX_LOCK_MINUTES),true,5);
+			html_inputbox2('totp_maxfail',gtext('Failed attempts'),$_POST['totp_maxfail'] ?? (string)$limit_failures,sprintf(gtext('Default: 5 attempts. Failed attempts before an address or an account is blocked (%d to %d). Also counts wrong passwords at the login.'),TotpState::MIN_FAILURES,TotpState::MAX_FAILURES_LIMIT),true,5);
+			html_inputbox2('totp_lockminutes',gtext('Blocking time'),$_POST['totp_lockminutes'] ?? (string)$limit_minutes,sprintf(gtext('Default: 15 minutes. Time an address or an account stays blocked (%d to %d minutes). The block is forgotten when the system restarts.'),TotpState::MIN_LOCK_MINUTES,TotpState::MAX_LOCK_MINUTES),true,5);
 ?>
 			<tr>
 				<td class="celltag"></td>

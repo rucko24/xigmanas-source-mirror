@@ -36,8 +36,8 @@ require_once 'autoload.php';
 
 use common\arr;
 use common\session;
-use common\totp_account;
-use common\totp_state;
+use common\TotpAccount;
+use common\TotpState;
 
 session::start();
 
@@ -47,9 +47,9 @@ unset($input_errors);
 $remote_addr = (isset($_SERVER['REMOTE_ADDR']) && is_string($_SERVER['REMOTE_ADDR'])) ? $_SERVER['REMOTE_ADDR'] : '';
 //	failed attempts are counted per IP address, by default 5 failures block the address for 15 minutes
 //	(the limits can be changed on the two-factor authentication page by an administrator)
-$state = totp_state::fromConfig($g['varrun_path'] . DIRECTORY_SEPARATOR . 'totp_state.json',$config);
+$state = TotpState::fromConfig($g['varrun_path'] . DIRECTORY_SEPARATOR . 'totp_state.json',$config);
 $ip_key = 'ip:' . $remote_addr;
-$totp_account = totp_account::fromGlobals();
+$totp_account = TotpAccount::fromGlobals();
 //	second step of the login: the password was correct and a code from the authentication app is needed
 $totp_pending = $_SESSION['totp_pending'] ?? null;
 if(!is_array($totp_pending) || !is_string($totp_pending['uid'] ?? null) || !is_string($totp_pending['name'] ?? null) || !is_int($totp_pending['ts'] ?? null) || (time() - $totp_pending['ts']) > 300):

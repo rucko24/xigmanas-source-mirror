@@ -37,7 +37,7 @@ require_once 'auth.inc';
 require_once 'guiconfig.inc';
 
 use common\arr;
-use common\totp_account;
+use common\TotpAccount;
 use gui\document;
 
 $sphere_scriptname = basename(__FILE__);
@@ -97,7 +97,7 @@ if($_POST):
 //				Remove the entries that cannot be read with the key of this system, so nobody is locked out.
 				$config = parse_xml_config($g['conf_path'] . DIRECTORY_SEPARATOR . 'config.xml',true,$g['xml_rootobj'],'nas4free');
 				if(!empty($config['access']['totp']) && is_array($config['access']['totp'])):
-					$totp_removed = totp_account::fromGlobals()->dropUnreadable();
+					$totp_removed = TotpAccount::fromGlobals()->dropUnreadable();
 					if($totp_removed > 0):
 						write_config();
 						write_log(sprintf('TOTP: Two-factor authentication was turned off for %d account(s) after the restore, the secrets are not readable on this system',$totp_removed));

@@ -44,7 +44,7 @@ namespace common;
  *
  *	The algorithm follows ISO/IEC 18004.
  */
-class qrcode {
+class QrCode {
 	private const MAX_VERSION = 10;
 	public const LEVEL_M = 'M';
 	public const LEVEL_Q = 'Q';

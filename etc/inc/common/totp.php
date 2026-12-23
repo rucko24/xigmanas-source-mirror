@@ -43,7 +43,7 @@ namespace common;
  *	The functions do not store anything. The caller is responsible for keeping
  *	the secret safe and for remembering the last accepted counter.
  */
-class totp {
+class Totp {
 	public const PERIOD = 30;
 	public const DIGITS = 6;
 	public const SECRET_BYTES = 20;

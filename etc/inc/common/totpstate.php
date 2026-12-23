@@ -1,6 +1,6 @@
 <?php
 /*
-	totp_state.php
+	totpstate.php
 
 	Part of XigmaNAS® (https://www.xigmanas.com).
 	Copyright © 2018-2026 XigmaNAS® <info@xigmanas.com>.
@@ -42,7 +42,7 @@ namespace common;
  *	a lockout and the 90 seconds in which a TOTP code could be replayed.
  *	Nothing here is written to config.xml, so a login never rotates the configuration backups.
  */
-class totp_state {
+class TotpState {
 	public const MAX_FAILURES = 5;
 	public const WINDOW_SECONDS = 900;
 	public const MIN_FAILURES = 3;

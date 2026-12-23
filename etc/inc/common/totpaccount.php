@@ -1,6 +1,6 @@
 <?php
 /*
-	totp_account.php
+	totpaccount.php
 
 	Part of XigmaNAS® (https://www.xigmanas.com).
 	Copyright © 2018-2026 XigmaNAS® <info@xigmanas.com>.
@@ -42,27 +42,27 @@ namespace common;
  *	Access > Users rewrites those records and would silently drop the entry.
  *
  *	An entry holds: name (the login name, so an entry is not inherited by a new user
- *	that reuses the id), enable ('1'), secret (encrypted, see totp_vault) and
+ *	that reuses the id), enable ('1'), secret (encrypted, see TotpVault) and
  *	recovery (hashes of the unused recovery codes, separated by commas).
  *
  *	The built-in administrator has the user id 0.
  */
-class totp_account {
+class TotpAccount {
 	private array $config;
 	private string $keyFile;
-	private totp_state $state;
+	private TotpState $state;
 	private $persist;
 	private $mountRw;
 	private $mountRo;
 /**
  *	@param array $config The configuration array, kept by reference.
  *	@param string $key_file Path of the key file.
- *	@param totp_state $state Runtime state (last accepted counter).
+ *	@param TotpState $state Runtime state (last accepted counter).
  *	@param callable $persist Saves the configuration (write_config).
  *	@param callable|null $mount_rw Makes the key file location writable.
  *	@param callable|null $mount_ro Makes it read-only again.
  */
-	public function __construct(array &$config,string $key_file,totp_state $state,callable $persist,?callable $mount_rw = null,?callable $mount_ro = null) {
+	public function __construct(array &$config,string $key_file,TotpState $state,callable $persist,?callable $mount_rw = null,?callable $mount_ro = null) {
 		$this->config = &$config;
 		$this->keyFile = $key_file;
 		$this->state = $state;
@@ -81,7 +81,7 @@ class totp_account {
 		return new self(
 			$config,
 			$g['cf_conf_path'] . DIRECTORY_SEPARATOR . 'totp.key',
-			totp_state::fromConfig($g['varrun_path'] . DIRECTORY_SEPARATOR . 'totp_state.json',$config),
+			TotpState::fromConfig($g['varrun_path'] . DIRECTORY_SEPARATOR . 'totp_state.json',$config),
 			'write_config',
 			'conf_mount_rw',
 			'conf_mount_ro'
@@ -137,11 +137,11 @@ class totp_account {
 		if($entry === null || !is_string($entry['secret'] ?? null)):
 			return null;
 		endif;
-		$key = totp_vault::loadKey($this->keyFile,false);
+		$key = TotpVault::loadKey($this->keyFile,false);
 		if($key === null):
 			return null;
 		endif;
-		return totp_vault::decrypt($entry['secret'],$key,self::context($uid,$name));
+		return TotpVault::decrypt($entry['secret'],$key,self::context($uid,$name));
 	}
 /**
  *	Turn two-factor on for an account.
@@ -154,7 +154,7 @@ class totp_account {
 		if($this->mountRw !== null):
 			($this->mountRw)();
 		endif;
-		$key = totp_vault::loadKey($this->keyFile,true);
+		$key = TotpVault::loadKey($this->keyFile,true);
 		if($this->mountRo !== null):
 			($this->mountRo)();
 		endif;
@@ -163,11 +163,11 @@ class totp_account {
 	public function activate(string $uid,string $name,string $secret): ?array {
 		$key_name = self::entryKey($uid);
 		$key = ($key_name === null) ? null : $this->loadKeyForWrite();
-		$encrypted = ($key === null) ? null : totp_vault::encrypt($secret,$key,self::context($uid,$name));
+		$encrypted = ($key === null) ? null : TotpVault::encrypt($secret,$key,self::context($uid,$name));
 		if($encrypted === null):
 			return null;
 		endif;
-		$codes = totp_vault::createRecoveryCodes();
+		$codes = TotpVault::createRecoveryCodes();
 //		the 'access' branch can be an empty tag (a string) in a configuration, make sure it is an array
 		$branch = &arr::make_branch($this->config,'access','totp');
 		$branch[$key_name] = [
@@ -209,7 +209,7 @@ class totp_account {
 		if(!$this->isEnabled($uid,$name)):
 			return null;
 		endif;
-		$codes = totp_vault::createRecoveryCodes();
+		$codes = TotpVault::createRecoveryCodes();
 		$this->config['access']['totp'][self::entryKey($uid)]['recovery'] = implode(',',$codes['hashes']);
 		$this->save();
 		return $codes['plain'];
@@ -242,7 +242,7 @@ class totp_account {
 			return false;
 		endif;
 		$account = 'u' . $uid;
-		$counter = totp::verify($secret,$input,$this->state->lastCounter($account),1,$time);
+		$counter = Totp::verify($secret,$input,$this->state->lastCounter($account),1,$time);
 		if($counter !== null):
 			$this->state->setLastCounter($account,$counter);
 		endif;
@@ -253,7 +253,7 @@ class totp_account {
  */
 	private function useRecoveryCode(string $uid,array $entry,string $input): bool {
 		$hashes = $this->recoveryHashes($entry);
-		$index = totp_vault::findRecoveryCode($input,$hashes);
+		$index = TotpVault::findRecoveryCode($input,$hashes);
 		if($index === null):
 			return false;
 		endif;
@@ -274,12 +274,12 @@ class totp_account {
 		if(!is_array($entries)):
 			return 0;
 		endif;
-		$key = totp_vault::loadKey($this->keyFile,false);
+		$key = TotpVault::loadKey($this->keyFile,false);
 		foreach($entries as $key_name => $entry):
 			$uid = substr((string)$key_name,1);
 			$readable = false;
 			if($key !== null && is_array($entry) && is_string($entry['secret'] ?? null) && is_string($entry['name'] ?? null) && ctype_digit($uid)):
-				$readable = totp_vault::decrypt($entry['secret'],$key,self::context($uid,$entry['name'])) !== null;
+				$readable = TotpVault::decrypt($entry['secret'],$key,self::context($uid,$entry['name'])) !== null;
 			endif;
 			if(!$readable):
 				unset($this->config['access']['totp'][$key_name]);

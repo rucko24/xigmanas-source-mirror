@@ -1,6 +1,6 @@
 <?php
 /*
-	totp_vault.php
+	totpvault.php
 
 	Part of XigmaNAS® (https://www.xigmanas.com).
 	Copyright © 2018-2026 XigmaNAS® <info@xigmanas.com>.
@@ -47,7 +47,7 @@ namespace common;
  *
  *	Recovery codes are only ever compared, so they are stored as password hashes.
  */
-class totp_vault {
+class TotpVault {
 	public const KEY_BYTES = 32;
 	public const RECOVERY_CODES = 10;
 	private const PREFIX = 'v1:';
