@@ -183,12 +183,23 @@ class totp_account {
 		return $codes['plain'];
 	}
 /**
- *	Turn two-factor off for an account and forget its secret.
+ *	Remove the two-factor entry of an account from the configuration array.
+ *	The caller saves the configuration.
+ *	@return bool True if there was an entry.
  */
-	public function deactivate(string $uid): void {
+	public function remove_entry(string $uid): bool {
 		$key = self::entry_key($uid);
 		if($key !== null && isset($this->config['access']['totp'][$key])):
 			unset($this->config['access']['totp'][$key]);
+			return true;
+		endif;
+		return false;
+	}
+/**
+ *	Turn two-factor off for an account and forget its secret.
+ */
+	public function deactivate(string $uid): void {
+		if($this->remove_entry($uid)):
 			$this->save();
 		endif;
 	}

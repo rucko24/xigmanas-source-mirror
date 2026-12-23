@@ -139,6 +139,13 @@ class totp_state {
 		});
 	}
 /**
+ *	Forget everything: failed attempts, lockouts and the last accepted counters.
+ *	Used when the password is reset from the console.
+ */
+	public function reset(): void {
+		@unlink($this->file);
+	}
+/**
  *	Counter of the last accepted TOTP code of an account, null if none.
  *	@param string $account
  *	@return int|null
