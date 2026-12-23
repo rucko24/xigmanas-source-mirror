@@ -1,5 +1,5 @@
 PORTNAME=	netatalk
-PORTVERSION=	4.4.3
+PORTVERSION=	4.6.1
 PORTREVISION=	0
 CATEGORIES=	net
 MASTER_SITES=	https://github.com/${PORTNAME}/${PORTNAME}/releases/download/netatalk-${PORTVERSION:S/./-/g}/
@@ -72,12 +72,10 @@ DBUS_USE=		GNOME+=glib20
 DBUS_LIB_DEPENDS=	libdbus-glib-1.so:devel/dbus-glib \
 			libdbus-1.so:devel/dbus
 DBUS_RUN_DEPENDS=	${PYTHON_SITELIBDIR}/dbus/_dbus.py:devel/py-dbus@${PY_FLAVOR}
-DBUS_MESON_ON=		-Dwith-dbus-daemon-path=${LOCALBASE}/bin/dbus-daemon \
-			-Dwith-dbus-sysconf-path=${LOCALBASE}/etc/dbus-1/system.d
-DBUS_MESON_OFF=		-Dwith-afpstats=false
+DBUS_MESON_ON=		-Dwith-dbus-daemon-path=${LOCALBASE}/bin/dbus-daemon
 MYSQL_USES=		mysql
-MYSQL_MESON_ON=-Dwith-cnid-default-backend=mysql
-MYSQL_MESON_OFF=-Dwith-cnid-default-backend=dbd
+MYSQL_MESON_ON=-Dwith-cnid-backends=dbd,mysql
+MYSQL_MESON_OFF=-Dwith-cnid-backends=dbd
 ACL_LIB_DEPENDS=	libsunacl.so:sysutils/libsunacl
 ACL_MESON_OFF=		-Dwith-acls=false
 LIBWRAP_MESON_OFF=-Dwith-tcp-wrappers=false
@@ -102,9 +100,6 @@ post-patch:
 		${WRKSRC}/meson.build
 
 post-install:
-	${INSTALL_SCRIPT} ${BUILD_WRKSRC}/contrib/bin_utils/macusers \
-		${STAGEDIR}${PREFIX}/bin/macusers
-
 # XigmaNAS® install
 	@echo "Start install to ${XIGMANAS_ROOTFS}"
 	@${INSTALL_SCRIPT} -v ${FILESDIR}/netatalk.in ${XIGMANAS_ROOTFS}/etc/rc.d/netatalk
@@ -117,7 +112,7 @@ post-install:
 	@${INSTALL_PROGRAM} -v ${STAGEDIR}${PREFIX}/sbin/netatalk ${XIGMANAS_ROOTFS}${PREFIX}/sbin
 # lib
 	@${INSTALL_LIB} -v ${STAGEDIR}${PREFIX}/lib/libatalk.so.* ${XIGMANAS_ROOTFS}${PREFIX}/lib
-	@${LN} -f -v -s libatalk.so.19 ${XIGMANAS_ROOTFS}${PREFIX}/lib/libatalk.so
+	@${LN} -f -v -s libatalk.so.22 ${XIGMANAS_ROOTFS}${PREFIX}/lib/libatalk.so
 	@${LN} -f -v -s /usr/local/lib/mysql/libmariadb.so.3 ${XIGMANAS_ROOTFS}${PREFIX}/lib/libmariadb.so.3
 
 # etc

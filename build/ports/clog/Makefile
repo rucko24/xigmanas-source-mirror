@@ -10,7 +10,7 @@ NO_PKG_REGISTER=yes
 
 .include <bsd.port.pre.mk>
 do-build:
-.if ${OSVERSION} >= 1402000
+.if ${OSVERSION} >= 1402000 && ${OSVERSION} < 1500000
 	@${TAR} -zxvf ${FILESDIR}/syslogd-clog-14.5.tar.gz -C /usr/src/usr.bin
 	@${TAR} -zxvf ${FILESDIR}/clog-1.0.2.tar.gz -C /usr/src/usr.bin
 .elif ${OSVERSION} >= 1200000
@@ -33,8 +33,8 @@ do-build:
 	@${TAR} -zxvf ${FILESDIR}/clog-1.0.1.tar.gz -C /usr/src/usr.bin
 .endif
 
-	@${MAKE} -C /usr/src/usr.bin/syslogd
-	@${MAKE} -C /usr/src/usr.bin/clog
+	@${MAKE} -C /usr/src/usr.bin/syslogd MK_WERROR=no
+	@${MAKE} -C /usr/src/usr.bin/clog MK_WERROR=no
 
 do-install:
 # XigmaNAS® Install

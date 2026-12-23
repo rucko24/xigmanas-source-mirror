@@ -16,6 +16,10 @@ ONLY_FOR_ARCHS=		i386 amd64
 CFLAGS+=	-DVIMAGE
 .endif
 
+# FreeBSD 15.2: <sys/vnode.h> includes vnode_if.h, which the module must generate.
+post-patch:
+	@${REINPLACE_CMD} -e 's|^SRCS+=\topt_cam.h|SRCS+=\tvnode_if.h opt_cam.h|' ${WRKSRC}/Makefile
+
 do-install:
 # XigmaNAS® install
 	@echo "Start install to ${XIGMANAS_ROOTFS}"

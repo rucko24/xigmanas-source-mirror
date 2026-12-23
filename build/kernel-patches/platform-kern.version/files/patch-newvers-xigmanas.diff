@@ -1,10 +1,10 @@
---- sys/conf/newvers.sh.orig	2026-12-16 15:28:21.002066000 +0100
-+++ sys/conf/newvers.sh	2026-12-16 15:34:01.000000000 +0100
-@@ -302,7 +302,7 @@
- 	VERINFO="${VERSION}${svn}${git}${gitup}${hg} ${i}"
+--- sys/conf/newvers.sh.orig	2026-12-21 13:05:20.115861000 +0100
++++ sys/conf/newvers.sh	2026-12-21 13:05:20.125116000 +0100
+@@ -331,7 +331,7 @@
+ 	VERINFO="${VERSION}${svn}${git}${gitup}${got}${hg} ${i}"
  	VERSTR="${VERINFO}\\n"
  else
--	VERINFO="${VERSION} #${v}${svn}${git}${gitup}${hg}: ${t}"
+-	VERINFO="${VERSION} #${v}${svn}${git}${gitup}${got}${hg}: ${t}"
 +	VERINFO="${VERSION} / XigmaNAS Kernel Build: ${t}"
  	VERSTR="${VERINFO}\\n    ${u}@${h}:${d}\\n"
  fi
