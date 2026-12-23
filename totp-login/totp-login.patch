@@ -1,0 +1,2323 @@
+diff --git a/etc/inc/common/qrcode.php b/etc/inc/common/qrcode.php
+new file mode 100644
+index 000000000..080e20b39
+--- /dev/null
++++ b/etc/inc/common/qrcode.php
+@@ -0,0 +1,595 @@
++<?php
++/*
++	qrcode.php
++
++	Part of XigmaNAS® (https://www.xigmanas.com).
++	Copyright © 2018-2026 XigmaNAS® <info@xigmanas.com>.
++	All rights reserved.
++
++	Redistribution and use in source and binary forms, with or without
++	modification, are permitted provided that the following conditions are met:
++
++	1. Redistributions of source code must retain the above copyright notice, this
++	   list of conditions and the following disclaimer.
++
++	2. Redistributions in binary form must reproduce the above copyright notice,
++	   this list of conditions and the following disclaimer in the documentation
++	   and/or other materials provided with the distribution.
++
++	THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
++	ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
++	WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
++	DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
++	ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
++	(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
++	LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
++	ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
++	(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
++	SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
++
++	The views and conclusions contained in the software and documentation are those
++	of the authors and should not be interpreted as representing official policies
++	of XigmaNAS®, either expressed or implied.
++ */
++
++namespace common;
++
++/**
++ *	Minimal QR code generator, written for the otpauth:// links of the TOTP setup.
++ *
++ *	Only byte mode and the error correction levels M (default) and Q are supported, in
++ *	versions 1 to 10 (up to 213 bytes with M, 151 bytes with Q). That is enough for an
++ *	otpauth:// link and keeps the code small. Level Q is for codes with a logo in the middle.
++ *	The result is returned as a matrix, and as an SVG image that needs no JavaScript.
++ *
++ *	The algorithm follows ISO/IEC 18004.
++ */
++class QrCode {
++	private const MAX_VERSION = 10;
++	public const LEVEL_M = 'M';
++	public const LEVEL_Q = 'Q';
++//	error correction codewords per block, index = version
++	private const ECC_PER_BLOCK = ['M' => [0,10,16,26,18,24,16,18,22,22,26],'Q' => [0,13,22,18,26,18,24,18,22,20,24]];
++//	number of error correction blocks, index = version
++	private const NUM_BLOCKS = ['M' => [0,1,1,1,2,2,4,4,4,5,5],'Q' => [0,1,1,2,2,4,4,6,6,8,8]];
++//	format bits of the levels
++	private const FORMAT_BITS = ['M' => 0,'Q' => 3];
++	private const N1 = 3;
++	private const N2 = 3;
++	private const N3 = 40;
++	private const N4 = 10;
++	private static ?array $exp = null;
++	private static ?array $log = null;
++	private int $version;
++	private string $level;
++	private int $size;
++	private array $modules = [];
++	private array $isFunction = [];
++/**
++ *	Encode text as a QR code.
++ *	@param string $text
++ *	@param string $level LEVEL_M or LEVEL_Q.
++ *	@return array|null Rows of booleans (true = dark module), or null if the text is too long.
++ */
++	public static function encode(string $text,string $level = self::LEVEL_M): ?array {
++		if(!isset(self::FORMAT_BITS[$level])):
++			return null;
++		endif;
++		$bytes = array_values(unpack('C*',$text) ?: []);
++		for($version = 1;$version <= self::MAX_VERSION;$version++):
++			$capacity = self::dataCodewords($version,$level);
++			$count_bits = ($version <= 9) ? 8 : 16;
++			$needed_bits = 4 + $count_bits + 8 * count($bytes);
++			if($needed_bits <= $capacity * 8):
++				$qr = new self($version,$level);
++				return $qr->build($bytes,$capacity,$count_bits);
++			endif;
++		endfor;
++		return null;
++	}
++/**
++ *	Make an SVG image of a matrix.
++ *	@param array $matrix From encode().
++ *	@param int $module_size Pixels per module.
++ *	@param int $border Quiet zone in modules (the standard asks for 4).
++ *	@param string|null $logo Data URI of an image to put in the middle. Only use it with a
++ *	code made with error correction level Q, the image hides about 5 % of the modules.
++ *	@param bool $rounded Draw soft dots and rounded corner squares instead of plain squares.
++ *	@return string
++ */
++	public static function toSvg(array $matrix,int $module_size = 5,int $border = 4,?string $logo = null,bool $rounded = false): string {
++		$size = count($matrix);
++		$dimension = ($size + 2 * $border);
++		if($rounded):
++			$modules = self::svgModulesRounded($matrix,$border);
++			$finders = self::svgFinders($size,$border);
++		else:
++			$modules = self::svgModulesPlain($matrix,$border);
++			$finders = '';
++		endif;
++		return sprintf(
++			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %1$d %1$d" width="%2$d" height="%2$d" shape-rendering="%5$s">'
++			. '<rect width="100%%" height="100%%" fill="#ffffff"/>%3$s%6$s%4$s</svg>',
++			$dimension,
++			$dimension * $module_size,
++			$modules,
++			self::svgLogo($logo,$size,$border),
++			$rounded ? 'geometricPrecision' : 'crispEdges',
++			$finders
++		);
++	}
++/**
++ *	Dark modules as one path of squares.
++ */
++	private static function svgModulesPlain(array $matrix,int $border): string {
++		$path = '';
++		foreach($matrix as $y => $row):
++			foreach($row as $x => $dark):
++				if($dark):
++					$path .= sprintf('M%d,%dh1v1h-1z',$x + $border,$y + $border);
++				endif;
++			endforeach;
++		endforeach;
++		return '<path d="' . $path . '" fill="#000000"/>';
++	}
++/**
++ *	Is the module part of one of the three corner squares?
++ */
++	private static function inCorner(int $x,int $y,int $size): bool {
++		return ($y < 7 && ($x < 7 || $x >= $size - 7)) || ($y >= $size - 7 && $x < 7);
++	}
++/**
++ *	Dark modules as small rounded squares (one shape, used again for every module).
++ *	The corner squares are not included, see svgFinders().
++ */
++	private static function svgModulesRounded(array $matrix,int $border): string {
++		$size = count($matrix);
++		$uses = '';
++		foreach($matrix as $y => $row):
++			foreach($row as $x => $dark):
++				if($dark && !self::inCorner($x,$y,$size)):
++					$uses .= sprintf('<use href="#d" x="%d" y="%d"/>',$x + $border,$y + $border);
++				endif;
++			endforeach;
++		endforeach;
++//		one rounded square (0.9 module wide), repeated for every dark module
++		return '<defs><rect id="d" x="0.05" y="0.05" width="0.9" height="0.9" rx="0.3" fill="#000000"/></defs>' . $uses;
++	}
++/**
++ *	The three corner squares as rounded shapes.
++ */
++	private static function svgFinders(int $size,int $border): string {
++		$finders = '';
++		foreach([[0,0],[$size - 7,0],[0,$size - 7]] as [$cx,$cy]):
++			$x0 = $cx + $border;
++			$y0 = $cy + $border;
++			$finders .= sprintf(
++				'<rect x="%1$d" y="%2$d" width="7" height="7" rx="2" fill="#000000"/>'
++				. '<rect x="%3$d" y="%4$d" width="5" height="5" rx="1.4" fill="#ffffff"/>'
++				. '<rect x="%5$d" y="%6$d" width="3" height="3" rx="0.9" fill="#000000"/>',
++				$x0,$y0,$x0 + 1,$y0 + 1,$x0 + 2,$y0 + 2
++			);
++		endforeach;
++		return $finders;
++	}
++/**
++ *	The logo in the middle, on a white square. Empty if there is no valid logo.
++ */
++	private static function svgLogo(?string $logo,int $size,int $border): string {
++		if($logo === null || preg_match('~^data:image/png;base64,[A-Za-z0-9+/=]+$~',$logo) !== 1):
++			return '';
++		endif;
++//		odd number of modules, so that the image is centered on the modules
++		$logo_size = (int)round($size * 0.22);
++		if($logo_size % 2 === 0):
++			$logo_size++;
++		endif;
++		$logo_pos = $border + intdiv($size - $logo_size,2);
++		return sprintf(
++			'<rect x="%1$d" y="%1$d" width="%2$d" height="%2$d" fill="#ffffff"/><image x="%3$d" y="%3$d" width="%4$d" height="%4$d" href="%5$s"/>',
++			$logo_pos - 1,
++			$logo_size + 2,
++			$logo_pos,
++			$logo_size,
++			$logo
++		);
++	}
++	private function __construct(int $version,string $level) {
++		$this->version = $version;
++		$this->level = $level;
++		$this->size = $version * 4 + 17;
++		$this->modules = array_fill(0,$this->size,array_fill(0,$this->size,false));
++		$this->isFunction = array_fill(0,$this->size,array_fill(0,$this->size,false));
++	}
++	private static function rawModules(int $version): int {
++		$result = (16 * $version + 128) * $version + 64;
++		if($version >= 2):
++			$num_align = intdiv($version,7) + 2;
++			$result -= (25 * $num_align - 10) * $num_align - 55;
++			if($version >= 7):
++				$result -= 36;
++			endif;
++		endif;
++		return $result;
++	}
++	private static function dataCodewords(int $version,string $level): int {
++		return intdiv(self::rawModules($version),8) - self::ECC_PER_BLOCK[$level][$version] * self::NUM_BLOCKS[$level][$version];
++	}
++	private function build(array $bytes,int $capacity,int $count_bits): array {
++		$this->drawFunctionPatterns();
++		$this->drawCodewords($this->addEccAndInterleave(self::dataBytes($bytes,$capacity,$count_bits)));
++		$best_mask = $this->bestMask();
++		$this->applyMask($best_mask);
++		$this->drawFormatBits($best_mask);
++		return $this->modules;
++	}
++/**
++ *	Data codewords: mode (byte), length, data, terminator and padding.
++ */
++	private static function dataBytes(array $bytes,int $capacity,int $count_bits): array {
++		$bits = [];
++		$append = function(int $value,int $length) use (&$bits): void {
++			for($i = $length - 1;$i >= 0;$i--):
++				$bits[] = ($value >> $i) & 1;
++			endfor;
++		};
++		$append(0b0100,4);
++		$append(count($bytes),$count_bits);
++		foreach($bytes as $byte):
++			$append($byte,8);
++		endforeach;
++		$append(0,min(4,$capacity * 8 - count($bits)));
++		while(count($bits) % 8 !== 0):
++			$bits[] = 0;
++		endwhile;
++		$data = [];
++		for($i = 0;$i < count($bits);$i += 8):
++			$value = 0;
++			for($j = 0;$j < 8;$j++):
++				$value = ($value << 1) | $bits[$i + $j];
++			endfor;
++			$data[] = $value;
++		endfor;
++		for($pad = 0xec;count($data) < $capacity;$pad ^= 0xec ^ 0x11):
++			$data[] = $pad;
++		endfor;
++		return $data;
++	}
++/**
++ *	The mask with the lowest penalty. The modules are left without a mask.
++ */
++	private function bestMask(): int {
++		$best_mask = 0;
++		$best_penalty = PHP_INT_MAX;
++		for($mask = 0;$mask < 8;$mask++):
++			$this->applyMask($mask);
++			$this->drawFormatBits($mask);
++			$penalty = $this->penaltyScore();
++			if($penalty < $best_penalty):
++				$best_mask = $mask;
++				$best_penalty = $penalty;
++			endif;
++			$this->applyMask($mask);
++		endfor;
++		return $best_mask;
++	}
++	private static function initTables(): void {
++		if(self::$exp !== null):
++			return;
++		endif;
++		self::$exp = [];
++		self::$log = array_fill(0,256,0);
++		$x = 1;
++		for($i = 0;$i < 255;$i++):
++			self::$exp[$i] = $x;
++			self::$log[$x] = $i;
++			$x <<= 1;
++			if($x & 0x100):
++				$x ^= 0x11d;
++			endif;
++		endfor;
++		for($i = 255;$i < 512;$i++):
++			self::$exp[$i] = self::$exp[$i - 255];
++		endfor;
++	}
++	private static function gfMul(int $a,int $b): int {
++		if($a === 0 || $b === 0):
++			return 0;
++		endif;
++		return self::$exp[self::$log[$a] + self::$log[$b]];
++	}
++	private static function rsDivisor(int $degree): array {
++		$result = array_fill(0,$degree,0);
++		$result[$degree - 1] = 1;
++		$root = 1;
++		for($i = 0;$i < $degree;$i++):
++			for($j = 0;$j < $degree;$j++):
++				$result[$j] = self::gfMul($result[$j],$root);
++				if($j + 1 < $degree):
++					$result[$j] ^= $result[$j + 1];
++				endif;
++			endfor;
++			$root = self::gfMul($root,2);
++		endfor;
++		return $result;
++	}
++	private static function rsRemainder(array $data,array $divisor): array {
++		$degree = count($divisor);
++		$result = array_fill(0,$degree,0);
++		foreach($data as $byte):
++			$factor = $byte ^ array_shift($result);
++			$result[] = 0;
++			foreach($divisor as $i => $coefficient):
++				$result[$i] ^= self::gfMul($coefficient,$factor);
++			endforeach;
++		endforeach;
++		return $result;
++	}
++	private function addEccAndInterleave(array $data): array {
++		self::initTables();
++		$num_blocks = self::NUM_BLOCKS[$this->level][$this->version];
++		$block_ecc_len = self::ECC_PER_BLOCK[$this->level][$this->version];
++		$raw_codewords = intdiv(self::rawModules($this->version),8);
++		$num_short_blocks = $num_blocks - $raw_codewords % $num_blocks;
++		$short_block_len = intdiv($raw_codewords,$num_blocks);
++		$blocks = [];
++		$divisor = self::rsDivisor($block_ecc_len);
++		$offset = 0;
++		for($i = 0;$i < $num_blocks;$i++):
++			$length = $short_block_len - $block_ecc_len + (($i < $num_short_blocks) ? 0 : 1);
++			$block = array_slice($data,$offset,$length);
++			$offset += $length;
++			$ecc = self::rsRemainder($block,$divisor);
++			if($i < $num_short_blocks):
++				$block[] = 0;
++			endif;
++			$blocks[] = array_merge($block,$ecc);
++		endfor;
++		$result = [];
++		for($i = 0;$i < $short_block_len + 1;$i++):
++			foreach($blocks as $j => $block):
++//				skip the padding byte in short blocks
++				if($i !== $short_block_len - $block_ecc_len || $j >= $num_short_blocks):
++					$result[] = $block[$i];
++				endif;
++			endforeach;
++		endfor;
++		return $result;
++	}
++	private function setFunction(int $x,int $y,bool $dark): void {
++		$this->modules[$y][$x] = $dark;
++		$this->isFunction[$y][$x] = true;
++	}
++	private function drawFunctionPatterns(): void {
++		for($i = 0;$i < $this->size;$i++):
++			$this->setFunction(6,$i,$i % 2 === 0);
++			$this->setFunction($i,6,$i % 2 === 0);
++		endfor;
++		$this->drawFinder(3,3);
++		$this->drawFinder($this->size - 4,3);
++		$this->drawFinder(3,$this->size - 4);
++		$positions = $this->alignmentPositions();
++		$count = count($positions);
++		for($i = 0;$i < $count;$i++):
++			for($j = 0;$j < $count;$j++):
++				if(($i === 0 && $j === 0) || ($i === 0 && $j === $count - 1) || ($i === $count - 1 && $j === 0)):
++					continue;
++				endif;
++				$this->drawAlignment($positions[$i],$positions[$j]);
++			endfor;
++		endfor;
++		$this->drawFormatBits(0);
++		$this->drawVersion();
++	}
++	private function alignmentPositions(): array {
++		if($this->version === 1):
++			return [];
++		endif;
++		$num_align = intdiv($this->version,7) + 2;
++		$step = intdiv($this->version * 4 + $num_align * 2 + 1,$num_align * 2 - 2) * 2;
++		$result = [6];
++		for($position = $this->size - 7;count($result) < $num_align;$position -= $step):
++			array_splice($result,1,0,[$position]);
++		endfor;
++		return $result;
++	}
++	private function drawFinder(int $x,int $y): void {
++		for($dy = -4;$dy <= 4;$dy++):
++			for($dx = -4;$dx <= 4;$dx++):
++				$distance = max(abs($dx),abs($dy));
++				$xx = $x + $dx;
++				$yy = $y + $dy;
++				if($xx >= 0 && $xx < $this->size && $yy >= 0 && $yy < $this->size):
++					$this->setFunction($xx,$yy,$distance !== 2 && $distance !== 4);
++				endif;
++			endfor;
++		endfor;
++	}
++	private function drawAlignment(int $x,int $y): void {
++		for($dy = -2;$dy <= 2;$dy++):
++			for($dx = -2;$dx <= 2;$dx++):
++				$this->setFunction($x + $dx,$y + $dy,max(abs($dx),abs($dy)) !== 1);
++			endfor;
++		endfor;
++	}
++	private function drawFormatBits(int $mask): void {
++		$data = (self::FORMAT_BITS[$this->level] << 3) | $mask;
++		$rem = $data;
++		for($i = 0;$i < 10;$i++):
++			$rem = ($rem << 1) ^ (($rem >> 9) * 0x537);
++		endfor;
++		$bits = (($data << 10) | $rem) ^ 0x5412;
++		for($i = 0;$i <= 5;$i++):
++			$this->setFunction(8,$i,(($bits >> $i) & 1) !== 0);
++		endfor;
++		$this->setFunction(8,7,(($bits >> 6) & 1) !== 0);
++		$this->setFunction(8,8,(($bits >> 7) & 1) !== 0);
++		$this->setFunction(7,8,(($bits >> 8) & 1) !== 0);
++		for($i = 9;$i < 15;$i++):
++			$this->setFunction(14 - $i,8,(($bits >> $i) & 1) !== 0);
++		endfor;
++		for($i = 0;$i < 8;$i++):
++			$this->setFunction($this->size - 1 - $i,8,(($bits >> $i) & 1) !== 0);
++		endfor;
++		for($i = 8;$i < 15;$i++):
++			$this->setFunction(8,$this->size - 15 + $i,(($bits >> $i) & 1) !== 0);
++		endfor;
++		$this->setFunction(8,$this->size - 8,true);
++	}
++	private function drawVersion(): void {
++		if($this->version < 7):
++			return;
++		endif;
++		$rem = $this->version;
++		for($i = 0;$i < 12;$i++):
++			$rem = ($rem << 1) ^ (($rem >> 11) * 0x1f25);
++		endfor;
++		$bits = ($this->version << 12) | $rem;
++		for($i = 0;$i < 18;$i++):
++			$dark = (($bits >> $i) & 1) !== 0;
++			$a = $this->size - 11 + $i % 3;
++			$b = intdiv($i,3);
++			$this->setFunction($a,$b,$dark);
++			$this->setFunction($b,$a,$dark);
++		endfor;
++	}
++	private function drawCodewords(array $data): void {
++		$total_bits = count($data) * 8;
++		$i = 0;
++		$right = $this->size - 1;
++		while($right >= 1):
++			if($right === 6):
++				$right = 5;
++			endif;
++			$this->drawColumnPair($right,$data,$total_bits,$i);
++			$right -= 2;
++		endwhile;
++	}
++/**
++ *	Draw the data bits in a pair of columns (the right one is $right), zigzag from bottom to top or from top to bottom.
++ *	@param int $i Index of the next bit, advanced here.
++ */
++	private function drawColumnPair(int $right,array $data,int $total_bits,int &$i): void {
++		$upward = (($right + 1) & 2) === 0;
++		for($vert = 0;$vert < $this->size;$vert++):
++			$y = $upward ? $this->size - 1 - $vert : $vert;
++			for($j = 0;$j < 2;$j++):
++				$x = $right - $j;
++				if(!$this->isFunction[$y][$x] && $i < $total_bits):
++					$this->modules[$y][$x] = (($data[$i >> 3] >> (7 - ($i & 7))) & 1) !== 0;
++					$i++;
++				endif;
++			endfor;
++		endfor;
++	}
++	private function applyMask(int $mask): void {
++		for($y = 0;$y < $this->size;$y++):
++			for($x = 0;$x < $this->size;$x++):
++				switch($mask):
++					case 0: $invert = ($x + $y) % 2 === 0; break;
++					case 1: $invert = $y % 2 === 0; break;
++					case 2: $invert = $x % 3 === 0; break;
++					case 3: $invert = ($x + $y) % 3 === 0; break;
++					case 4: $invert = (intdiv($x,3) + intdiv($y,2)) % 2 === 0; break;
++					case 5: $invert = $x * $y % 2 + $x * $y % 3 === 0; break;
++					case 6: $invert = ($x * $y % 2 + $x * $y % 3) % 2 === 0; break;
++					default: $invert = (($x + $y) % 2 + $x * $y % 3) % 2 === 0; break;
++				endswitch;
++				if($invert && !$this->isFunction[$y][$x]):
++					$this->modules[$y][$x] = !$this->modules[$y][$x];
++				endif;
++			endfor;
++		endfor;
++	}
++	private function penaltyScore(): int {
++		return $this->penaltyRuns(true) + $this->penaltyRuns(false) + $this->penaltyBlocks() + $this->penaltyBalance();
++	}
++/**
++ *	Penalty of the runs of the same color and of the finder-like patterns, in all rows or in all columns.
++ */
++	private static function runPenalty(int $run_length): int {
++		if($run_length === 5):
++			return self::N1;
++		endif;
++		return ($run_length > 5) ? 1 : 0;
++	}
++	private function penaltyRuns(bool $rows): int {
++		$result = 0;
++		$size = $this->size;
++		for($line = 0;$line < $size;$line++):
++			$run_color = false;
++			$run_length = 0;
++			$history = [0,0,0,0,0,0,0];
++			for($pos = 0;$pos < $size;$pos++):
++				$module = $rows ? $this->modules[$line][$pos] : $this->modules[$pos][$line];
++				if($module === $run_color):
++					$run_length++;
++					$result += self::runPenalty($run_length);
++					continue;
++				endif;
++				$this->historyAdd($run_length,$history);
++				if(!$run_color):
++					$result += $this->historyCount($history) * self::N3;
++				endif;
++				$run_color = $module;
++				$run_length = 1;
++			endfor;
++			$result += $this->historyTerminate($run_color,$run_length,$history) * self::N3;
++		endfor;
++		return $result;
++	}
++/**
++ *	Penalty of the 2 x 2 blocks of the same color.
++ */
++	private function penaltyBlocks(): int {
++		$result = 0;
++		$size = $this->size;
++		for($y = 0;$y < $size - 1;$y++):
++			for($x = 0;$x < $size - 1;$x++):
++				$color = $this->modules[$y][$x];
++				if($color === $this->modules[$y][$x + 1] && $color === $this->modules[$y + 1][$x] && $color === $this->modules[$y + 1][$x + 1]):
++					$result += self::N2;
++				endif;
++			endfor;
++		endfor;
++		return $result;
++	}
++/**
++ *	Penalty for a different number of dark and light modules.
++ */
++	private function penaltyBalance(): int {
++		$dark = 0;
++		foreach($this->modules as $row):
++			foreach($row as $module):
++				if($module):
++					$dark++;
++				endif;
++			endforeach;
++		endforeach;
++		$total = $this->size * $this->size;
++		$steps = intdiv(abs($dark * 20 - $total * 10) + $total - 1,$total) - 1;
++		return $steps * self::N4;
++	}
++	private function historyCount(array $history): int {
++		$n = $history[1];
++		$core = $n > 0 && $history[2] === $n && $history[3] === $n * 3 && $history[4] === $n && $history[5] === $n;
++		return (($core && $history[0] >= $n * 4 && $history[6] >= $n) ? 1 : 0)
++			+ (($core && $history[6] >= $n * 4 && $history[0] >= $n) ? 1 : 0);
++	}
++	private function historyTerminate(bool $run_color,int $run_length,array &$history): int {
++		if($run_color):
++			$this->historyAdd($run_length,$history);
++			$run_length = 0;
++		endif;
++		$run_length += $this->size;
++		$this->historyAdd($run_length,$history);
++		return $this->historyCount($history);
++	}
++	private function historyAdd(int $run_length,array &$history): void {
++		if($history[0] === 0):
++			$run_length += $this->size;
++		endif;
++		array_pop($history);
++		array_unshift($history,$run_length);
++	}
++}
+diff --git a/etc/inc/common/session.php b/etc/inc/common/session.php
+index b1c1daf3f..549ca4c4e 100644
+--- a/etc/inc/common/session.php
++++ b/etc/inc/common/session.php
+@@ -68,6 +68,21 @@ namespace common;
+ */
+ 
+ class session {
++/**
++ *	Set the parameters of the session cookie. Must be called before session_start().
++ *	The cookie is only sent over HTTPS when the page was requested over HTTPS,
++ *	and it is not sent along with requests that come from other sites.
++ */
++	private static function set_cookie_params(): void {
++		$https = isset($_SERVER['HTTPS']) && is_string($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== '' && strtolower($_SERVER['HTTPS']) !== 'off';
++		session_set_cookie_params([
++			'lifetime' => 0,
++			'path' => '/',
++			'secure' => $https,
++			'httponly' => true,
++			'samesite' => 'Lax'
++		]);
++	}
+ /**
+  *	Start session.
+  */
+@@ -76,6 +91,7 @@ class session {
+ //			case PHP_SESSION_DISABLED:
+ //				break;
+ 			case PHP_SESSION_NONE:
++				self::set_cookie_params();
+ 				session_start();
+ 				$_SESSION['at'] = time();
+ 				break;
+@@ -102,6 +118,7 @@ class session {
+ //			case PHP_SESSION_DISABLED:
+ //				break;
+ 			case PHP_SESSION_NONE:
++				self::set_cookie_params();
+ 				session_start();
+ 				session_destroy();
+ 				break;
+diff --git a/etc/inc/common/totp.php b/etc/inc/common/totp.php
+new file mode 100644
+index 000000000..437de0e33
+--- /dev/null
++++ b/etc/inc/common/totp.php
+@@ -0,0 +1,177 @@
++<?php
++/*
++	totp.php
++
++	Part of XigmaNAS® (https://www.xigmanas.com).
++	Copyright © 2018-2026 XigmaNAS® <info@xigmanas.com>.
++	All rights reserved.
++
++	Redistribution and use in source and binary forms, with or without
++	modification, are permitted provided that the following conditions are met:
++
++	1. Redistributions of source code must retain the above copyright notice, this
++	   list of conditions and the following disclaimer.
++
++	2. Redistributions in binary form must reproduce the above copyright notice,
++	   this list of conditions and the following disclaimer in the documentation
++	   and/or other materials provided with the distribution.
++
++	THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
++	ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
++	WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
++	DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
++	ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
++	(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
++	LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
++	ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
++	(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
++	SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
++
++	The views and conclusions contained in the software and documentation are those
++	of the authors and should not be interpreted as representing official policies
++	of XigmaNAS®, either expressed or implied.
++ */
++
++namespace common;
++
++/**
++ *	Time-based one-time passwords (RFC 6238, built on RFC 4226).
++ *
++ *	Only HMAC-SHA1, 6 digits and a 30 second period are used, because these
++ *	are the values every authenticator app supports.
++ *
++ *	The functions do not store anything. The caller is responsible for keeping
++ *	the secret safe and for remembering the last accepted counter.
++ */
++class Totp {
++	public const PERIOD = 30;
++	public const DIGITS = 6;
++	public const SECRET_BYTES = 20;
++	private const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
++/**
++ *	Encode binary data as base32 (RFC 4648), without padding.
++ *	@param string $data
++ *	@return string
++ */
++	public static function base32Encode(string $data): string {
++		$bits = '';
++		$length = strlen($data);
++		for($i = 0;$i < $length;$i++):
++			$bits .= str_pad(decbin(ord($data[$i])),8,'0',STR_PAD_LEFT);
++		endfor;
++		$result = '';
++		foreach(str_split($bits,5) as $chunk):
++			$result .= self::ALPHABET[bindec(str_pad($chunk,5,'0',STR_PAD_RIGHT))];
++		endforeach;
++		return $result;
++	}
++/**
++ *	Decode base32 (RFC 4648). Case, spaces, hyphens and '=' padding are ignored.
++ *	@param string $text
++ *	@return string|null Binary data, or null if the text contains invalid characters.
++ */
++	public static function base32Decode(string $text): ?string {
++		$text = strtoupper(str_replace([' ','-','='],'',$text));
++		$bits = '';
++		$length = strlen($text);
++		for($i = 0;$i < $length;$i++):
++			$position = strpos(self::ALPHABET,$text[$i]);
++			if($position === false):
++				return null;
++			endif;
++			$bits .= str_pad(decbin($position),5,'0',STR_PAD_LEFT);
++		endfor;
++		$result = '';
++		foreach(str_split($bits,8) as $chunk):
++			if(strlen($chunk) === 8):
++				$result .= chr(bindec($chunk));
++			endif;
++		endforeach;
++		return $result;
++	}
++/**
++ *	Create a new random secret.
++ *	@return string The secret as base32 text.
++ */
++	public static function generateSecret(): string {
++		return self::base32Encode(random_bytes(self::SECRET_BYTES));
++	}
++/**
++ *	Time step counter for a point in time.
++ *	@param int|null $time Unix time, null for now.
++ *	@return int
++ */
++	public static function counter(?int $time = null): int {
++		return intdiv($time ?? time(),self::PERIOD);
++	}
++/**
++ *	Compute the code of a counter value (RFC 4226).
++ *	@param string $secret Base32 secret.
++ *	@param int $counter
++ *	@param int $digits
++ *	@return string|null Zero padded code, or null if the secret is invalid.
++ */
++	public static function code(string $secret,int $counter,int $digits = self::DIGITS): ?string {
++		$key = self::base32Decode($secret);
++		if($key === null || $key === '' || $counter < 0):
++			return null;
++		endif;
++		$hash = hash_hmac('sha1',pack('J',$counter),$key,true);
++		$offset = ord($hash[19]) & 0x0f;
++		$value = ((ord($hash[$offset]) & 0x7f) << 24)
++			| (ord($hash[$offset + 1]) << 16)
++			| (ord($hash[$offset + 2]) << 8)
++			| ord($hash[$offset + 3]);
++		return str_pad((string)($value % (10 ** $digits)),$digits,'0',STR_PAD_LEFT);
++	}
++/**
++ *	Check a code entered by the user.
++ *
++ *	Counters from ($now - $window) to ($now + $window) are accepted, which
++ *	tolerates a clock that is a little slow or fast. A counter that is not
++ *	greater than $last_counter is refused, so a code cannot be used twice.
++ *	All candidates are compared in constant time and no early exit is taken.
++ *
++ *	@param string $secret Base32 secret.
++ *	@param string $input Code typed by the user (spaces are ignored).
++ *	@param int|null $last_counter Counter of the last accepted code, null if none.
++ *	@param int $window Number of time steps tolerated in each direction.
++ *	@param int|null $time Unix time, null for now.
++ *	@return int|null The counter that matched (store it as new last counter), or null.
++ */
++	public static function verify(string $secret,string $input,?int $last_counter = null,int $window = 1,?int $time = null): ?int {
++		$input = str_replace(' ','',$input);
++		if(preg_match('/^[0-9]{' . self::DIGITS . '}$/',$input) !== 1):
++			return null;
++		endif;
++		$now = self::counter($time);
++		$matched = null;
++		for($counter = $now - $window;$counter <= $now + $window;$counter++):
++			$expected = self::code($secret,$counter);
++			if($expected === null):
++				return null;
++			endif;
++			if(hash_equals($expected,$input) && ($last_counter === null || $counter > $last_counter)):
++				$matched = $counter;
++			endif;
++		endfor;
++		return $matched;
++	}
++/**
++ *	Build the otpauth:// URI that authenticator apps read from a QR code.
++ *	@param string $secret Base32 secret.
++ *	@param string $account User name.
++ *	@param string $issuer Name shown in the app, e.g. the host name.
++ *	@return string
++ */
++	public static function otpauthUri(string $secret,string $account,string $issuer): string {
++		$label = rawurlencode($issuer) . ':' . rawurlencode($account);
++//		algorithm (SHA1), digits (6) and period (30) are left out on purpose: they are the defaults of
++//		all authentication apps, and a shorter link makes a smaller QR code that has room for a logo
++		$query = http_build_query([
++			'secret' => $secret,
++			'issuer' => $issuer
++		],'','&',PHP_QUERY_RFC3986);
++		return 'otpauth://totp/' . $label . '?' . $query;
++	}
++}
+diff --git a/etc/inc/common/totpaccount.php b/etc/inc/common/totpaccount.php
+new file mode 100644
+index 000000000..59ae82be0
+--- /dev/null
++++ b/etc/inc/common/totpaccount.php
+@@ -0,0 +1,291 @@
++<?php
++/*
++	totpaccount.php
++
++	Part of XigmaNAS® (https://www.xigmanas.com).
++	Copyright © 2018-2026 XigmaNAS® <info@xigmanas.com>.
++	All rights reserved.
++
++	Redistribution and use in source and binary forms, with or without
++	modification, are permitted provided that the following conditions are met:
++
++	1. Redistributions of source code must retain the above copyright notice, this
++	   list of conditions and the following disclaimer.
++
++	2. Redistributions in binary form must reproduce the above copyright notice,
++	   this list of conditions and the following disclaimer in the documentation
++	   and/or other materials provided with the distribution.
++
++	THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
++	ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
++	WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
++	DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
++	ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
++	(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
++	LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
++	ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
++	(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
++	SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
++
++	The views and conclusions contained in the software and documentation are those
++	of the authors and should not be interpreted as representing official policies
++	of XigmaNAS®, either expressed or implied.
++ */
++
++namespace common;
++
++/**
++ *	Two-factor settings of the WebGUI accounts.
++ *
++ *	The data is kept in its own part of the configuration, $config['access']['totp'],
++ *	one entry per account (tag u<uid>), and not inside the user records. The page
++ *	Access > Users rewrites those records and would silently drop the entry.
++ *
++ *	An entry holds: name (the login name, so an entry is not inherited by a new user
++ *	that reuses the id), enable ('1'), secret (encrypted, see TotpVault) and
++ *	recovery (hashes of the unused recovery codes, separated by commas).
++ *
++ *	The built-in administrator has the user id 0.
++ */
++class TotpAccount {
++	private array $config;
++	private string $keyFile;
++	private TotpState $state;
++	private $persist;
++	private $mountRw;
++	private $mountRo;
++/**
++ *	@param array $config The configuration array, kept by reference.
++ *	@param string $key_file Path of the key file.
++ *	@param TotpState $state Runtime state (last accepted counter).
++ *	@param callable $persist Saves the configuration (write_config).
++ *	@param callable|null $mount_rw Makes the key file location writable.
++ *	@param callable|null $mount_ro Makes it read-only again.
++ */
++	public function __construct(array &$config,string $key_file,TotpState $state,callable $persist,?callable $mount_rw = null,?callable $mount_ro = null) {
++		$this->config = &$config;
++		$this->keyFile = $key_file;
++		$this->state = $state;
++		$this->persist = $persist;
++		$this->mountRw = $mount_rw;
++		$this->mountRo = $mount_ro;
++	}
++/**
++ *	Create the object for the running WebGUI, with the global configuration and
++ *	the standard locations of the key file and the state file.
++ *	@return self
++ */
++	public static function fromGlobals(): self {
++		global $config,$g;
++
++		return new self(
++			$config,
++			$g['cf_conf_path'] . DIRECTORY_SEPARATOR . 'totp.key',
++			TotpState::fromConfig($g['varrun_path'] . DIRECTORY_SEPARATOR . 'totp_state.json',$config),
++			'write_config',
++			'conf_mount_rw',
++			'conf_mount_ro'
++		);
++	}
++	private static function entryKey(string $uid): ?string {
++		return ctype_digit($uid) ? 'u' . $uid : null;
++	}
++	private static function context(string $uid,string $name): string {
++		return 'totp|' . $uid . '|' . $name;
++	}
++	private function save(): void {
++		($this->persist)();
++	}
++/**
++ *	The stored entry of an account.
++ *	@return array|null null if there is none, or if it belongs to another login name.
++ */
++	public function getEntry(string $uid,string $name): ?array {
++		$key = self::entryKey($uid);
++		if($key === null):
++			return null;
++		endif;
++		$entry = $this->config['access']['totp'][$key] ?? null;
++		if(!is_array($entry) || ($entry['name'] ?? null) !== $name):
++			return null;
++		endif;
++		return $entry;
++	}
++	public function isEnabled(string $uid,string $name): bool {
++		$entry = $this->getEntry($uid,$name);
++		return $entry !== null && ($entry['enable'] ?? '') === '1';
++	}
++	private function recoveryHashes(?array $entry): array {
++		$text = $entry['recovery'] ?? '';
++		if(!is_string($text) || $text === ''):
++			return [];
++		endif;
++		return explode(',',$text);
++	}
++	public function recoveryCount(string $uid,string $name): int {
++		return count($this->recoveryHashes($this->getEntry($uid,$name)));
++	}
++/**
++ *	Can the secret of the account be decrypted? False if the key file is missing
++ *	or does not match, for example after a configuration was restored on another system.
++ */
++	public function isReadable(string $uid,string $name): bool {
++		return $this->readSecret($uid,$name) !== null;
++	}
++	private function readSecret(string $uid,string $name): ?string {
++		$entry = $this->getEntry($uid,$name);
++		if($entry === null || !is_string($entry['secret'] ?? null)):
++			return null;
++		endif;
++		$key = TotpVault::loadKey($this->keyFile,false);
++		if($key === null):
++			return null;
++		endif;
++		return TotpVault::decrypt($entry['secret'],$key,self::context($uid,$name));
++	}
++/**
++ *	Turn two-factor on for an account.
++ *	@param string $uid
++ *	@param string $name Login name.
++ *	@param string $secret Base32 secret that the user has already confirmed with a valid code.
++ *	@return array|null The recovery codes in clear text (show them once), or null on failure.
++ */
++	private function loadKeyForWrite(): ?string {
++		if($this->mountRw !== null):
++			($this->mountRw)();
++		endif;
++		$key = TotpVault::loadKey($this->keyFile,true);
++		if($this->mountRo !== null):
++			($this->mountRo)();
++		endif;
++		return $key;
++	}
++	public function activate(string $uid,string $name,string $secret): ?array {
++		$key_name = self::entryKey($uid);
++		$key = ($key_name === null) ? null : $this->loadKeyForWrite();
++		$encrypted = ($key === null) ? null : TotpVault::encrypt($secret,$key,self::context($uid,$name));
++		if($encrypted === null):
++			return null;
++		endif;
++		$codes = TotpVault::createRecoveryCodes();
++//		the 'access' branch can be an empty tag (a string) in a configuration, make sure it is an array
++		$branch = &arr::make_branch($this->config,'access','totp');
++		$branch[$key_name] = [
++			'name' => $name,
++			'enable' => '1',
++			'secret' => $encrypted,
++			'recovery' => implode(',',$codes['hashes'])
++		];
++		unset($branch);
++		$this->save();
++		return $codes['plain'];
++	}
++/**
++ *	Remove the two-factor entry of an account from the configuration array.
++ *	The caller saves the configuration.
++ *	@return bool True if there was an entry.
++ */
++	public function removeEntry(string $uid): bool {
++		$key = self::entryKey($uid);
++		if($key !== null && isset($this->config['access']['totp'][$key])):
++			unset($this->config['access']['totp'][$key]);
++			return true;
++		endif;
++		return false;
++	}
++/**
++ *	Turn two-factor off for an account and forget its secret.
++ */
++	public function deactivate(string $uid): void {
++		if($this->removeEntry($uid)):
++			$this->save();
++		endif;
++	}
++/**
++ *	Replace all recovery codes of an account with new ones.
++ *	@return array|null The new codes in clear text, or null if two-factor is not enabled.
++ */
++	public function regenerateRecovery(string $uid,string $name): ?array {
++		if(!$this->isEnabled($uid,$name)):
++			return null;
++		endif;
++		$codes = TotpVault::createRecoveryCodes();
++		$this->config['access']['totp'][self::entryKey($uid)]['recovery'] = implode(',',$codes['hashes']);
++		$this->save();
++		return $codes['plain'];
++	}
++/**
++ *	Check the second factor of a login.
++ *	@param string $uid
++ *	@param string $name Login name.
++ *	@param string $input A TOTP code or a recovery code.
++ *	@param int|null $time Unix time, null for now.
++ *	@return string|null 'totp', 'recovery' (that code is now used up), or null if the input is not valid.
++ */
++	public function checkCode(string $uid,string $name,string $input,?int $time = null): ?string {
++		$entry = $this->getEntry($uid,$name);
++		if($entry === null || ($entry['enable'] ?? '') !== '1'):
++			return null;
++		endif;
++		if($this->checkTotp($uid,$name,$input,$time)):
++			return 'totp';
++		endif;
++//		recovery codes still work when the secret cannot be read
++		return $this->useRecoveryCode($uid,$entry,$input) ? 'recovery' : null;
++	}
++/**
++ *	Check a TOTP code. A code that was already accepted is refused.
++ */
++	private function checkTotp(string $uid,string $name,string $input,?int $time): bool {
++		$secret = $this->readSecret($uid,$name);
++		if($secret === null):
++			return false;
++		endif;
++		$account = 'u' . $uid;
++		$counter = Totp::verify($secret,$input,$this->state->lastCounter($account),1,$time);
++		if($counter !== null):
++			$this->state->setLastCounter($account,$counter);
++		endif;
++		return $counter !== null;
++	}
++/**
++ *	Check a recovery code. The code is used up and the configuration is saved.
++ */
++	private function useRecoveryCode(string $uid,array $entry,string $input): bool {
++		$hashes = $this->recoveryHashes($entry);
++		$index = TotpVault::findRecoveryCode($input,$hashes);
++		if($index === null):
++			return false;
++		endif;
++		unset($hashes[$index]);
++		$this->config['access']['totp'][self::entryKey($uid)]['recovery'] = implode(',',$hashes);
++		$this->save();
++		return true;
++	}
++/**
++ *	Remove the entries whose secret cannot be decrypted with the key of this system.
++ *	Used after a configuration was restored: entries from another system are useless here.
++ *	The caller saves the configuration.
++ *	@return int Number of entries removed.
++ */
++	public function dropUnreadable(): int {
++		$removed = 0;
++		$entries = $this->config['access']['totp'] ?? null;
++		if(!is_array($entries)):
++			return 0;
++		endif;
++		$key = TotpVault::loadKey($this->keyFile,false);
++		foreach($entries as $key_name => $entry):
++			$uid = substr((string)$key_name,1);
++			$readable = false;
++			if($key !== null && is_array($entry) && is_string($entry['secret'] ?? null) && is_string($entry['name'] ?? null) && ctype_digit($uid)):
++				$readable = TotpVault::decrypt($entry['secret'],$key,self::context($uid,$entry['name'])) !== null;
++			endif;
++			if(!$readable):
++				unset($this->config['access']['totp'][$key_name]);
++				$removed++;
++			endif;
++		endforeach;
++		return $removed;
++	}
++}
+diff --git a/etc/inc/common/totpstate.php b/etc/inc/common/totpstate.php
+new file mode 100644
+index 000000000..0e52c2fbf
+--- /dev/null
++++ b/etc/inc/common/totpstate.php
+@@ -0,0 +1,204 @@
++<?php
++/*
++	totpstate.php
++
++	Part of XigmaNAS® (https://www.xigmanas.com).
++	Copyright © 2018-2026 XigmaNAS® <info@xigmanas.com>.
++	All rights reserved.
++
++	Redistribution and use in source and binary forms, with or without
++	modification, are permitted provided that the following conditions are met:
++
++	1. Redistributions of source code must retain the above copyright notice, this
++	   list of conditions and the following disclaimer.
++
++	2. Redistributions in binary form must reproduce the above copyright notice,
++	   this list of conditions and the following disclaimer in the documentation
++	   and/or other materials provided with the distribution.
++
++	THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
++	ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
++	WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
++	DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
++	ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
++	(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
++	LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
++	ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
++	(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
++	SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
++
++	The views and conclusions contained in the software and documentation are those
++	of the authors and should not be interpreted as representing official policies
++	of XigmaNAS®, either expressed or implied.
++ */
++
++namespace common;
++
++/**
++ *	Short-lived state for the login: failed attempts and the last accepted TOTP counter.
++ *
++ *	The data is kept in a small file in a runtime directory (/var/run), so it is
++ *	gone after a reboot. That is intended: it only has to cover the few minutes of
++ *	a lockout and the 90 seconds in which a TOTP code could be replayed.
++ *	Nothing here is written to config.xml, so a login never rotates the configuration backups.
++ */
++class TotpState {
++	public const MAX_FAILURES = 5;
++	public const WINDOW_SECONDS = 900;
++	public const MIN_FAILURES = 3;
++	public const MAX_FAILURES_LIMIT = 20;
++	public const MIN_LOCK_MINUTES = 1;
++	public const MAX_LOCK_MINUTES = 1440;
++	private string $file;
++	private int $maxFailures;
++	private int $windowSeconds;
++/**
++ *	@param string $file Path of the state file.
++ *	@param int $max_failures Failed attempts that lock a key.
++ *	@param int $window_seconds Time in which the failures are counted and the key stays locked.
++ */
++	public function __construct(string $file,int $max_failures = self::MAX_FAILURES,int $window_seconds = self::WINDOW_SECONDS) {
++		$this->file = $file;
++		$this->maxFailures = max(1,$max_failures);
++		$this->windowSeconds = max(1,$window_seconds);
++	}
++/**
++ *	Limits stored in the configuration, kept inside the allowed range.
++ *	@param array $config
++ *	@return array [failures,minutes]
++ */
++	public static function limitsFromConfig(array $config): array {
++		$failures = filter_var($config['system']['totp_maxfail'] ?? null,FILTER_VALIDATE_INT);
++		$minutes = filter_var($config['system']['totp_lockminutes'] ?? null,FILTER_VALIDATE_INT);
++		if($failures === false || $failures < self::MIN_FAILURES || $failures > self::MAX_FAILURES_LIMIT):
++			$failures = self::MAX_FAILURES;
++		endif;
++		if($minutes === false || $minutes < self::MIN_LOCK_MINUTES || $minutes > self::MAX_LOCK_MINUTES):
++			$minutes = intdiv(self::WINDOW_SECONDS,60);
++		endif;
++		return [$failures,$minutes];
++	}
++/**
++ *	State object that uses the limits of the configuration.
++ */
++	public static function fromConfig(string $file,array $config): self {
++		[$failures,$minutes] = self::limitsFromConfig($config);
++		return new self($file,$failures,$minutes * 60);
++	}
++/**
++ *	Run a change on the stored data while holding an exclusive lock.
++ *	@param callable $change Receives the data array by reference.
++ *	@return bool True if the data was saved.
++ */
++	private function update(callable $change): bool {
++		$old_umask = umask(0077);
++		$handle = @fopen($this->file,'c+b');
++		umask($old_umask);
++		if($handle === false):
++			return false;
++		endif;
++		$saved = false;
++		if(flock($handle,LOCK_EX)):
++			$raw = stream_get_contents($handle);
++			$data = ($raw !== false && $raw !== '') ? json_decode($raw,true) : [];
++			if(!is_array($data)):
++				$data = [];
++			endif;
++			$change($data);
++			ftruncate($handle,0);
++			rewind($handle);
++			$saved = fwrite($handle,json_encode($data)) !== false;
++			fflush($handle);
++			flock($handle,LOCK_UN);
++		endif;
++		fclose($handle);
++		return $saved;
++	}
++	private function read(): array {
++		$raw = @file_get_contents($this->file);
++		$data = ($raw !== false && $raw !== '') ? json_decode($raw,true) : [];
++		return is_array($data) ? $data : [];
++	}
++/**
++ *	Failure times of a key that are still inside the window.
++ */
++	private function recent(array $data,string $key,int $now): array {
++		$list = $data['fail'][$key] ?? [];
++		if(!is_array($list)):
++			return [];
++		endif;
++		return array_values(array_filter($list,fn($t) => is_int($t) && $t > $now - $this->windowSeconds));
++	}
++/**
++ *	Is the key (for example an IP address or a user) locked out?
++ *	@param string $key
++ *	@param int|null $now
++ *	@return int Seconds until it is allowed again, 0 if it is not locked.
++ */
++	public function lockedFor(string $key,?int $now = null): int {
++		$now ??= time();
++		$list = $this->recent($this->read(),$key,$now);
++		if(count($list) < $this->maxFailures):
++			return 0;
++		endif;
++		return max(1,min($list) + $this->windowSeconds - $now);
++	}
++/**
++ *	Count a failed attempt.
++ *	@param string $key
++ *	@param int|null $now
++ */
++	public function addFailure(string $key,?int $now = null): void {
++		$now ??= time();
++		$this->update(function(array &$data) use ($key,$now) {
++			$list = $this->recent($data,$key,$now);
++			$list[] = $now;
++			$data['fail'][$key] = $list;
++//			forget keys that have no recent failures left, so the file stays small
++			foreach(array_keys($data['fail']) as $other):
++				if($other !== $key && count($this->recent($data,$other,$now)) === 0):
++					unset($data['fail'][$other]);
++				endif;
++			endforeach;
++		});
++	}
++/**
++ *	Forget the failures of a key after a successful login.
++ *	@param string $key
++ */
++	public function clearFailures(string $key): void {
++		$this->update(function(array &$data) use ($key) {
++			unset($data['fail'][$key]);
++		});
++	}
++/**
++ *	Forget everything: failed attempts, lockouts and the last accepted counters.
++ *	Used when the password is reset from the console.
++ */
++	public function reset(): void {
++		@unlink($this->file);
++	}
++/**
++ *	Counter of the last accepted TOTP code of an account, null if none.
++ *	@param string $account
++ *	@return int|null
++ */
++	public function lastCounter(string $account): ?int {
++		$value = $this->read()['counter'][$account] ?? null;
++		return is_int($value) ? $value : null;
++	}
++/**
++ *	Remember the counter of an accepted code, so the same code is not accepted twice.
++ *	Never lowers the stored value.
++ *	@param string $account
++ *	@param int $counter
++ */
++	public function setLastCounter(string $account,int $counter): void {
++		$this->update(function(array &$data) use ($account,$counter) {
++			$old = $data['counter'][$account] ?? null;
++			if(!is_int($old) || $counter > $old):
++				$data['counter'][$account] = $counter;
++			endif;
++		});
++	}
++}
+diff --git a/etc/inc/common/totpvault.php b/etc/inc/common/totpvault.php
+new file mode 100644
+index 000000000..7b0a55905
+--- /dev/null
++++ b/etc/inc/common/totpvault.php
+@@ -0,0 +1,181 @@
++<?php
++/*
++	totpvault.php
++
++	Part of XigmaNAS® (https://www.xigmanas.com).
++	Copyright © 2018-2026 XigmaNAS® <info@xigmanas.com>.
++	All rights reserved.
++
++	Redistribution and use in source and binary forms, with or without
++	modification, are permitted provided that the following conditions are met:
++
++	1. Redistributions of source code must retain the above copyright notice, this
++	   list of conditions and the following disclaimer.
++
++	2. Redistributions in binary form must reproduce the above copyright notice,
++	   this list of conditions and the following disclaimer in the documentation
++	   and/or other materials provided with the distribution.
++
++	THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
++	ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
++	WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
++	DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
++	ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
++	(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
++	LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
++	ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
++	(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
++	SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
++
++	The views and conclusions contained in the software and documentation are those
++	of the authors and should not be interpreted as representing official policies
++	of XigmaNAS®, either expressed or implied.
++ */
++
++namespace common;
++
++/**
++ *	Protects TOTP secrets and recovery codes before they are written to config.xml.
++ *
++ *	A TOTP secret cannot be stored as a hash because the server needs the
++ *	original value to compute the codes. Instead the secret is encrypted with
++ *	AES-256-GCM. The key lives in a separate file (mode 0600) and is therefore
++ *	not part of a configuration backup, which only contains config.xml.
++ *
++ *	This protects exported or leaked copies of config.xml. It does not protect
++ *	against someone who can read the key file on the running system.
++ *
++ *	Recovery codes are only ever compared, so they are stored as password hashes.
++ */
++class TotpVault {
++	public const KEY_BYTES = 32;
++	public const RECOVERY_CODES = 10;
++	private const PREFIX = 'v1:';
++	private const CIPHER = 'aes-256-gcm';
++	private const IV_BYTES = 12;
++	private const TAG_BYTES = 16;
++	private const RECOVERY_ALPHABET = '23456789abcdefghjkmnpqrstuvwxyz';
++/**
++ *	Read the key file. The file is created when it does not exist and $create is true.
++ *	@param string $key_file Path of the key file.
++ *	@param bool $create
++ *	@return string|null The raw key, or null if it is missing, unreadable or has the wrong size.
++ */
++	public static function loadKey(string $key_file,bool $create = false): ?string {
++		if(is_file($key_file)):
++			return self::readKeyFile($key_file);
++		endif;
++		return $create ? self::createKeyFile($key_file) : null;
++	}
++/**
++ *	Read an existing key file.
++ *	@return string|null The raw key, or null if it is unreadable or has the wrong size.
++ */
++	private static function readKeyFile(string $key_file): ?string {
++		$key = @file_get_contents($key_file);
++		return (is_string($key) && strlen($key) === self::KEY_BYTES) ? $key : null;
++	}
++/**
++ *	Create a new key file with restrictive permissions from the start.
++ *	@return string|null The raw key, or null if it could not be written.
++ */
++	private static function createKeyFile(string $key_file): ?string {
++		$key = random_bytes(self::KEY_BYTES);
++//		fail if the file appeared meanwhile
++		$old_umask = umask(0077);
++		$handle = @fopen($key_file,'xb');
++		umask($old_umask);
++		if($handle === false):
++//			somebody else created it just now, read it
++			return self::loadKey($key_file,false);
++		endif;
++		$written = fwrite($handle,$key);
++		fflush($handle);
++		fclose($handle);
++		if($written !== self::KEY_BYTES):
++			@unlink($key_file);
++			return null;
++		endif;
++		@chmod($key_file,0600);
++		return $key;
++	}
++/**
++ *	Encrypt a secret.
++ *	@param string $plain
++ *	@param string $key Raw key from loadKey().
++ *	@param string $context Binds the ciphertext to its owner (e.g. the user id), so it cannot be moved to another account.
++ *	@return string|null Text that is safe to store in config.xml, or null on failure.
++ */
++	public static function encrypt(string $plain,string $key,string $context): ?string {
++		if(strlen($key) !== self::KEY_BYTES):
++			return null;
++		endif;
++		$iv = random_bytes(self::IV_BYTES);
++		$tag = '';
++		$cipher = openssl_encrypt($plain,self::CIPHER,$key,OPENSSL_RAW_DATA,$iv,$tag,$context,self::TAG_BYTES);
++		if($cipher === false || strlen($tag) !== self::TAG_BYTES):
++			return null;
++		endif;
++		return self::PREFIX . base64_encode($iv . $tag . $cipher);
++	}
++/**
++ *	Decrypt a secret.
++ *	@param string $stored Value from encrypt().
++ *	@param string $key Raw key from loadKey().
++ *	@param string $context Must be the same text that was given to encrypt().
++ *	@return string|null The secret, or null if the key or context is wrong or the data was altered.
++ */
++	public static function decrypt(string $stored,string $key,string $context): ?string {
++		if(strlen($key) !== self::KEY_BYTES || strncmp($stored,self::PREFIX,strlen(self::PREFIX)) !== 0):
++			return null;
++		endif;
++		$raw = base64_decode(substr($stored,strlen(self::PREFIX)),true);
++		if($raw === false || strlen($raw) <= self::IV_BYTES + self::TAG_BYTES):
++			return null;
++		endif;
++		$iv = substr($raw,0,self::IV_BYTES);
++		$tag = substr($raw,self::IV_BYTES,self::TAG_BYTES);
++		$cipher = substr($raw,self::IV_BYTES + self::TAG_BYTES);
++		$plain = openssl_decrypt($cipher,self::CIPHER,$key,OPENSSL_RAW_DATA,$iv,$tag,$context);
++		return ($plain === false) ? null : $plain;
++	}
++/**
++ *	Create a set of one-time recovery codes.
++ *	@param int $count
++ *	@return array The codes in clear text (show them once) and the hashes to store.
++ */
++	public static function createRecoveryCodes(int $count = self::RECOVERY_CODES): array {
++		$plain = [];
++		$hashes = [];
++		$max = strlen(self::RECOVERY_ALPHABET) - 1;
++		for($i = 0;$i < $count;$i++):
++			$code = '';
++			for($j = 0;$j < 10;$j++):
++				$code .= self::RECOVERY_ALPHABET[random_int(0,$max)];
++			endfor;
++			$plain[] = substr($code,0,5) . '-' . substr($code,5);
++			$hashes[] = password_hash($code,PASSWORD_DEFAULT);
++		endfor;
++		return ['plain' => $plain,'hashes' => $hashes];
++	}
++/**
++ *	Check a recovery code and tell which stored hash it matches.
++ *	All hashes are checked so the time does not reveal which one matched.
++ *	@param string $input Code typed by the user, with or without the hyphen.
++ *	@param array $hashes Stored hashes.
++ *	@return int|null Index of the matching hash (remove it so the code works only once), or null.
++ */
++	public static function findRecoveryCode(string $input,array $hashes): ?int {
++		$input = strtolower(str_replace(['-',' '],'',$input));
++		if(strlen($input) !== 10):
++			return null;
++		endif;
++		$found = null;
++		foreach($hashes as $index => $hash):
++			if(is_string($hash) && password_verify($input,$hash) && $found === null):
++				$found = $index;
++			endif;
++		endforeach;
++		return $found;
++	}
++}
+diff --git a/etc/inc/properties_system_advanced.php b/etc/inc/properties_system_advanced.php
+index 7bcee54ac..21777480a 100644
+--- a/etc/inc/properties_system_advanced.php
++++ b/etc/inc/properties_system_advanced.php
+@@ -160,6 +160,23 @@ class properties_system_advanced extends myp\container {
+ 	final public function get_disableextensionmenu() {
+ 		return $this->x_disableextensionmenu ?? $this->init_disableextensionmenu();
+ 	}
++	protected $x_enabletotp;
++	public function init_enabletotp() {
++		$property = $this->x_enabletotp = new myp\property_bool($this);
++		$property->
++			set_name('enabletotp')->
++			set_title(gettext('Two-factor authentication'));
++		$property->
++			set_id('enabletotp')->
++			set_caption(gettext('Allow users to protect their login with a one-time code (TOTP).'))->
++			set_description(gettext('Adds System > Two-factor authentication and asks for the code at login to the users who set it up. If you lose your phone and your recovery codes, you can no longer sign in to the WebGUI. In that case choose "Reset WebGUI Password" in the console menu: it sets the default password and turns off two-factor authentication for the administrator account. For a portal user, the administrator has to turn it off. The codes depend on the system time, so keep the time server (NTP) enabled in System > General.'))->
++			set_defaultvalue(false)->
++			filter_use_default();
++		return $property;
++	}
++	final public function get_enabletotp() {
++		return $this->x_enabletotp ?? $this->init_enabletotp();
++	}
+ 	protected $x_zeroconf;
+ 	public function init_zeroconf() {
+ 		$property = $this->x_zeroconf = new myp\property_bool($this);
+diff --git a/etc/rc.initial.password b/etc/rc.initial.password
+index e63fb5f06..593ab54d4 100755
+--- a/etc/rc.initial.password
++++ b/etc/rc.initial.password
+@@ -32,17 +32,29 @@
+ 	of the authors and should not be interpreted as representing official policies
+ 	of XigmaNAS®, either expressed or implied.
+ */
++require_once 'autoload.php';
+ require_once 'config.inc';
+ require_once 'rc.inc';
+ require_once 'tui.inc';
+ 
++use common\TotpAccount;
++use common\TotpState;
++
+ # Display dialog
+-$result = tui_display_yesno("The password for the WebGUI administration account '{$config['system']['username']}' will be reset to '{$g['default_passwd']}'.\n\nDo you want to proceed?",47,8,false);
++$result = tui_display_yesno("The password for the WebGUI administration account '{$config['system']['username']}' will be reset to '{$g['default_passwd']}'.\n\nTwo-factor authentication of this account will be turned off.\n\nDo you want to proceed?",47,10,false);
+ if($result == 0):
+ //	Reset password to default
+ 	$config['system']['password'] = mkpasswd($g['default_passwd']);
++//	Turn two-factor authentication off, otherwise the login would still ask for a code that may be lost.
++//	The administrator can set it up again in the WebGUI. Failed login attempts are forgotten too.
++	$totp_removed = TotpAccount::fromGlobals()->removeEntry('0');
+ 	write_config();
++	(new TotpState($g['varrun_path'] . DIRECTORY_SEPARATOR . 'totp_state.json'))->reset();
+ 	rc_exec_service('userdb');
+ 	rc_exec_service('htpasswd');
+-	tui_display_message('',"The password for the WebGUI has been reset.\n\nRemember to set the password to something else than the default as soon as you have logged into the WebGUI.",60,8);
++	$message = "The password for the WebGUI has been reset.\n\nRemember to set the password to something else than the default as soon as you have logged into the WebGUI.";
++	if($totp_removed):
++		$message .= "\n\nTwo-factor authentication has been turned off. You can set it up again in the WebGUI.";
++	endif;
++	tui_display_message('',$message,60,$totp_removed ? 12 : 8);
+ endif;
+diff --git a/www/guiconfig.inc b/www/guiconfig.inc
+index 25b00581a..3d6a2c9be 100644
+--- a/www/guiconfig.inc
++++ b/www/guiconfig.inc
+@@ -817,6 +817,7 @@ function get_headermenu(): array {
+ 		$menu_items[] = ['type' => 'internal','visible' => $isAdminSession,'description' => gettext('General'),'link' => '/system.php'];
+ 		$menu_items[] = ['type' => 'internal','visible' => $isAdminSession,'description' => gettext('Advanced'),'link' => '/system_advanced.php'];
+ 		$menu_items[] = ['type' => 'internal','visible' => !$isAdminSession,'description' => gettext('Password'),'link' => '/userportal_system_password.php'];
++		$menu_items[] = ['type' => 'internal','visible' => isset($config['system']['enabletotp']),'description' => gettext('Two-factor authentication'),'link' => '/system_totp.php'];
+ 		$menu_items[] = ['type' => 'separator','visible' => $isAdminSession,'description' => '','link' => '/index.php'];
+ 		if($g['platform'] === 'full'):
+ 			if($g['zroot']):
+diff --git a/www/login.php b/www/login.php
+index 7764dd25f..049a41e8f 100644
+--- a/www/login.php
++++ b/www/login.php
+@@ -36,12 +36,108 @@ require_once 'autoload.php';
+ 
+ use common\arr;
+ use common\session;
++use common\TotpAccount;
++use common\TotpState;
+ 
+ session::start();
+ 
+ require_once 'guiconfig.inc';
+ 
+ unset($input_errors);
++$remote_addr = (isset($_SERVER['REMOTE_ADDR']) && is_string($_SERVER['REMOTE_ADDR'])) ? $_SERVER['REMOTE_ADDR'] : '';
++//	failed attempts are counted per IP address, by default 5 failures block the address for 15 minutes
++//	(the limits can be changed on the two-factor authentication page by an administrator)
++$state = TotpState::fromConfig($g['varrun_path'] . DIRECTORY_SEPARATOR . 'totp_state.json',$config);
++$ip_key = 'ip:' . $remote_addr;
++$totp_account = TotpAccount::fromGlobals();
++//	second step of the login: the password was correct and a code from the authentication app is needed
++$totp_pending = $_SESSION['totp_pending'] ?? null;
++if(!is_array($totp_pending) || !is_string($totp_pending['uid'] ?? null) || !is_string($totp_pending['name'] ?? null) || !is_int($totp_pending['ts'] ?? null) || (time() - $totp_pending['ts']) > 300):
++	unset($_SESSION['totp_pending']);
++	$totp_pending = null;
++endif;
++$totp_step = is_array($totp_pending);
++$login_expired = false;
++/**
++ *	Finish a login: start the session of the user and go to the start page.
++ */
++$login_finish = function(string $uid,string $name,bool $admin,?string $timezone,bool $load_language,?string $language) use ($remote_addr): void {
++	write_log(sprintf('AUTH: %s logged in from IP address %s',$name,$remote_addr));
++	unset($_SESSION['totp_pending']);
++	session::init($uid,$name,$admin,$timezone);
++	if($load_language):
++		system_language_load($language);
++	endif;
++	header('Location: index.php');
++	exit;
++};
++/**
++ *	The password is correct. Log in, or ask for the second factor if the user has turned it on.
++ */
++//	two-factor authentication has to be allowed in System > Advanced
++$totp_allowed = isset($config['system']['enabletotp']);
++$login_password_ok = function(string $uid,string $name,bool $admin,?string $timezone,bool $load_language,?string $language) use ($login_finish,$totp_account,$totp_allowed,&$totp_step): void {
++	if($totp_allowed && $totp_account->isEnabled($uid,$name)):
++//		new session id for the step that waits for the code
++		session_regenerate_id(true);
++		$_SESSION['totp_pending'] = [
++			'uid' => $uid,
++			'name' => $name,
++			'admin' => $admin,
++			'timezone' => $timezone,
++			'load_language' => $load_language,
++			'language' => $language,
++			'ts' => time(),
++			'tries' => 0
++		];
++		$totp_step = true;
++		return;
++	endif;
++	$login_finish($uid,$name,$admin,$timezone,$load_language,$language);
++};
++//	handle the second step
++if(($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['totp_cancel'])):
++	unset($_SESSION['totp_pending']);
++	$totp_pending = null;
++	$totp_step = false;
++	$skip_password_check = true;
++elseif(($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['totp_code'])):
++	$skip_password_check = true;
++	if(!$totp_step):
++		$login_expired = true;
++	else:
++		$wait = max($state->lockedFor($ip_key),$state->lockedFor('u:' . $totp_pending['uid']));
++		if($wait > 0):
++			write_log(sprintf('AUTH: Too many failed attempts for username %s from IP address %s',$totp_pending['name'],$remote_addr));
++			$input_errors = sprintf(gettext('Too many failed attempts. Try again in %d minutes.'),(int)ceil($wait / 60));
++			unset($_SESSION['totp_pending']);
++			$totp_step = false;
++		else:
++			$code = (is_string($_POST['totp_code'])) ? $_POST['totp_code'] : '';
++			$result = $totp_account->checkCode($totp_pending['uid'],$totp_pending['name'],$code);
++			if($result !== null):
++				if($result === 'recovery'):
++					write_log(sprintf('AUTH: Recovery code used by username %s from IP address %s',$totp_pending['name'],$remote_addr));
++				endif;
++				$state->clearFailures('u:' . $totp_pending['uid']);
++				$login_finish($totp_pending['uid'],$totp_pending['name'],(bool)$totp_pending['admin'],$totp_pending['timezone'] ?? null,(bool)$totp_pending['load_language'],$totp_pending['language'] ?? null);
++			endif;
++			$state->addFailure($ip_key);
++			$state->addFailure('u:' . $totp_pending['uid']);
++			write_log(sprintf('AUTH: Invalid two-factor code for username %s from IP address %s',$totp_pending['name'],$remote_addr));
++			$_SESSION['totp_pending']['tries'] = (int)($totp_pending['tries'] ?? 0) + 1;
++			if($_SESSION['totp_pending']['tries'] >= 5):
++				unset($_SESSION['totp_pending']);
++				$totp_step = false;
++				$input_errors = gettext('Invalid login credentials.');
++			else:
++				$input_errors = gettext('Invalid code.');
++			endif;
++		endif;
++	endif;
++else:
++	$skip_password_check = false;
++endif;
+ $rm_name = 'REQUEST_METHOD';
+ $rm_activities = ['POST' => 'POST'];
+ if(array_key_exists($rm_name,$_SERVER)):
+@@ -51,13 +147,19 @@ if(array_key_exists($rm_name,$_SERVER)):
+ else:
+ 	$rm_value = null;
+ endif;
+-if(isset($rm_value)):
++if(isset($rm_value) && !$skip_password_check):
+ 	switch($rm_value):
+ 		case 'POST':
++//			too many failed attempts from this address: do not even look at the password
++			$wait = $state->lockedFor($ip_key);
++			if($wait > 0):
++				write_log(sprintf('AUTH: Too many failed attempts from IP address %s',$remote_addr));
++				$input_errors = sprintf(gettext('Too many failed attempts. Try again in %d minutes.'),(int)ceil($wait / 60));
++				break;
++			endif;
+ //			FreeBSD reference for regular expression: usr.sbin/pw/pw_user.c -> pw_checkname
+ 			$regexp = '/^[0-9A-Za-z\.;\[\]_\{\}][0-9A-Za-z\-\.;\[\]_\{\}]*\$?$/';
+ 			$username = filter_input(INPUT_POST,'username',FILTER_VALIDATE_REGEXP,['flags' => FILTER_REQUIRE_SCALAR,'options' => ['default' => null,'regexp' => $regexp]]);
+-			$remote_addr = (isset($_SERVER['REMOTE_ADDR']) && is_string($_SERVER['REMOTE_ADDR'])) ? $_SERVER['REMOTE_ADDR'] : '';
+ 			if(isset($username)):
+ 				arr::make_branch($config,'system');
+ 				$authentication_successful = false;
+@@ -90,10 +192,8 @@ if(isset($rm_value)):
+ 						endif;
+ 					endif;
+ 					if($authentication_successful):
+-						write_log(sprintf('AUTH: %s logged in from IP address %s',$username,$remote_addr));
+-						session::init(0,$username,true);
+-						header('Location: index.php');
+-						exit;
++						$login_password_ok('0',$username,true,null,false,null);
++						break;
+ 					endif;
+ 				else:
+ 					if($continue_checking):
+@@ -161,31 +261,12 @@ if(isset($rm_value)):
+ 						if(isset($portal_user['userportal']) && is_string($portal_user['userportal'])):
+ 							switch($portal_user['userportal']):
+ 								case 'admin':
+-//									user has admin access permission
+-									$id = $system_user['uid'];
+-									$name = $system_user['name'];
+-									$has_admin_rights = true;
+-									$language = $portal_user['language'] ?? null;
+-									$timezone = $portal_user['timezone'] ?? $config['system']['timezone'] ?? 'UTC';
+-									write_log(sprintf('AUTH: %s logged in from IP address %s',$username,$remote_addr));
+-									session::init($id,$name,$has_admin_rights,$timezone);
+-									system_language_load($language);
+-									header('Location: index.php');
+-									exit;
+-									break;
+ 								case '1':
+-//									user has user portal permission
+-									$id = $system_user['uid'];
+-									$name = $system_user['name'];
+-									$has_admin_rights = false;
++//									'admin': user has admin access permission, '1': user has user portal permission
+ 									$language = $portal_user['language'] ?? null;
+ 									$timezone = $portal_user['timezone'] ?? $config['system']['timezone'] ?? 'UTC';
+-									write_log(sprintf('AUTH: %s logged in from IP address %s',$username,$remote_addr));
+-									session::init($id,$name,$has_admin_rights,$timezone);
+-									system_language_load($language);
+-									header('Location: index.php');
+-									exit;
+-									break;
++									$login_password_ok((string)$system_user['uid'],(string)$system_user['name'],$portal_user['userportal'] === 'admin',$timezone,true,$language);
++									break 2;
+ 								default:
+ 									write_log(sprintf('AUTH: No portal access for username %s from IP address %s',$username,$remote_addr));
+ 									$language = null;
+@@ -196,9 +277,13 @@ if(isset($rm_value)):
+ 						endif;
+ 					endif;
+ 				endif;
+-				$input_errors = gettext('Invalid login credentials.');
++				if(!$totp_step):
++					$state->addFailure($ip_key);
++					$input_errors = gettext('Invalid login credentials.');
++				endif;
+ 			else:
+ 				write_log(sprintf('AUTH: Empty or invalid username %s from IP address %s',$username,$remote_addr));
++				$state->addFailure($ip_key);
+ 				$input_errors = gettext('Invalid login credentials.');
+ 			endif;
+ 			break;
+@@ -224,11 +309,21 @@ $loginpagedata->
+ 		pop()->
+ 		addDIV(['class' => 'loginpage-header-hostname'])->
+ 			insDIV(['class' => 'loginpage-hostname'],system_get_hostname());
+-$loginpagedata->
+-	addDIV(['class' => 'loginpage-body'])->
+-		insINPUT(['type' => 'text','id' => 'username','class' => 'loginpage-body-item','name' => 'username','placeholder' => gettext('Username'),'autofocus' => 'autofocus','autocomplete' => 'username'])->
+-		insINPUT(['type' => 'password','id' => 'password','class' => 'loginpage-body-item','name' => 'password','placeholder' => gettext('Password'),'autocomplete' => 'current-password'])->
+-		insINPUT(['type' => 'submit','value' => gettext('Login')]);
++if($totp_step):
++	$loginpagedata->
++		addDIV(['class' => 'loginpage-body'])->
++			insINPUT(['type' => 'text','id' => 'totp_code','class' => 'loginpage-body-item','name' => 'totp_code','placeholder' => gettext('Authentication code or recovery code'),'autofocus' => 'autofocus','autocomplete' => 'one-time-code'])->
++			insINPUT(['type' => 'submit','value' => gettext('Login')])->
++			insINPUT(['type' => 'submit','name' => 'totp_cancel','value' => gettext('Cancel'),'formnovalidate' => 'formnovalidate']);
++	$focus_id = 'totp_code';
++else:
++	$loginpagedata->
++		addDIV(['class' => 'loginpage-body'])->
++			insINPUT(['type' => 'text','id' => 'username','class' => 'loginpage-body-item','name' => 'username','placeholder' => gettext('Username'),'autofocus' => 'autofocus','autocomplete' => 'username'])->
++			insINPUT(['type' => 'password','id' => 'password','class' => 'loginpage-body-item','name' => 'password','placeholder' => gettext('Password'),'autocomplete' => 'current-password'])->
++			insINPUT(['type' => 'submit','value' => gettext('Login')]);
++	$focus_id = 'username';
++endif;
+ $loginpagedata->
+ 	addElement('footer',['class' => 'loginpage-footer'])->
+ 		push()->addDIV(['class' => 'loginpage-footer-item'])->
+@@ -239,9 +334,12 @@ $loginpagedata->
+ 			insA(['target' => '_blank','rel' => 'noreferrer','href' => 'https://web.libera.chat/#xigmanas'],gettext('IRC XigmaNAS'))->
+ 		pop()->addDIV(['class' => 'loginpage-footer-item'])->
+ 			insA(['target' => '_blank','rel' => 'noreferrer','href' => 'https://www.paypal.com/cgi-bin/webscr?cmd=_donations&business=info%40xigmanas%2ecom&lc=US&item_name=XigmaNAS&currency_code=USD&bn=PP%2dDonationsBF%3abtn_donateCC_LG%2egif%3aNonHosted'],gettext('Donate'));
++if($login_expired):
++	$input_errors = gettext('The login has expired. Please log in again.');
++endif;
+ if(!empty($input_errors)):
+ 	$loginpagedata->
+ 		insDIV(['class' => 'loginpage-error'],$input_errors);
+ endif;
+-$document->add_js_document_ready(sprintf('document.getElementById("%s").focus();','username'));
++$document->add_js_document_ready(sprintf('document.getElementById("%s").focus();',$focus_id));
+ $document->render();
+diff --git a/www/system_advanced.php b/www/system_advanced.php
+index cc8d2403e..4ae74d138 100644
+--- a/www/system_advanced.php
++++ b/www/system_advanced.php
+@@ -67,6 +67,7 @@ $pconfig['disablefirmwarecheck'] = isset($config['system']['disablefirmwarecheck
+ $pconfig['disablebeep'] = isset($config['system']['disablebeep']);
+ $pconfig['microcode_update'] = isset($config['system']['microcode_update']);
+ $pconfig['disableextensionmenu'] = isset($config['system']['disableextensionmenu']);
++$pconfig['enabletotp'] = isset($config['system']['enabletotp']);
+ $pconfig['zeroconf'] = isset($config['system']['zeroconf']);
+ $pconfig['powerd'] = isset($config['system']['powerd']);
+ $pconfig['pwmode'] = $config['system']['pwmode'];
+@@ -154,6 +155,16 @@ if($_POST):
+ 			$_SESSION['g']['headermenu'] = [];
+ 		endif;
+ 		$config['system']['disableextensionmenu'] = $helpinghand;
++		$helpinghand = $cop->get_enabletotp()->validate_input();
++		if(isset($config['system']['enabletotp']) !== $helpinghand):
++			//	reset header menu
++			$_SESSION['g']['headermenu'] = [];
++		endif;
++		if($helpinghand):
++			$config['system']['enabletotp'] = true;
++		else:
++			unset($config['system']['enabletotp']);
++		endif;
+ 		$config['system']['disablebeep'] = $cop->get_disablebeep()->validate_input();
+ 		$helpinghand = $cop->get_microcode_update()->validate_input();
+ 		if(isset($config['system']['microcode_update']) !== $helpinghand):
+@@ -318,6 +329,7 @@ $document->render();
+ 				$node->c2($cop->get_disablefirmwarecheck(),!empty($pconfig['disablefirmwarecheck']));
+ 			endif;
+ 			$node->c2($cop->get_disableextensionmenu(),!empty($pconfig['disableextensionmenu']));
++			$node->c2($cop->get_enabletotp(),!empty($pconfig['enabletotp']));
+ 			$node->render();
+ ?>
+ 		</tbody>
+diff --git a/www/system_restore.php b/www/system_restore.php
+index 5fc92e81b..471f4e1ba 100644
+--- a/www/system_restore.php
++++ b/www/system_restore.php
+@@ -37,6 +37,7 @@ require_once 'auth.inc';
+ require_once 'guiconfig.inc';
+ 
+ use common\arr;
++use common\TotpAccount;
+ use gui\document;
+ 
+ $sphere_scriptname = basename(__FILE__);
+@@ -92,8 +93,21 @@ if($_POST):
+ 				$ret = config_install($_FILES['conffile']['tmp_name']);
+ 			endif;
+ 			if($ret == 0):
++//				Two-factor settings of another system cannot be used here: the key of the secrets is not part of a backup.
++//				Remove the entries that cannot be read with the key of this system, so nobody is locked out.
++				$config = parse_xml_config($g['conf_path'] . DIRECTORY_SEPARATOR . 'config.xml',true,$g['xml_rootobj'],'nas4free');
++				if(!empty($config['access']['totp']) && is_array($config['access']['totp'])):
++					$totp_removed = TotpAccount::fromGlobals()->dropUnreadable();
++					if($totp_removed > 0):
++						write_config();
++						write_log(sprintf('TOTP: Two-factor authentication was turned off for %d account(s) after the restore, the secrets are not readable on this system',$totp_removed));
++					endif;
++				endif;
+ 				$cmd_system_reboot = true;
+ 				$savemsg = sprintf(gtext('The configuration has been restored. The server is now rebooting.'));
++				if(!empty($totp_removed)):
++					$savemsg .= ' ' . gtext('Two-factor authentication of some accounts was turned off because its secret cannot be read on this system. Turn it on again in System > Two-factor authentication.');
++				endif;
+ 			else:
+ 				$errormsg = gtext('The configuration could not be restored.');
+ 			endif;
+diff --git a/www/system_totp.php b/www/system_totp.php
+new file mode 100644
+index 000000000..cf3f9f944
+--- /dev/null
++++ b/www/system_totp.php
+@@ -0,0 +1,411 @@
++<?php
++/*
++	system_totp.php
++
++	Part of XigmaNAS® (https://www.xigmanas.com).
++	Copyright © 2018-2026 XigmaNAS® <info@xigmanas.com>.
++	All rights reserved.
++
++	Redistribution and use in source and binary forms, with or without
++	modification, are permitted provided that the following conditions are met:
++
++	1. Redistributions of source code must retain the above copyright notice, this
++	   list of conditions and the following disclaimer.
++
++	2. Redistributions in binary form must reproduce the above copyright notice,
++	   this list of conditions and the following disclaimer in the documentation
++	   and/or other materials provided with the distribution.
++
++	THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
++	ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
++	WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
++	DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
++	ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
++	(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
++	LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
++	ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
++	(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
++	SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
++
++	The views and conclusions contained in the software and documentation are those
++	of the authors and should not be interpreted as representing official policies
++	of XigmaNAS®, either expressed or implied.
++ */
++
++//	configure page permission, every user can manage the second factor of the own account
++$pgperm['allowuser'] = true;
++
++require_once 'autoload.php';
++require_once 'auth.inc';
++require_once 'guiconfig.inc';
++
++use common\arr;
++use common\session;
++use common\QrCode;
++use common\Totp;
++use common\TotpAccount;
++use common\TotpState;
++
++$sphere_scriptname = basename(__FILE__);
++$sphere_header = 'Location: ' . $sphere_scriptname;
++//	the account of the running session. The built-in administrator has the user id 0.
++$uid = (string)($_SESSION['uid'] ?? '');
++$name = (string)($_SESSION['uname'] ?? '');
++if($name === '' || !ctype_digit($uid)):
++	header('Location: logout.php');
++	exit;
++endif;
++if(!isset($config['system']['enabletotp'])):
++//	not allowed in System > Advanced
++	header('Location: index.php');
++	exit;
++endif;
++$remote_addr = (isset($_SERVER['REMOTE_ADDR']) && is_string($_SERVER['REMOTE_ADDR'])) ? $_SERVER['REMOTE_ADDR'] : '';
++$lock_key = 'pw:' . $uid;
++$state = TotpState::fromConfig($g['varrun_path'] . DIRECTORY_SEPARATOR . 'totp_state.json',$config);
++$is_admin_session = session::is_admin();
++[$limit_failures,$limit_minutes] = TotpState::limitsFromConfig($config);
++$account = TotpAccount::fromGlobals();
++/**
++ *	The round symbol of the XigmaNAS logo (the left part of the login logo) as a data URI,
++ *	to put in the middle of the QR code.
++ *	@return string|null Null if the image cannot be made, the code is then shown without it.
++ */
++function totpLogoDataUri(): ?string {
++	$side = 68; // the symbol takes the first 68 x 68 pixels of the image
++	$file = __DIR__ . '/images/login_logo.png';
++	$source = (function_exists('imagecreatefrompng') && is_readable($file)) ? @imagecreatefrompng($file) : false;
++	if($source === false || imagesx($source) < $side || imagesy($source) < $side):
++		return null;
++	endif;
++	$symbol = imagecreatetruecolor($side,$side);
++	imagealphablending($symbol,false);
++	imagesavealpha($symbol,true);
++	imagefill($symbol,0,0,imagecolorallocatealpha($symbol,255,255,255,127));
++	imagecopy($symbol,$source,0,0,0,0,$side,$side);
++	ob_start();
++	imagepng($symbol);
++	$png = ob_get_clean();
++	return ($png === false || $png === '') ? null : 'data:image/png;base64,' . base64_encode($png);
++}
++/**
++ *	Check the password of the logged in account, the same way as the login page does.
++ */
++function totpCheckPassword(string $uid,string $name,string $password): bool {
++	global $config;
++
++	if($uid === '0' && isset($config['system']['username']) && $name === $config['system']['username']):
++		return isset($config['system']['password']) && is_string($config['system']['password']) && password_verify($password,$config['system']['password']);
++	endif;
++	$users = system_get_user_list();
++	$row = arr::search_ex($name,$users,'name');
++	if($row === false):
++		return false;
++	endif;
++	$hash = $users[$row]['password'] ?? null;
++	return is_string($hash) && password_verify($password,$hash);
++}
++/**
++ *	Ask for the current password, with a limit on wrong attempts.
++ *	@return bool True if the password is correct.
++ */
++function totpRequirePassword(array &$input_errors): bool {
++	global $uid,$name,$state,$lock_key,$remote_addr;
++
++	$wait = $state->lockedFor($lock_key);
++	if($wait > 0):
++		$input_errors[] = sprintf(gtext('Too many wrong passwords. Try again in %d minutes.'),(int)ceil($wait / 60));
++		return false;
++	endif;
++	$password = (isset($_POST['password_current']) && is_string($_POST['password_current'])) ? $_POST['password_current'] : '';
++	if($password === '' || !totpCheckPassword($uid,$name,$password)):
++		$state->addFailure($lock_key);
++		write_log(sprintf('TOTP: Wrong password for user %s on the two-factor page from IP address %s',$name,$remote_addr));
++		$input_errors[] = gtext('The current password is not correct.');
++		return false;
++	endif;
++	$state->clearFailures($lock_key);
++	return true;
++}
++$enabled = $account->isEnabled($uid,$name);
++$input_errors = [];
++$savemsg = '';
++$new_codes = null;
++if($_SERVER['REQUEST_METHOD'] === 'POST'):
++	$action = (isset($_POST['submit']) && is_string($_POST['submit'])) ? $_POST['submit'] : '';
++	switch($action):
++		case 'limits':
++//			only administrators, the limits are valid for the whole system
++			if(!$is_admin_session):
++				header($sphere_header);
++				exit;
++			endif;
++			$failures = filter_var($_POST['totp_maxfail'] ?? null,FILTER_VALIDATE_INT);
++			$minutes = filter_var($_POST['totp_lockminutes'] ?? null,FILTER_VALIDATE_INT);
++			if($failures === false || $failures < TotpState::MIN_FAILURES || $failures > TotpState::MAX_FAILURES_LIMIT):
++				$input_errors[] = sprintf(gtext('The number of failed attempts must be between %d and %d.'),TotpState::MIN_FAILURES,TotpState::MAX_FAILURES_LIMIT);
++			endif;
++			if($minutes === false || $minutes < TotpState::MIN_LOCK_MINUTES || $minutes > TotpState::MAX_LOCK_MINUTES):
++				$input_errors[] = sprintf(gtext('The blocking time must be between %d and %d minutes.'),TotpState::MIN_LOCK_MINUTES,TotpState::MAX_LOCK_MINUTES);
++			endif;
++			if(empty($input_errors)):
++				$config['system']['totp_maxfail'] = (string)$failures;
++				$config['system']['totp_lockminutes'] = (string)$minutes;
++				write_config();
++				write_log(sprintf('TOTP: Login limits changed to %d failed attempts and %d minutes by user %s from IP address %s',$failures,$minutes,$name,$remote_addr));
++				header($sphere_header);
++				exit;
++			endif;
++			break;
++		case 'done':
++//			back to the status page after the recovery codes were shown
++			header($sphere_header);
++			exit;
++		case 'cancel':
++			unset($_SESSION['totp_setup']);
++			header($sphere_header);
++			exit;
++		case 'setup':
++			if(!$enabled):
++				$_SESSION['totp_setup'] = ['secret' => Totp::generateSecret(),'tries' => 0];
++			endif;
++			header($sphere_header);
++			exit;
++		case 'confirm':
++			$setup = $_SESSION['totp_setup'] ?? null;
++			if($enabled || !is_array($setup) || !is_string($setup['secret'] ?? null)):
++				header($sphere_header);
++				exit;
++			endif;
++			if(!totpRequirePassword($input_errors)):
++				break;
++			endif;
++			$code = (isset($_POST['code']) && is_string($_POST['code'])) ? $_POST['code'] : '';
++			if(Totp::verify($setup['secret'],$code) === null):
++				$_SESSION['totp_setup']['tries'] = (int)($setup['tries'] ?? 0) + 1;
++				$input_errors[] = gtext('The code is not correct. Check that the clock of this system and of your device are right.');
++				if($_SESSION['totp_setup']['tries'] >= 5):
++//					too many wrong codes, a new secret has to be made
++					unset($_SESSION['totp_setup']);
++					$input_errors[] = gtext('Too many wrong codes. Start again.');
++				endif;
++				break;
++			endif;
++			$new_codes = $account->activate($uid,$name,$setup['secret']);
++			unset($_SESSION['totp_setup']);
++			if($new_codes === null):
++				$input_errors[] = gtext('Two-factor authentication could not be saved.');
++			else:
++				$enabled = true;
++				write_log(sprintf('TOTP: Two-factor authentication enabled for user %s from IP address %s',$name,$remote_addr));
++			endif;
++			break;
++		case 'regenerate':
++			if(!$enabled):
++				header($sphere_header);
++				exit;
++			endif;
++			if(!totpRequirePassword($input_errors)):
++				break;
++			endif;
++			$new_codes = $account->regenerateRecovery($uid,$name);
++			if($new_codes !== null):
++				write_log(sprintf('TOTP: New recovery codes created for user %s from IP address %s',$name,$remote_addr));
++			endif;
++			break;
++		case 'disable':
++			if(!$enabled):
++				header($sphere_header);
++				exit;
++			endif;
++			if(!totpRequirePassword($input_errors)):
++				break;
++			endif;
++			$account->deactivate($uid);
++			$enabled = false;
++			write_log(sprintf('TOTP: Two-factor authentication disabled for user %s from IP address %s',$name,$remote_addr));
++			$savemsg = gtext('Two-factor authentication has been disabled.');
++			break;
++		default:
++//			unknown button, show the page again
++			break;
++	endswitch;
++endif;
++$setup = $_SESSION['totp_setup'] ?? null;
++$ntp_enabled = !empty($config['system']['ntp']['enable']);
++$pgtitle = [gtext('System'),gtext('Two-factor authentication')];
++include_once 'fbegin.inc';
++?>
++<script>
++//<![CDATA[
++$(window).on("load",function() {
++<?php // Init spinner.?>
++	$("#iform").submit(function() { spinner(); });
++	$(".spin").click(function() { spinner(); });
++});
++//]]>
++</script>
++<form action="<?=$sphere_scriptname;?>" method="post" name="iform" id="iform" class="pagecontent" autocomplete="off"><div class="area_data_top"></div><div id="area_data_frame">
++<?php
++	if(!empty($input_errors)):
++		print_input_errors($input_errors);
++	endif;
++	if(!empty($savemsg)):
++		print_info_box($savemsg);
++	endif;
++	if(!$ntp_enabled):
++		print_warning_box(
++			gtext('The time server (NTP) is not enabled. Two-factor codes depend on the correct time, a clock that is wrong will lock users out.')
++			. ' '
++			. sprintf(gtext('Enable it in %s.'),'<a href="system.php#ntp_enable_tr">' . gtext('System > General') . '</a>')
++		);
++	endif;
++?>
++	<table class="area_data_settings">
++		<colgroup>
++			<col class="area_data_settings_col_tag">
++			<col class="area_data_settings_col_data">
++		</colgroup>
++		<thead>
++<?php
++			html_titleline2(gtext('Two-factor authentication (TOTP)'));
++?>
++		</thead>
++		<tbody>
++<?php
++			html_text2('account',gtext('Account'),htmlspecialchars($name));
++			html_text2('servertime',gtext('Time of this system'),htmlspecialchars(date('Y-m-d H:i:s T')));
++			if(is_array($new_codes)):
++				html_text2('status',gtext('Status'),gtext('Enabled.'));
++			elseif(is_array($setup)):
++				html_text2('status',gtext('Status'),gtext('Setting up.'));
++			elseif($enabled):
++				$remaining = $account->recoveryCount($uid,$name);
++				$status = gtext('Enabled.') . ' ' . sprintf(gtext('Unused recovery codes: %d.'),$remaining);
++				if(!$account->isReadable($uid,$name)):
++					$status .= ' ' . gtext('The secret cannot be read on this system. Disable two-factor authentication and set it up again.');
++				endif;
++				html_text2('status',gtext('Status'),htmlspecialchars($status));
++			else:
++				html_text2('status',gtext('Status'),gtext('Disabled.'));
++			endif;
++			if(is_array($setup) && !is_array($new_codes)):
++				$issuer = system_get_hostname();
++				$uri = Totp::otpauthUri($setup['secret'],$name,$issuer);
++//				error correction level Q, so that the logo in the middle does not matter
++				$logo = null;
++				$matrix = QrCode::encode($uri,QrCode::LEVEL_Q);
++				if($matrix !== null):
++					$logo = totpLogoDataUri();
++				else:
++					$matrix = QrCode::encode($uri);
++				endif;
++?>
++			<tr>
++				<td class="celltag"><?=gtext('Authentication app');?></td>
++				<td class="celldata">
++					<p><?=gtext('Scan this image with an authentication app (for example FreeOTP, Aegis, Google Authenticator or Microsoft Authenticator), then enter the code that the app shows.');?></p>
++<?php
++				if($matrix !== null):
++					echo '<div style="text-align:center;padding:8px 0;"><div style="background:#fff;display:inline-block;padding:10px;line-height:0;border-radius:18px;box-shadow:0 4px 16px rgba(0,0,0,0.28);">',QrCode::toSvg($matrix,5,4,$logo,true),'</div></div>';
++				endif;
++?>
++				</td>
++			</tr>
++			<tr>
++				<td class="celltag"><?=gtext('Setup key');?></td>
++				<td class="celldata">
++					<code style="font-size:1.2em;"><?=htmlspecialchars(trim(chunk_split($setup['secret'],4,' ')));?></code><br/>
++					<?=gtext('If you cannot scan the image, enter this key in the app (type: time based).');?>
++				</td>
++			</tr>
++<?php
++				html_inputbox2('code',gtext('Code'),'',gtext('The 6 digits that the app shows now.'),true,10,false,false,7);
++				html_passwordbox2('password_current',gtext('Current password'),'','',true);
++			elseif($enabled && !is_array($setup) && !is_array($new_codes)):
++				html_passwordbox2('password_current',gtext('Current password'),'',gtext('Needed to create new recovery codes or to turn two-factor authentication off.'),true);
++			endif;
++?>
++		</tbody>
++	</table>
++<?php
++	if(is_array($new_codes)):
++?>
++	<div id="totp_codes">
++		<p><strong><?=gtext('Recovery codes');?></strong></p>
++		<p><?=gtext('Keep these codes in a safe place. Each code can be used once instead of the code of the app, for example when the device is lost. They are shown only now.');?></p>
++		<pre style="font-size:1.2em;line-height:1.6;"><?=htmlspecialchars(implode("\n",$new_codes));?></pre>
++	</div>
++	<div id="submit">
++<?php
++		echo html_button('done',gtext('I have saved the codes'));
++?>
++	</div>
++<?php
++	elseif(is_array($setup)):
++?>
++	<div id="submit">
++<?php
++		echo html_button('confirm',gtext('Turn on'));
++		echo html_button('cancel',gtext('Cancel'));
++?>
++	</div>
++<?php
++	endif;
++	if(!is_array($setup) && !is_array($new_codes)):
++//		buttons of the page, after the settings of the administrators (if any)
++		$main_buttons = $enabled
++			? html_button('regenerate',gtext('New recovery codes')) . html_button('disable',gtext('Turn off'))
++			: html_button('setup',gtext('Set up'));
++	endif;
++	if($is_admin_session && !is_array($setup) && !is_array($new_codes)):
++?>
++	<table class="area_data_settings">
++		<colgroup>
++			<col class="area_data_settings_col_tag">
++			<col class="area_data_settings_col_data">
++		</colgroup>
++		<thead>
++<?php
++			html_titleline2(gtext('Login limits'));
++?>
++		</thead>
++		<tbody>
++<?php
++			html_inputbox2('totp_maxfail',gtext('Failed attempts'),$_POST['totp_maxfail'] ?? (string)$limit_failures,sprintf(gtext('Default: 5 attempts. Failed attempts before an address or an account is blocked (%d to %d). Also counts wrong passwords at the login.'),TotpState::MIN_FAILURES,TotpState::MAX_FAILURES_LIMIT),true,5);
++			html_inputbox2('totp_lockminutes',gtext('Blocking time'),$_POST['totp_lockminutes'] ?? (string)$limit_minutes,sprintf(gtext('Default: 15 minutes. Time an address or an account stays blocked (%d to %d minutes). The block is forgotten when the system restarts.'),TotpState::MIN_LOCK_MINUTES,TotpState::MAX_LOCK_MINUTES),true,5);
++?>
++			<tr>
++				<td class="celltag"></td>
++				<td class="celldata"><?=html_button('limits',gtext('Save limits'));?></td>
++			</tr>
++		</tbody>
++	</table>
++<?php
++	endif;
++	if(isset($main_buttons)):
++?>
++	<div id="submit">
++<?php
++		echo $main_buttons;
++?>
++	</div>
++<?php
++	endif;
++?>
++	<div id="remarks">
++<?php
++		$helpinghand = '<div id="enumeration"><ul>' .
++			'<li>' . gtext('After the password, the login asks for a code from an authentication app on your device.') . '</li>' .
++			'<li>' . gtext('The login also accepts a recovery code, which works only once.') . '</li>' .
++			'<li>' . sprintf(gtext('Failed attempts are limited: after %d wrong codes or passwords the address is blocked for %d minutes.'),$limit_failures,$limit_minutes) . '</li>' .
++			'</ul></div>';
++		html_remark2('note',gtext('Note'),$helpinghand);
++?>
++	</div>
++<?php
++	include_once 'formend.inc';
++?>
++</div><div class="area_data_pot"></div></form>
++<?php
++include_once 'fend.inc';
