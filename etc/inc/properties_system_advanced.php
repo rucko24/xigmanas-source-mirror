@@ -169,7 +169,7 @@ class properties_system_advanced extends myp\container {
 		$property->
 			set_id('enabletotp')->
 			set_caption(gettext('Allow users to protect their login with a one-time code (TOTP).'))->
-			set_description(gettext('Adds System > Two-factor authentication and asks for the code at login to the users who set it up. If you lose your phone and your recovery codes, you can no longer sign in to the WebGUI. In that case choose "Reset WebGUI Password" in the console menu: it sets the default password and turns off two-factor authentication for the administrator account. For a portal user, the administrator has to turn it off. The codes depend on the system time, so keep the time server (NTP) enabled in System > General.'))->
+			set_description(gettext('Adds System > Two-factor authentication. The codes depend on the system time, so keep the time server (NTP) enabled in System > General.'))->
 			set_defaultvalue(false)->
 			filter_use_default();
 		return $property;
