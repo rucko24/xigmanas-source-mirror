@@ -150,11 +150,7 @@ class totp_account {
  *	@param string $secret Base32 secret that the user has already confirmed with a valid code.
  *	@return array|null The recovery codes in clear text (show them once), or null on failure.
  */
-	public function activate(string $uid,string $name,string $secret): ?array {
-		$key_name = self::entry_key($uid);
-		if($key_name === null):
-			return null;
-		endif;
+	private function load_key_for_write(): ?string {
 		if($this->mount_rw !== null):
 			($this->mount_rw)();
 		endif;
@@ -162,10 +158,12 @@ class totp_account {
 		if($this->mount_ro !== null):
 			($this->mount_ro)();
 		endif;
-		if($key === null):
-			return null;
-		endif;
-		$encrypted = totp_vault::encrypt($secret,$key,self::context($uid,$name));
+		return $key;
+	}
+	public function activate(string $uid,string $name,string $secret): ?array {
+		$key_name = self::entry_key($uid);
+		$key = ($key_name === null) ? null : $this->load_key_for_write();
+		$encrypted = ($key === null) ? null : totp_vault::encrypt($secret,$key,self::context($uid,$name));
 		if($encrypted === null):
 			return null;
 		endif;
@@ -229,25 +227,40 @@ class totp_account {
 		if($entry === null || ($entry['enable'] ?? '') !== '1'):
 			return null;
 		endif;
-		$account = 'u' . $uid;
-		$secret = $this->read_secret($uid,$name);
-		if($secret !== null):
-			$counter = totp::verify($secret,$input,$this->state->last_counter($account),1,$time);
-			if($counter !== null):
-				$this->state->set_last_counter($account,$counter);
-				return 'totp';
-			endif;
+		if($this->check_totp($uid,$name,$input,$time)):
+			return 'totp';
 		endif;
 //		recovery codes still work when the secret cannot be read
+		return $this->use_recovery_code($uid,$entry,$input) ? 'recovery' : null;
+	}
+/**
+ *	Check a TOTP code. A code that was already accepted is refused.
+ */
+	private function check_totp(string $uid,string $name,string $input,?int $time): bool {
+		$secret = $this->read_secret($uid,$name);
+		if($secret === null):
+			return false;
+		endif;
+		$account = 'u' . $uid;
+		$counter = totp::verify($secret,$input,$this->state->last_counter($account),1,$time);
+		if($counter !== null):
+			$this->state->set_last_counter($account,$counter);
+		endif;
+		return $counter !== null;
+	}
+/**
+ *	Check a recovery code. The code is used up and the configuration is saved.
+ */
+	private function use_recovery_code(string $uid,array $entry,string $input): bool {
 		$hashes = $this->recovery_hashes($entry);
 		$index = totp_vault::find_recovery_code($input,$hashes);
-		if($index !== null):
-			unset($hashes[$index]);
-			$this->config['access']['totp'][self::entry_key($uid)]['recovery'] = implode(',',$hashes);
-			$this->save();
-			return 'recovery';
+		if($index === null):
+			return false;
 		endif;
-		return null;
+		unset($hashes[$index]);
+		$this->config['access']['totp'][self::entry_key($uid)]['recovery'] = implode(',',$hashes);
+		$this->save();
+		return true;
 	}
 /**
  *	Remove the entries whose secret cannot be decrypted with the key of this system.

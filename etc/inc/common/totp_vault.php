@@ -62,33 +62,41 @@ class totp_vault {
  *	@return string|null The raw key, or null if it is missing, unreadable or has the wrong size.
  */
 	public static function load_key(string $key_file,bool $create = false): ?string {
-		if(!is_file($key_file)):
-			if(!$create):
-				return null;
-			endif;
-			$key = random_bytes(self::KEY_BYTES);
-//			create with restrictive permissions from the start, fail if it appeared meanwhile
-			$old_umask = umask(0077);
-			$handle = @fopen($key_file,'xb');
-			umask($old_umask);
-			if($handle === false):
-//				somebody else created it just now, read it
-				return self::load_key($key_file,false);
-			endif;
-			$written = fwrite($handle,$key);
-			fflush($handle);
-			fclose($handle);
-			if($written !== self::KEY_BYTES):
-				@unlink($key_file);
-				return null;
-			endif;
-			@chmod($key_file,0600);
-			return $key;
+		if(is_file($key_file)):
+			return self::read_key_file($key_file);
 		endif;
+		return $create ? self::create_key_file($key_file) : null;
+	}
+/**
+ *	Read an existing key file.
+ *	@return string|null The raw key, or null if it is unreadable or has the wrong size.
+ */
+	private static function read_key_file(string $key_file): ?string {
 		$key = @file_get_contents($key_file);
-		if(!is_string($key) || strlen($key) !== self::KEY_BYTES):
+		return (is_string($key) && strlen($key) === self::KEY_BYTES) ? $key : null;
+	}
+/**
+ *	Create a new key file with restrictive permissions from the start.
+ *	@return string|null The raw key, or null if it could not be written.
+ */
+	private static function create_key_file(string $key_file): ?string {
+		$key = random_bytes(self::KEY_BYTES);
+//		fail if the file appeared meanwhile
+		$old_umask = umask(0077);
+		$handle = @fopen($key_file,'xb');
+		umask($old_umask);
+		if($handle === false):
+//			somebody else created it just now, read it
+			return self::load_key($key_file,false);
+		endif;
+		$written = fwrite($handle,$key);
+		fflush($handle);
+		fclose($handle);
+		if($written !== self::KEY_BYTES):
+			@unlink($key_file);
 			return null;
 		endif;
+		@chmod($key_file,0600);
 		return $key;
 	}
 /**
