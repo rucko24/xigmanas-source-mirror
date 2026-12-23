@@ -1,0 +1,319 @@
+<?php
+/*
+	system_totp.php
+
+	Part of XigmaNAS® (https://www.xigmanas.com).
+	Copyright © 2018-2026 XigmaNAS® <info@xigmanas.com>.
+	All rights reserved.
+
+	Redistribution and use in source and binary forms, with or without
+	modification, are permitted provided that the following conditions are met:
+
+	1. Redistributions of source code must retain the above copyright notice, this
+	   list of conditions and the following disclaimer.
+
+	2. Redistributions in binary form must reproduce the above copyright notice,
+	   this list of conditions and the following disclaimer in the documentation
+	   and/or other materials provided with the distribution.
+
+	THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+	ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+	WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+	DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+	ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+	(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+	LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+	ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+	(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+	SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+	The views and conclusions contained in the software and documentation are those
+	of the authors and should not be interpreted as representing official policies
+	of XigmaNAS®, either expressed or implied.
+ */
+
+//	configure page permission, every user can manage the second factor of the own account
+$pgperm['allowuser'] = true;
+
+require_once 'autoload.php';
+require_once 'auth.inc';
+require_once 'guiconfig.inc';
+
+use common\arr;
+use common\qrcode;
+use common\totp;
+use common\totp_account;
+use common\totp_state;
+
+$sphere_scriptname = basename(__FILE__);
+$sphere_header = 'Location: ' . $sphere_scriptname;
+//	the account of the running session. The built-in administrator has the user id 0.
+$uid = (string)($_SESSION['uid'] ?? '');
+$name = (string)($_SESSION['uname'] ?? '');
+if($name === '' || !ctype_digit($uid)):
+	header('Location: logout.php');
+	exit;
+endif;
+$remote_addr = (isset($_SERVER['REMOTE_ADDR']) && is_string($_SERVER['REMOTE_ADDR'])) ? $_SERVER['REMOTE_ADDR'] : '';
+$lock_key = 'pw:' . $uid;
+$state = new totp_state($g['varrun_path'] . DIRECTORY_SEPARATOR . 'totp_state.json');
+$account = totp_account::from_globals();
+/**
+ *	Check the password of the logged in account, the same way as the login page does.
+ */
+function totp_check_password(string $uid,string $name,string $password): bool {
+	global $config;
+
+	if($uid === '0' && isset($config['system']['username']) && $name === $config['system']['username']):
+		return isset($config['system']['password']) && is_string($config['system']['password']) && password_verify($password,$config['system']['password']);
+	endif;
+	$users = system_get_user_list();
+	$row = arr::search_ex($name,$users,'name');
+	if($row === false):
+		return false;
+	endif;
+	$hash = $users[$row]['password'] ?? null;
+	return is_string($hash) && password_verify($password,$hash);
+}
+/**
+ *	Ask for the current password, with a limit on wrong attempts.
+ *	@return bool True if the password is correct.
+ */
+function totp_require_password(array &$input_errors): bool {
+	global $uid,$name,$state,$lock_key,$remote_addr;
+
+	$wait = $state->locked_for($lock_key);
+	if($wait > 0):
+		$input_errors[] = sprintf(gtext('Too many wrong passwords. Try again in %d minutes.'),(int)ceil($wait / 60));
+		return false;
+	endif;
+	$password = (isset($_POST['password_current']) && is_string($_POST['password_current'])) ? $_POST['password_current'] : '';
+	if($password === '' || !totp_check_password($uid,$name,$password)):
+		$state->add_failure($lock_key);
+		write_log(sprintf('TOTP: Wrong password for user %s on the two-factor page from IP address %s',$name,$remote_addr));
+		$input_errors[] = gtext('The current password is not correct.');
+		return false;
+	endif;
+	$state->clear_failures($lock_key);
+	return true;
+}
+$enabled = $account->is_enabled($uid,$name);
+$input_errors = [];
+$savemsg = '';
+$new_codes = null;
+if($_SERVER['REQUEST_METHOD'] === 'POST'):
+	$action = (isset($_POST['submit']) && is_string($_POST['submit'])) ? $_POST['submit'] : '';
+	switch($action):
+		case 'cancel':
+			unset($_SESSION['totp_setup']);
+			header($sphere_header);
+			exit;
+		case 'setup':
+			if(!$enabled):
+				$_SESSION['totp_setup'] = ['secret' => totp::generate_secret(),'tries' => 0];
+			endif;
+			header($sphere_header);
+			exit;
+		case 'confirm':
+			$setup = $_SESSION['totp_setup'] ?? null;
+			if($enabled || !is_array($setup) || !is_string($setup['secret'] ?? null)):
+				header($sphere_header);
+				exit;
+			endif;
+			if(!totp_require_password($input_errors)):
+				break;
+			endif;
+			$code = (isset($_POST['code']) && is_string($_POST['code'])) ? $_POST['code'] : '';
+			if(totp::verify($setup['secret'],$code) === null):
+				$_SESSION['totp_setup']['tries'] = (int)($setup['tries'] ?? 0) + 1;
+				$input_errors[] = gtext('The code is not correct. Check that the clock of this system and of your device are right.');
+				if($_SESSION['totp_setup']['tries'] >= 5):
+//					too many wrong codes, a new secret has to be made
+					unset($_SESSION['totp_setup']);
+					$input_errors[] = gtext('Too many wrong codes. Start again.');
+				endif;
+				break;
+			endif;
+			$new_codes = $account->activate($uid,$name,$setup['secret']);
+			unset($_SESSION['totp_setup']);
+			if($new_codes === null):
+				$input_errors[] = gtext('Two-factor authentication could not be saved.');
+			else:
+				$enabled = true;
+				write_log(sprintf('TOTP: Two-factor authentication enabled for user %s from IP address %s',$name,$remote_addr));
+			endif;
+			break;
+		case 'regenerate':
+			if(!$enabled):
+				header($sphere_header);
+				exit;
+			endif;
+			if(!totp_require_password($input_errors)):
+				break;
+			endif;
+			$new_codes = $account->regenerate_recovery($uid,$name);
+			if($new_codes !== null):
+				write_log(sprintf('TOTP: New recovery codes created for user %s from IP address %s',$name,$remote_addr));
+			endif;
+			break;
+		case 'disable':
+			if(!$enabled):
+				header($sphere_header);
+				exit;
+			endif;
+			if(!totp_require_password($input_errors)):
+				break;
+			endif;
+			$account->deactivate($uid);
+			$enabled = false;
+			write_log(sprintf('TOTP: Two-factor authentication disabled for user %s from IP address %s',$name,$remote_addr));
+			$savemsg = gtext('Two-factor authentication has been disabled.');
+			break;
+	endswitch;
+endif;
+$setup = $_SESSION['totp_setup'] ?? null;
+$ntp_enabled = !empty($config['system']['ntp']['enable']);
+$pgtitle = [gtext('System'),gtext('Two-factor authentication')];
+include 'fbegin.inc';
+?>
+<script>
+//<![CDATA[
+$(window).on("load",function() {
+<?php // Init spinner.?>
+	$("#iform").submit(function() { spinner(); });
+	$(".spin").click(function() { spinner(); });
+});
+//]]>
+</script>
+<form action="<?=$sphere_scriptname;?>" method="post" name="iform" id="iform" class="pagecontent" autocomplete="off"><div class="area_data_top"></div><div id="area_data_frame">
+<?php
+	if(!empty($input_errors)):
+		print_input_errors($input_errors);
+	endif;
+	if(!empty($savemsg)):
+		print_info_box($savemsg);
+	endif;
+	if(!$ntp_enabled):
+		print_warning_box(gtext('The time server (NTP) is not enabled. Two-factor codes depend on the correct time, a clock that is wrong will lock users out. Enable it in System > General.'));
+	endif;
+?>
+	<table class="area_data_settings">
+		<colgroup>
+			<col class="area_data_settings_col_tag">
+			<col class="area_data_settings_col_data">
+		</colgroup>
+		<thead>
+<?php
+			html_titleline2(gtext('Two-factor authentication (TOTP)'));
+?>
+		</thead>
+		<tbody>
+<?php
+			html_text2('account',gtext('Account'),htmlspecialchars($name));
+			html_text2('servertime',gtext('Time of this system'),htmlspecialchars(date('Y-m-d H:i:s T')));
+			if(is_array($new_codes)):
+				html_text2('status',gtext('Status'),gtext('Enabled.'));
+			elseif(is_array($setup)):
+				html_text2('status',gtext('Status'),gtext('Setting up.'));
+			elseif($enabled):
+				$remaining = $account->recovery_count($uid,$name);
+				$status = gtext('Enabled.') . ' ' . sprintf(gtext('Unused recovery codes: %d.'),$remaining);
+				if(!$account->is_readable($uid,$name)):
+					$status .= ' ' . gtext('The secret cannot be read on this system. Disable two-factor authentication and set it up again.');
+				endif;
+				html_text2('status',gtext('Status'),htmlspecialchars($status));
+			else:
+				html_text2('status',gtext('Status'),gtext('Disabled.'));
+			endif;
+?>
+		</tbody>
+	</table>
+<?php
+	if(is_array($new_codes)):
+?>
+	<div id="totp_codes">
+		<p><strong><?=gtext('Recovery codes');?></strong></p>
+		<p><?=gtext('Keep these codes in a safe place. Each code can be used once instead of the code of the app, for example when the device is lost. They are shown only now.');?></p>
+		<pre style="font-size:1.2em;line-height:1.6;"><?=htmlspecialchars(implode("\n",$new_codes));?></pre>
+	</div>
+<?php
+	elseif(is_array($setup)):
+		$issuer = system_get_hostname();
+		$uri = totp::otpauth_uri($setup['secret'],$name,$issuer);
+		$matrix = qrcode::encode($uri);
+?>
+	<div id="totp_setup">
+		<p><?=gtext('Scan this image with an authentication app (for example FreeOTP, Aegis, Google Authenticator or Microsoft Authenticator), then enter the code that the app shows.');?></p>
+<?php
+		if($matrix !== null):
+			echo '<div style="background:#fff;display:inline-block;padding:0;">',qrcode::to_svg($matrix,5),'</div>';
+		endif;
+?>
+		<p><?=gtext('If you cannot scan the image, enter this key in the app (type: time based):');?></p>
+		<p><code style="font-size:1.2em;"><?=htmlspecialchars(trim(chunk_split($setup['secret'],4,' ')));?></code></p>
+	</div>
+	<table class="area_data_settings">
+		<colgroup>
+			<col class="area_data_settings_col_tag">
+			<col class="area_data_settings_col_data">
+		</colgroup>
+		<tbody>
+<?php
+			html_inputbox2('code',gtext('Code'),'',gtext('The 6 digits that the app shows now.'),true,10,false,false,7);
+			html_passwordbox2('password_current',gtext('Current password'),'','',true);
+?>
+		</tbody>
+	</table>
+	<div id="submit">
+<?php
+		echo html_button('confirm',gtext('Turn on'));
+		echo html_button('cancel',gtext('Cancel'));
+?>
+	</div>
+<?php
+	elseif($enabled):
+?>
+	<table class="area_data_settings">
+		<colgroup>
+			<col class="area_data_settings_col_tag">
+			<col class="area_data_settings_col_data">
+		</colgroup>
+		<tbody>
+<?php
+			html_passwordbox2('password_current',gtext('Current password'),'',gtext('Needed to create new recovery codes or to turn two-factor authentication off.'),true);
+?>
+		</tbody>
+	</table>
+	<div id="submit">
+<?php
+		echo html_button('regenerate',gtext('New recovery codes'));
+		echo html_button('disable',gtext('Turn off'));
+?>
+	</div>
+<?php
+	else:
+?>
+	<div id="submit">
+<?php
+		echo html_button('setup',gtext('Set up'));
+?>
+	</div>
+<?php
+	endif;
+?>
+	<div id="remarks">
+<?php
+		$helpinghand = '<div id="enumeration"><ul>' .
+			'<li>' . gtext('After the password, the login asks for a code from an authentication app on your device.') . '</li>' .
+			'<li>' . gtext('The login also accepts a recovery code, which works only once.') . '</li>' .
+			'<li>' . gtext('Wrong codes are limited, after 5 failed attempts the address is blocked for 15 minutes.') . '</li>' .
+			'</ul></div>';
+		html_remark2('note',gtext('Note'),$helpinghand);
+?>
+	</div>
+<?php
+	include 'formend.inc';
+?>
+</div><div class="area_data_pot"></div></form>
+<?php
+include 'fend.inc';
