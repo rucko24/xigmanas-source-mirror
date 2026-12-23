@@ -357,7 +357,7 @@ $(window).on("load",function() {
 		$helpinghand = '<div id="enumeration"><ul>' .
 			'<li>' . gtext('After the password, the login asks for a code from an authentication app on your device.') . '</li>' .
 			'<li>' . gtext('The login also accepts a recovery code, which works only once.') . '</li>' .
-			'<li>' . sprintf(gtext('Wrong codes are limited, after %d failed attempts (default: 5) the address is blocked for %d minutes (default: 15).'),$limit_failures,$limit_minutes) . '</li>' .
+			'<li>' . sprintf(gtext('Failed attempts are limited: after %d wrong codes or passwords the address is blocked for %d minutes.'),$limit_failures,$limit_minutes) . '</li>' .
 			'</ul></div>';
 		html_remark2('note',gtext('Note'),$helpinghand);
 ?>
