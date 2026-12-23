@@ -166,12 +166,11 @@ class totp {
  */
 	public static function otpauth_uri(string $secret,string $account,string $issuer): string {
 		$label = rawurlencode($issuer) . ':' . rawurlencode($account);
+//		algorithm (SHA1), digits (6) and period (30) are left out on purpose: they are the defaults of
+//		all authentication apps, and a shorter link makes a smaller QR code that has room for a logo
 		$query = http_build_query([
 			'secret' => $secret,
-			'issuer' => $issuer,
-			'algorithm' => 'SHA1',
-			'digits' => self::DIGITS,
-			'period' => self::PERIOD
+			'issuer' => $issuer
 		],'','&',PHP_QUERY_RFC3986);
 		return 'otpauth://totp/' . $label . '?' . $query;
 	}
