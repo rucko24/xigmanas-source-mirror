@@ -461,19 +461,26 @@ class qrcode {
 			if($right === 6):
 				$right = 5;
 			endif;
-			for($vert = 0;$vert < $this->size;$vert++):
-				for($j = 0;$j < 2;$j++):
-					$x = $right - $j;
-					$upward = (($right + 1) & 2) === 0;
-					$y = $upward ? $this->size - 1 - $vert : $vert;
-					if(!$this->is_function[$y][$x] && $i < $total_bits):
-						$this->modules[$y][$x] = (($data[$i >> 3] >> (7 - ($i & 7))) & 1) !== 0;
-						$i++;
-					endif;
-				endfor;
-			endfor;
+			$this->draw_column_pair($right,$data,$total_bits,$i);
 			$right -= 2;
 		endwhile;
+	}
+/**
+ *	Draw the data bits in a pair of columns (the right one is $right), zigzag from bottom to top or from top to bottom.
+ *	@param int $i Index of the next bit, advanced here.
+ */
+	private function draw_column_pair(int $right,array $data,int $total_bits,int &$i): void {
+		$upward = (($right + 1) & 2) === 0;
+		for($vert = 0;$vert < $this->size;$vert++):
+			$y = $upward ? $this->size - 1 - $vert : $vert;
+			for($j = 0;$j < 2;$j++):
+				$x = $right - $j;
+				if(!$this->is_function[$y][$x] && $i < $total_bits):
+					$this->modules[$y][$x] = (($data[$i >> 3] >> (7 - ($i & 7))) & 1) !== 0;
+					$i++;
+				endif;
+			endfor;
+		endfor;
 	}
 	private function apply_mask(int $mask): void {
 		for($y = 0;$y < $this->size;$y++):
@@ -500,6 +507,12 @@ class qrcode {
 /**
  *	Penalty of the runs of the same color and of the finder-like patterns, in all rows or in all columns.
  */
+	private static function run_penalty(int $run_length): int {
+		if($run_length === 5):
+			return self::N1;
+		endif;
+		return ($run_length > 5) ? 1 : 0;
+	}
 	private function penalty_runs(bool $rows): int {
 		$result = 0;
 		$size = $this->size;
@@ -511,11 +524,7 @@ class qrcode {
 				$module = $rows ? $this->modules[$line][$pos] : $this->modules[$pos][$line];
 				if($module === $run_color):
 					$run_length++;
-					if($run_length === 5):
-						$result += self::N1;
-					elseif($run_length > 5):
-						$result++;
-					endif;
+					$result += self::run_penalty($run_length);
 					continue;
 				endif;
 				$this->history_add($run_length,$history);
