@@ -1961,7 +1961,7 @@ index cc8d2403e..4ae74d138 100644
  ?>
  		</tbody>
 diff --git a/www/system_restore.php b/www/system_restore.php
-index 5fc92e81b..471f4e1ba 100644
+index 5fc92e81b..78d135d50 100644
 --- a/www/system_restore.php
 +++ b/www/system_restore.php
 @@ -37,6 +37,7 @@ require_once 'auth.inc';
@@ -1994,6 +1994,25 @@ index 5fc92e81b..471f4e1ba 100644
  			else:
  				$errormsg = gtext('The configuration could not be restored.');
  			endif;
+@@ -101,6 +115,18 @@ if($_POST):
+ 	else:
+ 		$errormsg = sprintf(gtext('The configuration could not be restored. No file was uploaded!'),$g_file_upload_error[$_FILES['conffile']['error']]);
+ 	endif;
++//	Post/Redirect/Get: show the result on a new page, so that reloading it does not send the form (and the file) again.
++//	The server reboots when that page was shown, once.
++	$_SESSION['restore_result'] = ['errormsg' => $errormsg ?? null,'savemsg' => $savemsg ?? null,'reboot' => $cmd_system_reboot];
++	header($sphere_header);
++	exit;
++endif;
++$restore_result = $_SESSION['restore_result'] ?? null;
++unset($_SESSION['restore_result']);
++if(is_array($restore_result)):
++	$errormsg = $restore_result['errormsg'] ?? null;
++	$savemsg = $restore_result['savemsg'] ?? null;
++	$cmd_system_reboot = ($restore_result['reboot'] ?? false) === true;
+ endif;
+ $pgtitle = [gtext('System'),gtext('Restore Configuration')];
+ include 'fbegin.inc';
 diff --git a/www/system_totp.php b/www/system_totp.php
 new file mode 100644
 index 000000000..cf3f9f944
