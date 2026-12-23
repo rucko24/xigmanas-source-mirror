@@ -80,7 +80,7 @@ echo "XIGMANAS_TMPDIR=${XIGMANAS_TMPDIR}" >> ${XIGMANAS_MK}
 XIGMANAS_URL=$(cat $XIGMANAS_SVNDIR/etc/prd.url)
 XIGMANAS_SVNURL="https://svn.code.sf.net/p/xigmanas/code/trunk"
 XIGMANAS_GIT_SRCTREE="https://git.freebsd.org/src.git"
-XIGMANAS_GIT_BRANCH="releng/14.5"
+XIGMANAS_GIT_BRANCH="releng/15.2"
 
 #	Size in MB of the MFS Root filesystem that will include all FreeBSD binary
 #	and XigmaNAS® WebGUI/Scripts. Keep this file very small! This file is unzipped
@@ -442,8 +442,8 @@ add_libs() {
 	# for compatibility
 	install -c -s -v ${XIGMANAS_WORLD}/usr/lib/libblacklist.so.* ${XIGMANAS_ROOTFS}/usr/lib
 	install -c -s -v ${XIGMANAS_WORLD}/usr/lib/libgssapi_krb5.so.* ${XIGMANAS_ROOTFS}/usr/lib
-	install -c -s -v ${XIGMANAS_WORLD}/usr/lib/libgssapi_ntlm.so.* ${XIGMANAS_ROOTFS}/usr/lib
-	install -c -s -v ${XIGMANAS_WORLD}/usr/lib/libgssapi_spnego.so.* ${XIGMANAS_ROOTFS}/usr/lib
+#	install -c -s -v ${XIGMANAS_WORLD}/usr/lib/libgssapi_ntlm.so.* ${XIGMANAS_ROOTFS}/usr/lib
+#	install -c -s -v ${XIGMANAS_WORLD}/usr/lib/libgssapi_spnego.so.* ${XIGMANAS_ROOTFS}/usr/lib
 
 	# Cleanup.
 	rm -f /tmp/lib.list
