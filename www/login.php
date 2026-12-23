@@ -45,8 +45,9 @@ require_once 'guiconfig.inc';
 
 unset($input_errors);
 $remote_addr = (isset($_SERVER['REMOTE_ADDR']) && is_string($_SERVER['REMOTE_ADDR'])) ? $_SERVER['REMOTE_ADDR'] : '';
-//	failed attempts are counted per IP address, 5 failures block the address for 15 minutes
-$state = new totp_state($g['varrun_path'] . DIRECTORY_SEPARATOR . 'totp_state.json');
+//	failed attempts are counted per IP address, by default 5 failures block the address for 15 minutes
+//	(the limits can be changed on the two-factor authentication page by an administrator)
+$state = totp_state::from_config($g['varrun_path'] . DIRECTORY_SEPARATOR . 'totp_state.json',$config);
 $ip_key = 'ip:' . $remote_addr;
 $totp_account = totp_account::from_globals();
 //	second step of the login: the password was correct and a code from the authentication app is needed

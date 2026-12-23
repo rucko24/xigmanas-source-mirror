@@ -40,6 +40,7 @@ require_once 'auth.inc';
 require_once 'guiconfig.inc';
 
 use common\arr;
+use common\session;
 use common\qrcode;
 use common\totp;
 use common\totp_account;
@@ -61,7 +62,9 @@ if(!isset($config['system']['enabletotp'])):
 endif;
 $remote_addr = (isset($_SERVER['REMOTE_ADDR']) && is_string($_SERVER['REMOTE_ADDR'])) ? $_SERVER['REMOTE_ADDR'] : '';
 $lock_key = 'pw:' . $uid;
-$state = new totp_state($g['varrun_path'] . DIRECTORY_SEPARATOR . 'totp_state.json');
+$state = totp_state::from_config($g['varrun_path'] . DIRECTORY_SEPARATOR . 'totp_state.json',$config);
+$is_admin_session = session::is_admin();
+[$limit_failures,$limit_minutes] = totp_state::limits_from_config($config);
 $account = totp_account::from_globals();
 /**
  *	Check the password of the logged in account, the same way as the login page does.
@@ -109,6 +112,29 @@ $new_codes = null;
 if($_SERVER['REQUEST_METHOD'] === 'POST'):
 	$action = (isset($_POST['submit']) && is_string($_POST['submit'])) ? $_POST['submit'] : '';
 	switch($action):
+		case 'limits':
+//			only administrators, the limits are valid for the whole system
+			if(!$is_admin_session):
+				header($sphere_header);
+				exit;
+			endif;
+			$failures = filter_var($_POST['totp_maxfail'] ?? null,FILTER_VALIDATE_INT);
+			$minutes = filter_var($_POST['totp_lockminutes'] ?? null,FILTER_VALIDATE_INT);
+			if($failures === false || $failures < totp_state::MIN_FAILURES || $failures > totp_state::MAX_FAILURES_LIMIT):
+				$input_errors[] = sprintf(gtext('The number of failed attempts must be between %d and %d.'),totp_state::MIN_FAILURES,totp_state::MAX_FAILURES_LIMIT);
+			endif;
+			if($minutes === false || $minutes < totp_state::MIN_LOCK_MINUTES || $minutes > totp_state::MAX_LOCK_MINUTES):
+				$input_errors[] = sprintf(gtext('The blocking time must be between %d and %d minutes.'),totp_state::MIN_LOCK_MINUTES,totp_state::MAX_LOCK_MINUTES);
+			endif;
+			if(empty($input_errors)):
+				$config['system']['totp_maxfail'] = (string)$failures;
+				$config['system']['totp_lockminutes'] = (string)$minutes;
+				write_config();
+				write_log(sprintf('TOTP: Login limits changed to %d failed attempts and %d minutes by user %s from IP address %s',$failures,$minutes,$name,$remote_addr));
+				header($sphere_header);
+				exit;
+			endif;
+			break;
 		case 'cancel':
 			unset($_SESSION['totp_setup']);
 			header($sphere_header);
@@ -303,12 +329,40 @@ $(window).on("load",function() {
 <?php
 	endif;
 ?>
+<?php
+	if($is_admin_session && !is_array($setup) && !is_array($new_codes)):
+?>
+	<table class="area_data_settings">
+		<colgroup>
+			<col class="area_data_settings_col_tag">
+			<col class="area_data_settings_col_data">
+		</colgroup>
+		<thead>
+<?php
+			html_titleline2(gtext('Login limits'));
+?>
+		</thead>
+		<tbody>
+<?php
+			html_inputbox2('totp_maxfail',gtext('Failed attempts'),$_POST['totp_maxfail'] ?? (string)$limit_failures,sprintf(gtext('Failed attempts before an address or an account is blocked (%d to %d). Also counts wrong passwords at the login.'),totp_state::MIN_FAILURES,totp_state::MAX_FAILURES_LIMIT),true,5);
+			html_inputbox2('totp_lockminutes',gtext('Blocking time'),$_POST['totp_lockminutes'] ?? (string)$limit_minutes,sprintf(gtext('Minutes (%d to %d). The block is forgotten when the system restarts.'),totp_state::MIN_LOCK_MINUTES,totp_state::MAX_LOCK_MINUTES),true,5);
+?>
+		</tbody>
+	</table>
+	<div id="submit_limits">
+<?php
+		echo html_button('limits',gtext('Save limits'));
+?>
+	</div>
+<?php
+	endif;
+?>
 	<div id="remarks">
 <?php
 		$helpinghand = '<div id="enumeration"><ul>' .
 			'<li>' . gtext('After the password, the login asks for a code from an authentication app on your device.') . '</li>' .
 			'<li>' . gtext('The login also accepts a recovery code, which works only once.') . '</li>' .
-			'<li>' . gtext('Wrong codes are limited, after 5 failed attempts the address is blocked for 15 minutes.') . '</li>' .
+			'<li>' . sprintf(gtext('Wrong codes are limited, after %d failed attempts the address is blocked for %d minutes.'),$limit_failures,$limit_minutes) . '</li>' .
 			'</ul></div>';
 		html_remark2('note',gtext('Note'),$helpinghand);
 ?>

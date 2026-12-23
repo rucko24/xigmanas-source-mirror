@@ -45,12 +45,45 @@ namespace common;
 class totp_state {
 	public const MAX_FAILURES = 5;
 	public const WINDOW_SECONDS = 900;
+	public const MIN_FAILURES = 3;
+	public const MAX_FAILURES_LIMIT = 20;
+	public const MIN_LOCK_MINUTES = 1;
+	public const MAX_LOCK_MINUTES = 1440;
 	private string $file;
+	private int $max_failures;
+	private int $window_seconds;
 /**
  *	@param string $file Path of the state file.
+ *	@param int $max_failures Failed attempts that lock a key.
+ *	@param int $window_seconds Time in which the failures are counted and the key stays locked.
  */
-	public function __construct(string $file) {
+	public function __construct(string $file,int $max_failures = self::MAX_FAILURES,int $window_seconds = self::WINDOW_SECONDS) {
 		$this->file = $file;
+		$this->max_failures = max(1,$max_failures);
+		$this->window_seconds = max(1,$window_seconds);
+	}
+/**
+ *	Limits stored in the configuration, kept inside the allowed range.
+ *	@param array $config
+ *	@return array [failures,minutes]
+ */
+	public static function limits_from_config(array $config): array {
+		$failures = filter_var($config['system']['totp_maxfail'] ?? null,FILTER_VALIDATE_INT);
+		$minutes = filter_var($config['system']['totp_lockminutes'] ?? null,FILTER_VALIDATE_INT);
+		if($failures === false || $failures < self::MIN_FAILURES || $failures > self::MAX_FAILURES_LIMIT):
+			$failures = self::MAX_FAILURES;
+		endif;
+		if($minutes === false || $minutes < self::MIN_LOCK_MINUTES || $minutes > self::MAX_LOCK_MINUTES):
+			$minutes = intdiv(self::WINDOW_SECONDS,60);
+		endif;
+		return [$failures,$minutes];
+	}
+/**
+ *	State object that uses the limits of the configuration.
+ */
+	public static function from_config(string $file,array $config): self {
+		[$failures,$minutes] = self::limits_from_config($config);
+		return new self($file,$failures,$minutes * 60);
 	}
 /**
  *	Run a change on the stored data while holding an exclusive lock.
@@ -89,12 +122,12 @@ class totp_state {
 /**
  *	Failure times of a key that are still inside the window.
  */
-	private static function recent(array $data,string $key,int $now): array {
+	private function recent(array $data,string $key,int $now): array {
 		$list = $data['fail'][$key] ?? [];
 		if(!is_array($list)):
 			return [];
 		endif;
-		return array_values(array_filter($list,fn($t) => is_int($t) && $t > $now - self::WINDOW_SECONDS));
+		return array_values(array_filter($list,fn($t) => is_int($t) && $t > $now - $this->window_seconds));
 	}
 /**
  *	Is the key (for example an IP address or a user) locked out?
@@ -104,11 +137,11 @@ class totp_state {
  */
 	public function locked_for(string $key,?int $now = null): int {
 		$now ??= time();
-		$list = self::recent($this->read(),$key,$now);
-		if(count($list) < self::MAX_FAILURES):
+		$list = $this->recent($this->read(),$key,$now);
+		if(count($list) < $this->max_failures):
 			return 0;
 		endif;
-		return max(1,min($list) + self::WINDOW_SECONDS - $now);
+		return max(1,min($list) + $this->window_seconds - $now);
 	}
 /**
  *	Count a failed attempt.
@@ -118,12 +151,12 @@ class totp_state {
 	public function add_failure(string $key,?int $now = null): void {
 		$now ??= time();
 		$this->update(function(array &$data) use ($key,$now) {
-			$list = self::recent($data,$key,$now);
+			$list = $this->recent($data,$key,$now);
 			$list[] = $now;
 			$data['fail'][$key] = $list;
 //			forget keys that have no recent failures left, so the file stays small
 			foreach(array_keys($data['fail']) as $other):
-				if($other !== $key && count(self::recent($data,$other,$now)) === 0):
+				if($other !== $key && count($this->recent($data,$other,$now)) === 0):
 					unset($data['fail'][$other]);
 				endif;
 			endforeach;

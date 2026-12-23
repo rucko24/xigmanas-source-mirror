@@ -81,7 +81,7 @@ class totp_account {
 		return new self(
 			$config,
 			$g['cf_conf_path'] . DIRECTORY_SEPARATOR . 'totp.key',
-			new totp_state($g['varrun_path'] . DIRECTORY_SEPARATOR . 'totp_state.json'),
+			totp_state::from_config($g['varrun_path'] . DIRECTORY_SEPARATOR . 'totp_state.json',$config),
 			'write_config',
 			'conf_mount_rw',
 			'conf_mount_ro'
