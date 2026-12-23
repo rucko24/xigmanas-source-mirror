@@ -54,6 +54,11 @@ if($name === '' || !ctype_digit($uid)):
 	header('Location: logout.php');
 	exit;
 endif;
+if(!isset($config['system']['enabletotp'])):
+//	not allowed in System > Advanced
+	header('Location: index.php');
+	exit;
+endif;
 $remote_addr = (isset($_SERVER['REMOTE_ADDR']) && is_string($_SERVER['REMOTE_ADDR'])) ? $_SERVER['REMOTE_ADDR'] : '';
 $lock_key = 'pw:' . $uid;
 $state = new totp_state($g['varrun_path'] . DIRECTORY_SEPARATOR . 'totp_state.json');

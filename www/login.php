@@ -73,8 +73,10 @@ $login_finish = function(string $uid,string $name,bool $admin,?string $timezone,
 /**
  *	The password is correct. Log in, or ask for the second factor if the user has turned it on.
  */
-$login_password_ok = function(string $uid,string $name,bool $admin,?string $timezone,bool $load_language,?string $language) use ($login_finish,$totp_account,&$totp_step): void {
-	if($totp_account->is_enabled($uid,$name)):
+//	two-factor authentication has to be allowed in System > Advanced
+$totp_allowed = isset($config['system']['enabletotp']);
+$login_password_ok = function(string $uid,string $name,bool $admin,?string $timezone,bool $load_language,?string $language) use ($login_finish,$totp_account,$totp_allowed,&$totp_step): void {
+	if($totp_allowed && $totp_account->is_enabled($uid,$name)):
 //		new session id for the step that waits for the code
 		session_regenerate_id(true);
 		$_SESSION['totp_pending'] = [
