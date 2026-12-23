@@ -251,16 +251,27 @@ $(window).on("load",function() {
 		$uri = totp::otpauth_uri($setup['secret'],$name,$issuer);
 		$matrix = qrcode::encode($uri);
 ?>
-	<div id="totp_setup" style="text-align:center;">
-		<p><?=gtext('Scan this image with an authentication app (for example FreeOTP, Aegis, Google Authenticator or Microsoft Authenticator), then enter the code that the app shows.');?></p>
+	<table class="area_data_settings" id="totp_setup">
+		<colgroup>
+			<col class="area_data_settings_col_tag">
+			<col class="area_data_settings_col_data">
+		</colgroup>
+		<tbody>
+			<tr>
+				<td class="celltag"><?=gtext('Authentication app');?></td>
+				<td class="celldata">
+					<p><?=gtext('Scan this image with an authentication app (for example FreeOTP, Aegis, Google Authenticator or Microsoft Authenticator), then enter the code that the app shows.');?></p>
 <?php
 		if($matrix !== null):
-			echo '<div style="background:#fff;display:inline-block;padding:0;line-height:0;">',qrcode::to_svg($matrix,5),'</div>';
+			echo '<div style="text-align:center;"><div style="background:#fff;display:inline-block;padding:0;line-height:0;">',qrcode::to_svg($matrix,5),'</div></div>';
 		endif;
 ?>
-		<p><?=gtext('If you cannot scan the image, enter this key in the app (type: time based):');?></p>
-		<p><code style="font-size:1.2em;"><?=htmlspecialchars(trim(chunk_split($setup['secret'],4,' ')));?></code></p>
-	</div>
+					<p style="text-align:center;"><?=gtext('If you cannot scan the image, enter this key in the app (type: time based):');?><br/>
+					<code style="font-size:1.2em;"><?=htmlspecialchars(trim(chunk_split($setup['secret'],4,' ')));?></code></p>
+				</td>
+			</tr>
+		</tbody>
+	</table>
 	<table class="area_data_settings">
 		<colgroup>
 			<col class="area_data_settings_col_tag">
