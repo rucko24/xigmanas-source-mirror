@@ -234,7 +234,7 @@ endif;
 $setup = $_SESSION['totp_setup'] ?? null;
 $ntp_enabled = !empty($config['system']['ntp']['enable']);
 $pgtitle = [gtext('System'),gtext('Two-factor authentication')];
-include 'fbegin.inc';
+include_once 'fbegin.inc';
 ?>
 <script>
 //<![CDATA[
@@ -404,8 +404,8 @@ $(window).on("load",function() {
 ?>
 	</div>
 <?php
-	include 'formend.inc';
+	include_once 'formend.inc';
 ?>
 </div><div class="area_data_pot"></div></form>
 <?php
-include 'fend.inc';
+include_once 'fend.inc';
