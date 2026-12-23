@@ -75,6 +75,8 @@ $login_finish = function(string $uid,string $name,bool $admin,?string $timezone,
  */
 $login_password_ok = function(string $uid,string $name,bool $admin,?string $timezone,bool $load_language,?string $language) use ($login_finish,$totp_account,&$totp_step): void {
 	if($totp_account->is_enabled($uid,$name)):
+//		new session id for the step that waits for the code
+		session_regenerate_id(true);
 		$_SESSION['totp_pending'] = [
 			'uid' => $uid,
 			'name' => $name,
