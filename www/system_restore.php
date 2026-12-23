@@ -37,6 +37,7 @@ require_once 'auth.inc';
 require_once 'guiconfig.inc';
 
 use common\arr;
+use common\totp_account;
 use gui\document;
 
 $sphere_scriptname = basename(__FILE__);
@@ -92,8 +93,21 @@ if($_POST):
 				$ret = config_install($_FILES['conffile']['tmp_name']);
 			endif;
 			if($ret == 0):
+//				Two-factor settings of another system cannot be used here: the key of the secrets is not part of a backup.
+//				Remove the entries that cannot be read with the key of this system, so nobody is locked out.
+				$config = parse_xml_config($g['conf_path'] . DIRECTORY_SEPARATOR . 'config.xml',true,$g['xml_rootobj'],'nas4free');
+				if(!empty($config['access']['totp']) && is_array($config['access']['totp'])):
+					$totp_removed = totp_account::from_globals()->drop_unreadable();
+					if($totp_removed > 0):
+						write_config();
+						write_log(sprintf('TOTP: Two-factor authentication was turned off for %d account(s) after the restore, the secrets are not readable on this system',$totp_removed));
+					endif;
+				endif;
 				$cmd_system_reboot = true;
 				$savemsg = sprintf(gtext('The configuration has been restored. The server is now rebooting.'));
+				if(!empty($totp_removed)):
+					$savemsg .= ' ' . gtext('Two-factor authentication of some accounts was turned off because its secret cannot be read on this system. Turn it on again in System > Two-factor authentication.');
+				endif;
 			else:
 				$errormsg = gtext('The configuration could not be restored.');
 			endif;
