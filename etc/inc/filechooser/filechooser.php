@@ -59,7 +59,7 @@ class filechooser {
 	protected string $sort_mode = 'N';
 	protected string $sort_order = 'A';
 	protected string $total_size = '';
-	protected string $script_name = 'filechooser.php';
+	protected string $script_name = 'filechooser_popup.php';
 
 	public function __construct() {
 		global $config;

@@ -854,7 +854,7 @@ trait tools {
 			$idifield = sprintf('%1$s%2$s',$id,$var);
 			$js = <<<EOJ
 {$idifield} = form.{$id};
-filechooser = window.open("filechooser.php?p="+encodeURIComponent({$idifield}.value)+"&sd={$preset}","filechooser","scrollbars=yes,toolbar=no,menubar=no,statusbar=no,width=550,height=300");
+filechooser = window.open("filechooser_popup.php?p="+encodeURIComponent({$idifield}.value)+"&sd={$preset}","filechooser","scrollbars=yes,toolbar=no,menubar=no,statusbar=no,width=550,height=300");
 filechooser.{$var} = {$idifield};
 window.{$var} = {$idifield};
 EOJ;

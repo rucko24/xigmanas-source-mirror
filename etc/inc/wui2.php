@@ -559,7 +559,7 @@ class HTMLFileChooser2 extends HTMLEditBox2 {
 		$anchor->insINPUT($attributes);
 //		file chooser
 		$js = sprintf('%1$sifield = form.%1$s;',$ctrlname)
-			. 'filechooser = window.open("filechooser.php?p="+'
+			. 'filechooser = window.open("filechooser_popup.php?p="+'
 			. sprintf('encodeURIComponent(%sifield.value)+',$ctrlname)
 			. sprintf('"&sd=%s",',$this->GetPath())
 			. '"filechooser",'
@@ -1248,7 +1248,7 @@ class HTMLFolderBox2 extends HTMLBaseControl2 {
 		$div2->insINPUT($attributes);
 //		choose button
 		$js = sprintf('ifield = form.%s;',$ctrlnamedata)
-			. ' filechooser = window.open("filechooser.php'
+			. ' filechooser = window.open("filechooser_popup.php'
 			. '?p="+encodeURIComponent(ifield.value)+"'
 			. sprintf('&sd=%s",',$this->GetPath())
 			. ' "filechooser",'
