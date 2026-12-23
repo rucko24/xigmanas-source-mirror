@@ -94,19 +94,48 @@ class qrcode {
  *	@param int $border Quiet zone in modules (the standard asks for 4).
  *	@param string|null $logo Data URI of an image to put in the middle. Only use it with a
  *	code made with error correction level Q, the image hides about 5 % of the modules.
+ *	@param bool $rounded Draw soft dots and rounded corner squares instead of plain squares.
  *	@return string
  */
-	public static function to_svg(array $matrix,int $module_size = 5,int $border = 4,?string $logo = null): string {
+	public static function to_svg(array $matrix,int $module_size = 5,int $border = 4,?string $logo = null,bool $rounded = false): string {
 		$size = count($matrix);
 		$dimension = ($size + 2 * $border);
 		$path = '';
-		for($y = 0;$y < $size;$y++):
-			for($x = 0;$x < $size;$x++):
-				if($matrix[$y][$x]):
-					$path .= sprintf('M%d,%dh1v1h-1z',$x + $border,$y + $border);
-				endif;
+		$finders = '';
+		if($rounded):
+//			the three corner squares are drawn as shapes, the other modules as small rounded squares
+			$corners = [[0,0],[$size - 7,0],[0,$size - 7]];
+			foreach($corners as [$cx,$cy]):
+				$x0 = $cx + $border;
+				$y0 = $cy + $border;
+				$finders .= sprintf(
+					'<rect x="%1$d" y="%2$d" width="7" height="7" rx="2" fill="#000000"/>'
+					. '<rect x="%3$d" y="%4$d" width="5" height="5" rx="1.4" fill="#ffffff"/>'
+					. '<rect x="%5$d" y="%6$d" width="3" height="3" rx="0.9" fill="#000000"/>',
+					$x0,$y0,$x0 + 1,$y0 + 1,$x0 + 2,$y0 + 2
+				);
+			endforeach;
+			for($y = 0;$y < $size;$y++):
+				for($x = 0;$x < $size;$x++):
+					if(!$matrix[$y][$x]):
+						continue;
+					endif;
+					$in_corner = ($y < 7 && ($x < 7 || $x >= $size - 7)) || ($y >= $size - 7 && $x < 7);
+					if($in_corner):
+						continue;
+					endif;
+					$path .= sprintf('<use href="#d" x="%d" y="%d"/>',$x + $border,$y + $border);
+				endfor;
 			endfor;
-		endfor;
+		else:
+			for($y = 0;$y < $size;$y++):
+				for($x = 0;$x < $size;$x++):
+					if($matrix[$y][$x]):
+						$path .= sprintf('M%d,%dh1v1h-1z',$x + $border,$y + $border);
+					endif;
+				endfor;
+			endfor;
+		endif;
 		$logo_svg = '';
 		if($logo !== null && preg_match('~^data:image/png;base64,[A-Za-z0-9+/=]+$~',$logo) === 1):
 //			odd number of modules, so that the image is centered on the modules
@@ -124,13 +153,21 @@ class qrcode {
 				$logo
 			);
 		endif;
+		if($rounded):
+//			one rounded square (0.9 module wide), repeated for every dark module
+			$path = '<defs><rect id="d" x="0.05" y="0.05" width="0.9" height="0.9" rx="0.3" fill="#000000"/></defs>' . $path;
+		else:
+			$path = '<path d="' . $path . '" fill="#000000"/>';
+		endif;
 		return sprintf(
-			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %1$d %1$d" width="%2$d" height="%2$d" shape-rendering="crispEdges">'
-			. '<rect width="100%%" height="100%%" fill="#ffffff"/><path d="%3$s" fill="#000000"/>%4$s</svg>',
+			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %1$d %1$d" width="%2$d" height="%2$d" shape-rendering="%5$s">'
+			. '<rect width="100%%" height="100%%" fill="#ffffff"/>%3$s%6$s%4$s</svg>',
 			$dimension,
 			$dimension * $module_size,
 			$path,
-			$logo_svg
+			$logo_svg,
+			$rounded ? 'geometricPrecision' : 'crispEdges',
+			$finders
 		);
 	}
 	private function __construct(int $version,string $level) {
