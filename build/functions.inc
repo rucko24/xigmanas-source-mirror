@@ -78,7 +78,7 @@ echo "XIGMANAS_TMPDIR=${XIGMANAS_TMPDIR}" >> ${XIGMANAS_MK}
 
 #	Local variables
 XIGMANAS_URL=$(cat $XIGMANAS_SVNDIR/etc/prd.url)
-XIGMANAS_SVNURL="https://svn.code.sf.net/p/xigmanas/code/trunk"
+XIGMANAS_SVNURL="https://svn.code.sf.net/p/xigmanas/code/branches/14.3.0.5"
 XIGMANAS_GIT_SRCTREE="https://git.freebsd.org/src.git"
 XIGMANAS_GIT_BRANCH="releng/14.3"
 
