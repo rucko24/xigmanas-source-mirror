@@ -67,6 +67,34 @@ $is_admin_session = session::is_admin();
 [$limit_failures,$limit_minutes] = totp_state::limits_from_config($config);
 $account = totp_account::from_globals();
 /**
+ *	The round symbol of the XigmaNAS logo (the left part of the login logo) as a data URI,
+ *	to put in the middle of the QR code.
+ *	@return string|null Null if the image cannot be made, the code is then shown without it.
+ */
+function totp_logo_data_uri(): ?string {
+	$file = __DIR__ . '/images/login_logo.png';
+	if(!function_exists('imagecreatefrompng') || !is_readable($file)):
+		return null;
+	endif;
+	$source = @imagecreatefrompng($file);
+	if($source === false):
+		return null;
+	endif;
+	$side = 68; // the symbol takes the first 68 x 68 pixels of the image
+	if(imagesx($source) < $side || imagesy($source) < $side):
+		return null;
+	endif;
+	$symbol = imagecreatetruecolor($side,$side);
+	imagealphablending($symbol,false);
+	imagesavealpha($symbol,true);
+	imagefill($symbol,0,0,imagecolorallocatealpha($symbol,255,255,255,127));
+	imagecopy($symbol,$source,0,0,0,0,$side,$side);
+	ob_start();
+	imagepng($symbol);
+	$png = ob_get_clean();
+	return ($png === false || $png === '') ? null : 'data:image/png;base64,' . base64_encode($png);
+}
+/**
  *	Check the password of the logged in account, the same way as the login page does.
  */
 function totp_check_password(string $uid,string $name,string $password): bool {
@@ -263,7 +291,14 @@ $(window).on("load",function() {
 			if(is_array($setup) && !is_array($new_codes)):
 				$issuer = system_get_hostname();
 				$uri = totp::otpauth_uri($setup['secret'],$name,$issuer);
-				$matrix = qrcode::encode($uri);
+//				error correction level Q, so that the logo in the middle does not matter
+				$logo = null;
+				$matrix = qrcode::encode($uri,qrcode::LEVEL_Q);
+				if($matrix !== null):
+					$logo = totp_logo_data_uri();
+				else:
+					$matrix = qrcode::encode($uri);
+				endif;
 ?>
 			<tr>
 				<td class="celltag"><?=gtext('Authentication app');?></td>
@@ -271,7 +306,7 @@ $(window).on("load",function() {
 					<p><?=gtext('Scan this image with an authentication app (for example FreeOTP, Aegis, Google Authenticator or Microsoft Authenticator), then enter the code that the app shows.');?></p>
 <?php
 				if($matrix !== null):
-					echo '<div style="text-align:center;"><div style="background:#fff;display:inline-block;padding:0;line-height:0;">',qrcode::to_svg($matrix,5),'</div></div>';
+					echo '<div style="text-align:center;"><div style="background:#fff;display:inline-block;padding:0;line-height:0;">',qrcode::to_svg($matrix,5,4,$logo),'</div></div>';
 				endif;
 ?>
 				</td>

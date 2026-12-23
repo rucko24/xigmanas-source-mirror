@@ -37,18 +37,23 @@ namespace common;
 /**
  *	Minimal QR code generator, written for the otpauth:// links of the TOTP setup.
  *
- *	Only byte mode and error correction level M are supported, in versions 1 to 10
- *	(up to 213 bytes). That is enough for an otpauth:// link and keeps the code small.
+ *	Only byte mode and the error correction levels M (default) and Q are supported, in
+ *	versions 1 to 10 (up to 213 bytes with M, 151 bytes with Q). That is enough for an
+ *	otpauth:// link and keeps the code small. Level Q is for codes with a logo in the middle.
  *	The result is returned as a matrix, and as an SVG image that needs no JavaScript.
  *
  *	The algorithm follows ISO/IEC 18004.
  */
 class qrcode {
 	private const MAX_VERSION = 10;
-//	error correction codewords per block, level M, index = version
-	private const ECC_PER_BLOCK = [0,10,16,26,18,24,16,18,22,22,26];
-//	number of error correction blocks, level M, index = version
-	private const NUM_BLOCKS = [0,1,1,1,2,2,4,4,4,5,5];
+	public const LEVEL_M = 'M';
+	public const LEVEL_Q = 'Q';
+//	error correction codewords per block, index = version
+	private const ECC_PER_BLOCK = ['M' => [0,10,16,26,18,24,16,18,22,22,26],'Q' => [0,13,22,18,26,18,24,18,22,20,24]];
+//	number of error correction blocks, index = version
+	private const NUM_BLOCKS = ['M' => [0,1,1,1,2,2,4,4,4,5,5],'Q' => [0,1,1,2,2,4,4,6,6,8,8]];
+//	format bits of the levels
+	private const FORMAT_BITS = ['M' => 0,'Q' => 3];
 	private const N1 = 3;
 	private const N2 = 3;
 	private const N3 = 40;
@@ -56,22 +61,27 @@ class qrcode {
 	private static ?array $exp = null;
 	private static ?array $log = null;
 	private int $version;
+	private string $level;
 	private int $size;
 	private array $modules = [];
 	private array $is_function = [];
 /**
  *	Encode text as a QR code.
  *	@param string $text
+ *	@param string $level LEVEL_M or LEVEL_Q.
  *	@return array|null Rows of booleans (true = dark module), or null if the text is too long.
  */
-	public static function encode(string $text): ?array {
+	public static function encode(string $text,string $level = self::LEVEL_M): ?array {
+		if(!isset(self::FORMAT_BITS[$level])):
+			return null;
+		endif;
 		$bytes = array_values(unpack('C*',$text) ?: []);
 		for($version = 1;$version <= self::MAX_VERSION;$version++):
-			$capacity = self::data_codewords($version);
+			$capacity = self::data_codewords($version,$level);
 			$count_bits = ($version <= 9) ? 8 : 16;
 			$needed_bits = 4 + $count_bits + 8 * count($bytes);
 			if($needed_bits <= $capacity * 8):
-				$qr = new self($version);
+				$qr = new self($version,$level);
 				return $qr->build($bytes,$capacity,$count_bits);
 			endif;
 		endfor;
@@ -82,9 +92,11 @@ class qrcode {
  *	@param array $matrix From encode().
  *	@param int $module_size Pixels per module.
  *	@param int $border Quiet zone in modules (the standard asks for 4).
+ *	@param string|null $logo Data URI of an image to put in the middle. Only use it with a
+ *	code made with error correction level Q, the image hides about 5 % of the modules.
  *	@return string
  */
-	public static function to_svg(array $matrix,int $module_size = 5,int $border = 4): string {
+	public static function to_svg(array $matrix,int $module_size = 5,int $border = 4,?string $logo = null): string {
 		$size = count($matrix);
 		$dimension = ($size + 2 * $border);
 		$path = '';
@@ -95,16 +107,35 @@ class qrcode {
 				endif;
 			endfor;
 		endfor;
+		$logo_svg = '';
+		if($logo !== null && preg_match('~^data:image/png;base64,[A-Za-z0-9+/=]+$~',$logo) === 1):
+//			odd number of modules, so that the image is centered on the modules
+			$logo_size = (int)round($size * 0.22);
+			if($logo_size % 2 === 0):
+				$logo_size++;
+			endif;
+			$logo_pos = $border + intdiv($size - $logo_size,2);
+			$logo_svg = sprintf(
+				'<rect x="%1$d" y="%1$d" width="%2$d" height="%2$d" fill="#ffffff"/><image x="%3$d" y="%3$d" width="%4$d" height="%4$d" href="%5$s"/>',
+				$logo_pos - 1,
+				$logo_size + 2,
+				$logo_pos,
+				$logo_size,
+				$logo
+			);
+		endif;
 		return sprintf(
 			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %1$d %1$d" width="%2$d" height="%2$d" shape-rendering="crispEdges">'
-			. '<rect width="100%%" height="100%%" fill="#ffffff"/><path d="%3$s" fill="#000000"/></svg>',
+			. '<rect width="100%%" height="100%%" fill="#ffffff"/><path d="%3$s" fill="#000000"/>%4$s</svg>',
 			$dimension,
 			$dimension * $module_size,
-			$path
+			$path,
+			$logo_svg
 		);
 	}
-	private function __construct(int $version) {
+	private function __construct(int $version,string $level) {
 		$this->version = $version;
+		$this->level = $level;
 		$this->size = $version * 4 + 17;
 		$this->modules = array_fill(0,$this->size,array_fill(0,$this->size,false));
 		$this->is_function = array_fill(0,$this->size,array_fill(0,$this->size,false));
@@ -120,8 +151,8 @@ class qrcode {
 		endif;
 		return $result;
 	}
-	private static function data_codewords(int $version): int {
-		return intdiv(self::raw_modules($version),8) - self::ECC_PER_BLOCK[$version] * self::NUM_BLOCKS[$version];
+	private static function data_codewords(int $version,string $level): int {
+		return intdiv(self::raw_modules($version),8) - self::ECC_PER_BLOCK[$level][$version] * self::NUM_BLOCKS[$level][$version];
 	}
 	private function build(array $bytes,int $capacity,int $count_bits): array {
 //		bit stream: mode (byte), length, data, terminator, padding
@@ -224,8 +255,8 @@ class qrcode {
 	}
 	private function add_ecc_and_interleave(array $data): array {
 		self::init_tables();
-		$num_blocks = self::NUM_BLOCKS[$this->version];
-		$block_ecc_len = self::ECC_PER_BLOCK[$this->version];
+		$num_blocks = self::NUM_BLOCKS[$this->level][$this->version];
+		$block_ecc_len = self::ECC_PER_BLOCK[$this->level][$this->version];
 		$raw_codewords = intdiv(self::raw_modules($this->version),8);
 		$num_short_blocks = $num_blocks - $raw_codewords % $num_blocks;
 		$short_block_len = intdiv($raw_codewords,$num_blocks);
@@ -309,8 +340,7 @@ class qrcode {
 		endfor;
 	}
 	private function draw_format_bits(int $mask): void {
-//		error correction level M has the format bits 00
-		$data = (0 << 3) | $mask;
+		$data = (self::FORMAT_BITS[$this->level] << 3) | $mask;
 		$rem = $data;
 		for($i = 0;$i < 10;$i++):
 			$rem = ($rem << 1) ^ (($rem >> 9) * 0x537);
