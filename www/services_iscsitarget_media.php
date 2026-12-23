@@ -502,7 +502,7 @@ function target_info(&$pconfig) {
 
 	echo "<tr id='path_tr'><td colspan='2' valign='top'>";
 	echo "<input name='path' type='text' class='formfld' id='path' size='60' value=''  />";
-	echo "<input name='pathbrowsebtn' type='button' class='formbtn' id='pathbrowsebtn' onclick='ifield = form.path; filechooser = window.open(\"filechooser.php?p=\"+escape(ifield.value)+\"&amp;sd=".$mediadir."\", \"filechooser\", \"scrollbars=yes,toolbar=no,menubar=no,statusbar=no,width=550,height=300\"); filechooser.ifield = ifield; window.ifield = ifield;' value='...' />";
+	echo "<input name='pathbrowsebtn' type='button' class='formbtn' id='pathbrowsebtn' onclick='ifield = form.path; filechooser = window.open(\"filechooser_popup.php?p=\"+escape(ifield.value)+\"&amp;sd=".$mediadir."\", \"filechooser\", \"scrollbars=yes,toolbar=no,menubar=no,statusbar=no,width=550,height=300\"); filechooser.ifield = ifield; window.ifield = ifield;' value='...' />";
 	echo "</td></tr>\n";
 
 	echo '<tr id="size_tr"><td colspan="2">';

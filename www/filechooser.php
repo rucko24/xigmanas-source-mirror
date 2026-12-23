@@ -32,50 +32,9 @@
 	of XigmaNAS®, either expressed or implied.
 */
 
-require_once 'autoload.php';
-require_once 'auth.inc';
-require_once 'guiconfig.inc';
-
-header("Content-Type: text/html; charset=" . system_get_language_codeset());
-?>
-<!DOCTYPE html>
-<html lang="<?=system_get_language_code();?>">
-	<head>
-		<meta charset="<?=system_get_language_codeset();?>"/>
-		<title><?=gtext('filechooser');?></title>
-		<link href="css/gui.css.php" rel="stylesheet" type="text/css">
-		<link href="css/fc.css.php" rel="stylesheet" type="text/css">
-		<script>
-//<![CDATA[
-			function onSubmit() {
-				var slash = eval("opener.slash_"+opener.ifield.id);
-				if (typeof slash === "undefined" || slash == 0) {
-					opener.ifield.value = document.forms[0].p.value.replace(/\/$/, '');
-				} else {
-					opener.ifield.value = document.forms[0].p.value;
-				}
-				close();
-			}
-			function onReset() {
-				close();
-			}
-//]]>
-		</script>
-	</head>
-	<body class="filechooser">
-		<table cellspacing="0">
-			<tbody>
-				<tr>
-					<td class="navbar">
-						<form method="get" action="filechooser.php" onSubmit="onSubmit();" onReset="onReset();">
-<?php
-							new filechooser\filechooser();
-							include 'formend.inc';
-?>
-						</form>
-					</td>
-				</tr>
-			</tbody>
-		</table>
-	</body>
-</html>
+/*
+ *	Compatibility entry point. The file chooser popup page is
+ *	filechooser_popup.php; this file only forwards to it so that extensions
+ *	which still open 'filechooser.php' keep working.
+ */
+require_once __DIR__ . '/filechooser_popup.php';

@@ -150,7 +150,7 @@ $(window).on("load", function() {
 					<td class="celltag"><?=gtext('File Path');?></td>
 					<td class="celldata">
 						<input type="text" size="42" id="savetopath" name="savetopath" value="<?=$savetopath;?>">
-						<input type="button" name="browse" id="Browse" onclick='ifield = form.savetopath; filechooser = window.open("filechooser.php?p="+encodeURIComponent(ifield.value),"filechooser","scrollbars=yes,toolbar=no,menubar=no,statusbar=no,width=550,height=300"); filechooser.ifield = ifield; window.ifield = ifield;' value="...">
+						<input type="button" name="browse" id="Browse" onclick='ifield = form.savetopath; filechooser = window.open("filechooser_popup.php?p="+encodeURIComponent(ifield.value),"filechooser","scrollbars=yes,toolbar=no,menubar=no,statusbar=no,width=550,height=300"); filechooser.ifield = ifield; window.ifield = ifield;' value="...">
 						<button type="submit" name="submit" id="open" value="open"><?=gtext('Open File');?></button>
 <?php
 						if($hlm_available && $hlm_enabled):
