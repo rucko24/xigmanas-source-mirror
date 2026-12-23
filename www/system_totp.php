@@ -234,6 +234,30 @@ $(window).on("load",function() {
 			else:
 				html_text2('status',gtext('Status'),gtext('Disabled.'));
 			endif;
+			if(is_array($setup) && !is_array($new_codes)):
+				$issuer = system_get_hostname();
+				$uri = totp::otpauth_uri($setup['secret'],$name,$issuer);
+				$matrix = qrcode::encode($uri);
+?>
+			<tr>
+				<td class="celltag"><?=gtext('Authentication app');?></td>
+				<td class="celldata">
+					<p><?=gtext('Scan this image with an authentication app (for example FreeOTP, Aegis, Google Authenticator or Microsoft Authenticator), then enter the code that the app shows.');?></p>
+<?php
+				if($matrix !== null):
+					echo '<div style="text-align:center;"><div style="background:#fff;display:inline-block;padding:0;line-height:0;">',qrcode::to_svg($matrix,5),'</div></div>';
+				endif;
+?>
+					<p style="text-align:center;"><?=gtext('If you cannot scan the image, enter this key in the app (type: time based):');?><br/>
+					<code style="font-size:1.2em;"><?=htmlspecialchars(trim(chunk_split($setup['secret'],4,' ')));?></code></p>
+				</td>
+			</tr>
+<?php
+				html_inputbox2('code',gtext('Code'),'',gtext('The 6 digits that the app shows now.'),true,10,false,false,7);
+				html_passwordbox2('password_current',gtext('Current password'),'','',true);
+			elseif($enabled && !is_array($setup) && !is_array($new_codes)):
+				html_passwordbox2('password_current',gtext('Current password'),'',gtext('Needed to create new recovery codes or to turn two-factor authentication off.'),true);
+			endif;
 ?>
 		</tbody>
 	</table>
@@ -247,43 +271,7 @@ $(window).on("load",function() {
 	</div>
 <?php
 	elseif(is_array($setup)):
-		$issuer = system_get_hostname();
-		$uri = totp::otpauth_uri($setup['secret'],$name,$issuer);
-		$matrix = qrcode::encode($uri);
 ?>
-	<table class="area_data_settings" id="totp_setup">
-		<colgroup>
-			<col class="area_data_settings_col_tag">
-			<col class="area_data_settings_col_data">
-		</colgroup>
-		<tbody>
-			<tr>
-				<td class="celltag"><?=gtext('Authentication app');?></td>
-				<td class="celldata">
-					<p><?=gtext('Scan this image with an authentication app (for example FreeOTP, Aegis, Google Authenticator or Microsoft Authenticator), then enter the code that the app shows.');?></p>
-<?php
-		if($matrix !== null):
-			echo '<div style="text-align:center;"><div style="background:#fff;display:inline-block;padding:0;line-height:0;">',qrcode::to_svg($matrix,5),'</div></div>';
-		endif;
-?>
-					<p style="text-align:center;"><?=gtext('If you cannot scan the image, enter this key in the app (type: time based):');?><br/>
-					<code style="font-size:1.2em;"><?=htmlspecialchars(trim(chunk_split($setup['secret'],4,' ')));?></code></p>
-				</td>
-			</tr>
-		</tbody>
-	</table>
-	<table class="area_data_settings">
-		<colgroup>
-			<col class="area_data_settings_col_tag">
-			<col class="area_data_settings_col_data">
-		</colgroup>
-		<tbody>
-<?php
-			html_inputbox2('code',gtext('Code'),'',gtext('The 6 digits that the app shows now.'),true,10,false,false,7);
-			html_passwordbox2('password_current',gtext('Current password'),'','',true);
-?>
-		</tbody>
-	</table>
 	<div id="submit">
 <?php
 		echo html_button('confirm',gtext('Turn on'));
@@ -293,17 +281,6 @@ $(window).on("load",function() {
 <?php
 	elseif($enabled):
 ?>
-	<table class="area_data_settings">
-		<colgroup>
-			<col class="area_data_settings_col_tag">
-			<col class="area_data_settings_col_data">
-		</colgroup>
-		<tbody>
-<?php
-			html_passwordbox2('password_current',gtext('Current password'),'',gtext('Needed to create new recovery codes or to turn two-factor authentication off.'),true);
-?>
-		</tbody>
-	</table>
 	<div id="submit">
 <?php
 		echo html_button('regenerate',gtext('New recovery codes'));
