@@ -399,7 +399,7 @@ $(window).on("load",function() {
 			'<li>' . gtext('After the password, the login asks for a code from an authentication app on your device.') . '</li>' .
 			'<li>' . gtext('The login also accepts a recovery code, which works only once.') . '</li>' .
 			'<li>' . gtext('If you lose your phone and your recovery codes, choose "Reset WebGUI Password" in the console menu: it sets the default password and turns off two-factor authentication for the administrator account. For a portal user, the administrator has to disable it.') . '</li>' .
-			'<li>' . sprintf(gtext('Failed attempts are limited: after %d wrong codes or passwords the address is blocked for %d minutes.'),$limit_failures,$limit_minutes) . '</li>' .
+			'<li>' . sprintf(gtext('Failed attempts are limited: after %d wrong passwords the address is blocked, and after %d wrong codes the account is blocked, for %d minutes.'),$limit_failures,$limit_failures,$limit_minutes) . '</li>' .
 			'</ul></div>';
 		html_remark2('note',gtext('Note'),$helpinghand);
 ?>

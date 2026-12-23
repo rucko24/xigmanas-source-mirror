@@ -122,7 +122,7 @@ elseif(($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['totp_code'
 				$state->clearFailures('u:' . $totp_pending['uid']);
 				$login_finish($totp_pending['uid'],$totp_pending['name'],(bool)$totp_pending['admin'],$totp_pending['timezone'] ?? null,(bool)$totp_pending['load_language'],$totp_pending['language'] ?? null);
 			endif;
-			$state->addFailure($ip_key);
+//			wrong codes only count against the account: other users behind the same address are not locked out
 			$state->addFailure('u:' . $totp_pending['uid']);
 			write_log(sprintf('AUTH: Invalid two-factor code for username %s from IP address %s',$totp_pending['name'],$remote_addr));
 			$_SESSION['totp_pending']['tries'] = (int)($totp_pending['tries'] ?? 0) + 1;
