@@ -1609,7 +1609,7 @@ index 000000000..d2f7e9449
 +	}
 +}
 diff --git a/etc/inc/properties_system_advanced.php b/etc/inc/properties_system_advanced.php
-index 7bcee54ac..21777480a 100644
+index 7bcee54ac..d43bd53fa 100644
 --- a/etc/inc/properties_system_advanced.php
 +++ b/etc/inc/properties_system_advanced.php
 @@ -160,6 +160,23 @@ class properties_system_advanced extends myp\container {
@@ -1625,7 +1625,7 @@ index 7bcee54ac..21777480a 100644
 +		$property->
 +			set_id('enabletotp')->
 +			set_caption(gettext('Allow users to protect their login with a one-time code (TOTP).'))->
-+			set_description(gettext('Adds System > Two-factor authentication and asks for the code at login to the users who set it up. If you lose your phone and your recovery codes, you can no longer sign in to the WebGUI. In that case choose "Reset WebGUI Password" in the console menu: it sets the default password and turns off two-factor authentication for the administrator account. For a portal user, the administrator has to turn it off. The codes depend on the system time, so keep the time server (NTP) enabled in System > General.'))->
++			set_description(gettext('Adds System > Two-factor authentication. The codes depend on the system time, so keep the time server (NTP) enabled in System > General.'))->
 +			set_defaultvalue(false)->
 +			filter_use_default();
 +		return $property;
@@ -1961,7 +1961,7 @@ index cc8d2403e..4ae74d138 100644
  ?>
  		</tbody>
 diff --git a/www/system_restore.php b/www/system_restore.php
-index 5fc92e81b..78d135d50 100644
+index 5fc92e81b..a17b41258 100644
 --- a/www/system_restore.php
 +++ b/www/system_restore.php
 @@ -37,6 +37,7 @@ require_once 'auth.inc';
@@ -1989,7 +1989,7 @@ index 5fc92e81b..78d135d50 100644
  				$cmd_system_reboot = true;
  				$savemsg = sprintf(gtext('The configuration has been restored. The server is now rebooting.'));
 +				if(!empty($totp_removed)):
-+					$savemsg .= ' ' . gtext('Two-factor authentication of some accounts was turned off because its secret cannot be read on this system. Turn it on again in System > Two-factor authentication.');
++					$savemsg .= ' ' . gtext('Two-factor authentication of some accounts was turned off because its secret cannot be read on this system. Enable it again in System > Two-factor authentication.');
 +				endif;
  			else:
  				$errormsg = gtext('The configuration could not be restored.');
@@ -2015,10 +2015,10 @@ index 5fc92e81b..78d135d50 100644
  include 'fbegin.inc';
 diff --git a/www/system_totp.php b/www/system_totp.php
 new file mode 100644
-index 000000000..cf3f9f944
+index 000000000..5db350a35
 --- /dev/null
 +++ b/www/system_totp.php
-@@ -0,0 +1,411 @@
+@@ -0,0 +1,412 @@
 +<?php
 +/*
 +	system_totp.php
@@ -2367,7 +2367,7 @@ index 000000000..cf3f9f944
 +?>
 +	<div id="submit">
 +<?php
-+		echo html_button('confirm',gtext('Turn on'));
++		echo html_button('confirm',gtext('Enable'));
 +		echo html_button('cancel',gtext('Cancel'));
 +?>
 +	</div>
@@ -2376,8 +2376,8 @@ index 000000000..cf3f9f944
 +	if(!is_array($setup) && !is_array($new_codes)):
 +//		buttons of the page, after the settings of the administrators (if any)
 +		$main_buttons = $enabled
-+			? html_button('regenerate',gtext('New recovery codes')) . html_button('disable',gtext('Turn off'))
-+			: html_button('setup',gtext('Set up'));
++			? html_button('regenerate',gtext('New recovery codes')) . html_button('disable',gtext('Disable'))
++			: html_button('setup',gtext('Enable'));
 +	endif;
 +	if($is_admin_session && !is_array($setup) && !is_array($new_codes)):
 +?>
@@ -2419,6 +2419,7 @@ index 000000000..cf3f9f944
 +		$helpinghand = '<div id="enumeration"><ul>' .
 +			'<li>' . gtext('After the password, the login asks for a code from an authentication app on your device.') . '</li>' .
 +			'<li>' . gtext('The login also accepts a recovery code, which works only once.') . '</li>' .
++			'<li>' . gtext('If you lose your phone and your recovery codes, choose "Reset WebGUI Password" in the console menu: it sets the default password and turns off two-factor authentication for the administrator account. For a portal user, the administrator has to disable it.') . '</li>' .
 +			'<li>' . sprintf(gtext('Failed attempts are limited: after %d wrong codes or passwords the address is blocked for %d minutes.'),$limit_failures,$limit_minutes) . '</li>' .
 +			'</ul></div>';
 +		html_remark2('note',gtext('Note'),$helpinghand);
