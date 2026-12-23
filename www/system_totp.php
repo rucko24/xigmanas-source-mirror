@@ -248,8 +248,13 @@ $(window).on("load",function() {
 					echo '<div style="text-align:center;"><div style="background:#fff;display:inline-block;padding:0;line-height:0;">',qrcode::to_svg($matrix,5),'</div></div>';
 				endif;
 ?>
-					<p style="text-align:center;"><?=gtext('If you cannot scan the image, enter this key in the app (type: time based):');?><br/>
-					<code style="font-size:1.2em;"><?=htmlspecialchars(trim(chunk_split($setup['secret'],4,' ')));?></code></p>
+				</td>
+			</tr>
+			<tr>
+				<td class="celltag"><?=gtext('Setup key');?></td>
+				<td class="celldata">
+					<code style="font-size:1.2em;"><?=htmlspecialchars(trim(chunk_split($setup['secret'],4,' ')));?></code><br/>
+					<?=gtext('If you cannot scan the image, enter this key in the app (type: time based).');?>
 				</td>
 			</tr>
 <?php
