@@ -331,9 +331,13 @@ $(window).on("load",function() {
 		</thead>
 		<tbody>
 <?php
-			html_inputbox2('totp_maxfail',gtext('Failed attempts'),$_POST['totp_maxfail'] ?? (string)$limit_failures,sprintf(gtext('Failed attempts before an address or an account is blocked (%d to %d, default: 5). Also counts wrong passwords at the login.'),totp_state::MIN_FAILURES,totp_state::MAX_FAILURES_LIMIT),true,5);
-			html_inputbox2('totp_lockminutes',gtext('Blocking time'),$_POST['totp_lockminutes'] ?? (string)$limit_minutes,sprintf(gtext('Minutes (%d to %d, default: 15). The block is forgotten when the system restarts.'),totp_state::MIN_LOCK_MINUTES,totp_state::MAX_LOCK_MINUTES),true,5);
+			html_inputbox2('totp_maxfail',gtext('Failed attempts'),$_POST['totp_maxfail'] ?? (string)$limit_failures,sprintf(gtext('Default: 5 attempts. Failed attempts before an address or an account is blocked (%d to %d). Also counts wrong passwords at the login.'),totp_state::MIN_FAILURES,totp_state::MAX_FAILURES_LIMIT),true,5);
+			html_inputbox2('totp_lockminutes',gtext('Blocking time'),$_POST['totp_lockminutes'] ?? (string)$limit_minutes,sprintf(gtext('Default: 15 minutes. Time an address or an account stays blocked (%d to %d minutes). The block is forgotten when the system restarts.'),totp_state::MIN_LOCK_MINUTES,totp_state::MAX_LOCK_MINUTES),true,5);
 ?>
+			<tr>
+				<td class="celltag"></td>
+				<td class="celldata"><?=html_button('limits',gtext('Save limits'));?></td>
+			</tr>
 		</tbody>
 	</table>
 <?php
@@ -343,9 +347,6 @@ $(window).on("load",function() {
 	<div id="submit">
 <?php
 		echo $main_buttons;
-		if($is_admin_session):
-			echo html_button('limits',gtext('Save limits'));
-		endif;
 ?>
 	</div>
 <?php
