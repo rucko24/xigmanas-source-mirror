@@ -310,7 +310,7 @@ $(window).on("load",function() {
 					<p><?=gtext('Scan this image with an authentication app (for example FreeOTP, Aegis, Google Authenticator or Microsoft Authenticator), then enter the code that the app shows.');?></p>
 <?php
 				if($matrix !== null):
-					echo '<div style="text-align:center;"><div style="background:#fff;display:inline-block;padding:0;line-height:0;">',qrcode::to_svg($matrix,5,4,$logo),'</div></div>';
+					echo '<div style="text-align:center;padding:8px 0;"><div style="background:#fff;display:inline-block;padding:10px;line-height:0;border-radius:18px;box-shadow:0 4px 16px rgba(0,0,0,0.28);">',qrcode::to_svg($matrix,5,4,$logo),'</div></div>';
 				endif;
 ?>
 				</td>
