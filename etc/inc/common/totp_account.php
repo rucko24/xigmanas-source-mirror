@@ -49,11 +49,11 @@ namespace common;
  */
 class totp_account {
 	private array $config;
-	private string $key_file;
+	private string $keyFile;
 	private totp_state $state;
 	private $persist;
-	private $mount_rw;
-	private $mount_ro;
+	private $mountRw;
+	private $mountRo;
 /**
  *	@param array $config The configuration array, kept by reference.
  *	@param string $key_file Path of the key file.
@@ -64,30 +64,30 @@ class totp_account {
  */
 	public function __construct(array &$config,string $key_file,totp_state $state,callable $persist,?callable $mount_rw = null,?callable $mount_ro = null) {
 		$this->config = &$config;
-		$this->key_file = $key_file;
+		$this->keyFile = $key_file;
 		$this->state = $state;
 		$this->persist = $persist;
-		$this->mount_rw = $mount_rw;
-		$this->mount_ro = $mount_ro;
+		$this->mountRw = $mount_rw;
+		$this->mountRo = $mount_ro;
 	}
 /**
  *	Create the object for the running WebGUI, with the global configuration and
  *	the standard locations of the key file and the state file.
  *	@return self
  */
-	public static function from_globals(): self {
+	public static function fromGlobals(): self {
 		global $config,$g;
 
 		return new self(
 			$config,
 			$g['cf_conf_path'] . DIRECTORY_SEPARATOR . 'totp.key',
-			totp_state::from_config($g['varrun_path'] . DIRECTORY_SEPARATOR . 'totp_state.json',$config),
+			totp_state::fromConfig($g['varrun_path'] . DIRECTORY_SEPARATOR . 'totp_state.json',$config),
 			'write_config',
 			'conf_mount_rw',
 			'conf_mount_ro'
 		);
 	}
-	private static function entry_key(string $uid): ?string {
+	private static function entryKey(string $uid): ?string {
 		return ctype_digit($uid) ? 'u' . $uid : null;
 	}
 	private static function context(string $uid,string $name): string {
@@ -100,8 +100,8 @@ class totp_account {
  *	The stored entry of an account.
  *	@return array|null null if there is none, or if it belongs to another login name.
  */
-	public function get_entry(string $uid,string $name): ?array {
-		$key = self::entry_key($uid);
+	public function getEntry(string $uid,string $name): ?array {
+		$key = self::entryKey($uid);
 		if($key === null):
 			return null;
 		endif;
@@ -111,33 +111,33 @@ class totp_account {
 		endif;
 		return $entry;
 	}
-	public function is_enabled(string $uid,string $name): bool {
-		$entry = $this->get_entry($uid,$name);
+	public function isEnabled(string $uid,string $name): bool {
+		$entry = $this->getEntry($uid,$name);
 		return $entry !== null && ($entry['enable'] ?? '') === '1';
 	}
-	private function recovery_hashes(?array $entry): array {
+	private function recoveryHashes(?array $entry): array {
 		$text = $entry['recovery'] ?? '';
 		if(!is_string($text) || $text === ''):
 			return [];
 		endif;
 		return explode(',',$text);
 	}
-	public function recovery_count(string $uid,string $name): int {
-		return count($this->recovery_hashes($this->get_entry($uid,$name)));
+	public function recoveryCount(string $uid,string $name): int {
+		return count($this->recoveryHashes($this->getEntry($uid,$name)));
 	}
 /**
  *	Can the secret of the account be decrypted? False if the key file is missing
  *	or does not match, for example after a configuration was restored on another system.
  */
-	public function is_readable(string $uid,string $name): bool {
-		return $this->read_secret($uid,$name) !== null;
+	public function isReadable(string $uid,string $name): bool {
+		return $this->readSecret($uid,$name) !== null;
 	}
-	private function read_secret(string $uid,string $name): ?string {
-		$entry = $this->get_entry($uid,$name);
+	private function readSecret(string $uid,string $name): ?string {
+		$entry = $this->getEntry($uid,$name);
 		if($entry === null || !is_string($entry['secret'] ?? null)):
 			return null;
 		endif;
-		$key = totp_vault::load_key($this->key_file,false);
+		$key = totp_vault::loadKey($this->keyFile,false);
 		if($key === null):
 			return null;
 		endif;
@@ -150,24 +150,24 @@ class totp_account {
  *	@param string $secret Base32 secret that the user has already confirmed with a valid code.
  *	@return array|null The recovery codes in clear text (show them once), or null on failure.
  */
-	private function load_key_for_write(): ?string {
-		if($this->mount_rw !== null):
-			($this->mount_rw)();
+	private function loadKeyForWrite(): ?string {
+		if($this->mountRw !== null):
+			($this->mountRw)();
 		endif;
-		$key = totp_vault::load_key($this->key_file,true);
-		if($this->mount_ro !== null):
-			($this->mount_ro)();
+		$key = totp_vault::loadKey($this->keyFile,true);
+		if($this->mountRo !== null):
+			($this->mountRo)();
 		endif;
 		return $key;
 	}
 	public function activate(string $uid,string $name,string $secret): ?array {
-		$key_name = self::entry_key($uid);
-		$key = ($key_name === null) ? null : $this->load_key_for_write();
+		$key_name = self::entryKey($uid);
+		$key = ($key_name === null) ? null : $this->loadKeyForWrite();
 		$encrypted = ($key === null) ? null : totp_vault::encrypt($secret,$key,self::context($uid,$name));
 		if($encrypted === null):
 			return null;
 		endif;
-		$codes = totp_vault::create_recovery_codes();
+		$codes = totp_vault::createRecoveryCodes();
 //		the 'access' branch can be an empty tag (a string) in a configuration, make sure it is an array
 		$branch = &arr::make_branch($this->config,'access','totp');
 		$branch[$key_name] = [
@@ -185,8 +185,8 @@ class totp_account {
  *	The caller saves the configuration.
  *	@return bool True if there was an entry.
  */
-	public function remove_entry(string $uid): bool {
-		$key = self::entry_key($uid);
+	public function removeEntry(string $uid): bool {
+		$key = self::entryKey($uid);
 		if($key !== null && isset($this->config['access']['totp'][$key])):
 			unset($this->config['access']['totp'][$key]);
 			return true;
@@ -197,7 +197,7 @@ class totp_account {
  *	Turn two-factor off for an account and forget its secret.
  */
 	public function deactivate(string $uid): void {
-		if($this->remove_entry($uid)):
+		if($this->removeEntry($uid)):
 			$this->save();
 		endif;
 	}
@@ -205,12 +205,12 @@ class totp_account {
  *	Replace all recovery codes of an account with new ones.
  *	@return array|null The new codes in clear text, or null if two-factor is not enabled.
  */
-	public function regenerate_recovery(string $uid,string $name): ?array {
-		if(!$this->is_enabled($uid,$name)):
+	public function regenerateRecovery(string $uid,string $name): ?array {
+		if(!$this->isEnabled($uid,$name)):
 			return null;
 		endif;
-		$codes = totp_vault::create_recovery_codes();
-		$this->config['access']['totp'][self::entry_key($uid)]['recovery'] = implode(',',$codes['hashes']);
+		$codes = totp_vault::createRecoveryCodes();
+		$this->config['access']['totp'][self::entryKey($uid)]['recovery'] = implode(',',$codes['hashes']);
 		$this->save();
 		return $codes['plain'];
 	}
@@ -222,43 +222,43 @@ class totp_account {
  *	@param int|null $time Unix time, null for now.
  *	@return string|null 'totp', 'recovery' (that code is now used up), or null if the input is not valid.
  */
-	public function check_code(string $uid,string $name,string $input,?int $time = null): ?string {
-		$entry = $this->get_entry($uid,$name);
+	public function checkCode(string $uid,string $name,string $input,?int $time = null): ?string {
+		$entry = $this->getEntry($uid,$name);
 		if($entry === null || ($entry['enable'] ?? '') !== '1'):
 			return null;
 		endif;
-		if($this->check_totp($uid,$name,$input,$time)):
+		if($this->checkTotp($uid,$name,$input,$time)):
 			return 'totp';
 		endif;
 //		recovery codes still work when the secret cannot be read
-		return $this->use_recovery_code($uid,$entry,$input) ? 'recovery' : null;
+		return $this->useRecoveryCode($uid,$entry,$input) ? 'recovery' : null;
 	}
 /**
  *	Check a TOTP code. A code that was already accepted is refused.
  */
-	private function check_totp(string $uid,string $name,string $input,?int $time): bool {
-		$secret = $this->read_secret($uid,$name);
+	private function checkTotp(string $uid,string $name,string $input,?int $time): bool {
+		$secret = $this->readSecret($uid,$name);
 		if($secret === null):
 			return false;
 		endif;
 		$account = 'u' . $uid;
-		$counter = totp::verify($secret,$input,$this->state->last_counter($account),1,$time);
+		$counter = totp::verify($secret,$input,$this->state->lastCounter($account),1,$time);
 		if($counter !== null):
-			$this->state->set_last_counter($account,$counter);
+			$this->state->setLastCounter($account,$counter);
 		endif;
 		return $counter !== null;
 	}
 /**
  *	Check a recovery code. The code is used up and the configuration is saved.
  */
-	private function use_recovery_code(string $uid,array $entry,string $input): bool {
-		$hashes = $this->recovery_hashes($entry);
-		$index = totp_vault::find_recovery_code($input,$hashes);
+	private function useRecoveryCode(string $uid,array $entry,string $input): bool {
+		$hashes = $this->recoveryHashes($entry);
+		$index = totp_vault::findRecoveryCode($input,$hashes);
 		if($index === null):
 			return false;
 		endif;
 		unset($hashes[$index]);
-		$this->config['access']['totp'][self::entry_key($uid)]['recovery'] = implode(',',$hashes);
+		$this->config['access']['totp'][self::entryKey($uid)]['recovery'] = implode(',',$hashes);
 		$this->save();
 		return true;
 	}
@@ -268,13 +268,13 @@ class totp_account {
  *	The caller saves the configuration.
  *	@return int Number of entries removed.
  */
-	public function drop_unreadable(): int {
+	public function dropUnreadable(): int {
 		$removed = 0;
 		$entries = $this->config['access']['totp'] ?? null;
 		if(!is_array($entries)):
 			return 0;
 		endif;
-		$key = totp_vault::load_key($this->key_file,false);
+		$key = totp_vault::loadKey($this->keyFile,false);
 		foreach($entries as $key_name => $entry):
 			$uid = substr((string)$key_name,1);
 			$readable = false;

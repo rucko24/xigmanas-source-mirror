@@ -50,8 +50,8 @@ class totp_state {
 	public const MIN_LOCK_MINUTES = 1;
 	public const MAX_LOCK_MINUTES = 1440;
 	private string $file;
-	private int $max_failures;
-	private int $window_seconds;
+	private int $maxFailures;
+	private int $windowSeconds;
 /**
  *	@param string $file Path of the state file.
  *	@param int $max_failures Failed attempts that lock a key.
@@ -59,15 +59,15 @@ class totp_state {
  */
 	public function __construct(string $file,int $max_failures = self::MAX_FAILURES,int $window_seconds = self::WINDOW_SECONDS) {
 		$this->file = $file;
-		$this->max_failures = max(1,$max_failures);
-		$this->window_seconds = max(1,$window_seconds);
+		$this->maxFailures = max(1,$max_failures);
+		$this->windowSeconds = max(1,$window_seconds);
 	}
 /**
  *	Limits stored in the configuration, kept inside the allowed range.
  *	@param array $config
  *	@return array [failures,minutes]
  */
-	public static function limits_from_config(array $config): array {
+	public static function limitsFromConfig(array $config): array {
 		$failures = filter_var($config['system']['totp_maxfail'] ?? null,FILTER_VALIDATE_INT);
 		$minutes = filter_var($config['system']['totp_lockminutes'] ?? null,FILTER_VALIDATE_INT);
 		if($failures === false || $failures < self::MIN_FAILURES || $failures > self::MAX_FAILURES_LIMIT):
@@ -81,8 +81,8 @@ class totp_state {
 /**
  *	State object that uses the limits of the configuration.
  */
-	public static function from_config(string $file,array $config): self {
-		[$failures,$minutes] = self::limits_from_config($config);
+	public static function fromConfig(string $file,array $config): self {
+		[$failures,$minutes] = self::limitsFromConfig($config);
 		return new self($file,$failures,$minutes * 60);
 	}
 /**
@@ -127,7 +127,7 @@ class totp_state {
 		if(!is_array($list)):
 			return [];
 		endif;
-		return array_values(array_filter($list,fn($t) => is_int($t) && $t > $now - $this->window_seconds));
+		return array_values(array_filter($list,fn($t) => is_int($t) && $t > $now - $this->windowSeconds));
 	}
 /**
  *	Is the key (for example an IP address or a user) locked out?
@@ -135,20 +135,20 @@ class totp_state {
  *	@param int|null $now
  *	@return int Seconds until it is allowed again, 0 if it is not locked.
  */
-	public function locked_for(string $key,?int $now = null): int {
+	public function lockedFor(string $key,?int $now = null): int {
 		$now ??= time();
 		$list = $this->recent($this->read(),$key,$now);
-		if(count($list) < $this->max_failures):
+		if(count($list) < $this->maxFailures):
 			return 0;
 		endif;
-		return max(1,min($list) + $this->window_seconds - $now);
+		return max(1,min($list) + $this->windowSeconds - $now);
 	}
 /**
  *	Count a failed attempt.
  *	@param string $key
  *	@param int|null $now
  */
-	public function add_failure(string $key,?int $now = null): void {
+	public function addFailure(string $key,?int $now = null): void {
 		$now ??= time();
 		$this->update(function(array &$data) use ($key,$now) {
 			$list = $this->recent($data,$key,$now);
@@ -166,7 +166,7 @@ class totp_state {
  *	Forget the failures of a key after a successful login.
  *	@param string $key
  */
-	public function clear_failures(string $key): void {
+	public function clearFailures(string $key): void {
 		$this->update(function(array &$data) use ($key) {
 			unset($data['fail'][$key]);
 		});
@@ -183,7 +183,7 @@ class totp_state {
  *	@param string $account
  *	@return int|null
  */
-	public function last_counter(string $account): ?int {
+	public function lastCounter(string $account): ?int {
 		$value = $this->read()['counter'][$account] ?? null;
 		return is_int($value) ? $value : null;
 	}
@@ -193,7 +193,7 @@ class totp_state {
  *	@param string $account
  *	@param int $counter
  */
-	public function set_last_counter(string $account,int $counter): void {
+	public function setLastCounter(string $account,int $counter): void {
 		$this->update(function(array &$data) use ($account,$counter) {
 			$old = $data['counter'][$account] ?? null;
 			if(!is_int($old) || $counter > $old):

@@ -64,7 +64,7 @@ class qrcode {
 	private string $level;
 	private int $size;
 	private array $modules = [];
-	private array $is_function = [];
+	private array $isFunction = [];
 /**
  *	Encode text as a QR code.
  *	@param string $text
@@ -77,7 +77,7 @@ class qrcode {
 		endif;
 		$bytes = array_values(unpack('C*',$text) ?: []);
 		for($version = 1;$version <= self::MAX_VERSION;$version++):
-			$capacity = self::data_codewords($version,$level);
+			$capacity = self::dataCodewords($version,$level);
 			$count_bits = ($version <= 9) ? 8 : 16;
 			$needed_bits = 4 + $count_bits + 8 * count($bytes);
 			if($needed_bits <= $capacity * 8):
@@ -97,14 +97,14 @@ class qrcode {
  *	@param bool $rounded Draw soft dots and rounded corner squares instead of plain squares.
  *	@return string
  */
-	public static function to_svg(array $matrix,int $module_size = 5,int $border = 4,?string $logo = null,bool $rounded = false): string {
+	public static function toSvg(array $matrix,int $module_size = 5,int $border = 4,?string $logo = null,bool $rounded = false): string {
 		$size = count($matrix);
 		$dimension = ($size + 2 * $border);
 		if($rounded):
-			$modules = self::svg_modules_rounded($matrix,$border);
-			$finders = self::svg_finders($size,$border);
+			$modules = self::svgModulesRounded($matrix,$border);
+			$finders = self::svgFinders($size,$border);
 		else:
-			$modules = self::svg_modules_plain($matrix,$border);
+			$modules = self::svgModulesPlain($matrix,$border);
 			$finders = '';
 		endif;
 		return sprintf(
@@ -113,7 +113,7 @@ class qrcode {
 			$dimension,
 			$dimension * $module_size,
 			$modules,
-			self::svg_logo($logo,$size,$border),
+			self::svgLogo($logo,$size,$border),
 			$rounded ? 'geometricPrecision' : 'crispEdges',
 			$finders
 		);
@@ -121,7 +121,7 @@ class qrcode {
 /**
  *	Dark modules as one path of squares.
  */
-	private static function svg_modules_plain(array $matrix,int $border): string {
+	private static function svgModulesPlain(array $matrix,int $border): string {
 		$path = '';
 		foreach($matrix as $y => $row):
 			foreach($row as $x => $dark):
@@ -135,19 +135,19 @@ class qrcode {
 /**
  *	Is the module part of one of the three corner squares?
  */
-	private static function in_corner(int $x,int $y,int $size): bool {
+	private static function inCorner(int $x,int $y,int $size): bool {
 		return ($y < 7 && ($x < 7 || $x >= $size - 7)) || ($y >= $size - 7 && $x < 7);
 	}
 /**
  *	Dark modules as small rounded squares (one shape, used again for every module).
- *	The corner squares are not included, see svg_finders().
+ *	The corner squares are not included, see svgFinders().
  */
-	private static function svg_modules_rounded(array $matrix,int $border): string {
+	private static function svgModulesRounded(array $matrix,int $border): string {
 		$size = count($matrix);
 		$uses = '';
 		foreach($matrix as $y => $row):
 			foreach($row as $x => $dark):
-				if($dark && !self::in_corner($x,$y,$size)):
+				if($dark && !self::inCorner($x,$y,$size)):
 					$uses .= sprintf('<use href="#d" x="%d" y="%d"/>',$x + $border,$y + $border);
 				endif;
 			endforeach;
@@ -158,7 +158,7 @@ class qrcode {
 /**
  *	The three corner squares as rounded shapes.
  */
-	private static function svg_finders(int $size,int $border): string {
+	private static function svgFinders(int $size,int $border): string {
 		$finders = '';
 		foreach([[0,0],[$size - 7,0],[0,$size - 7]] as [$cx,$cy]):
 			$x0 = $cx + $border;
@@ -175,7 +175,7 @@ class qrcode {
 /**
  *	The logo in the middle, on a white square. Empty if there is no valid logo.
  */
-	private static function svg_logo(?string $logo,int $size,int $border): string {
+	private static function svgLogo(?string $logo,int $size,int $border): string {
 		if($logo === null || preg_match('~^data:image/png;base64,[A-Za-z0-9+/=]+$~',$logo) !== 1):
 			return '';
 		endif;
@@ -199,9 +199,9 @@ class qrcode {
 		$this->level = $level;
 		$this->size = $version * 4 + 17;
 		$this->modules = array_fill(0,$this->size,array_fill(0,$this->size,false));
-		$this->is_function = array_fill(0,$this->size,array_fill(0,$this->size,false));
+		$this->isFunction = array_fill(0,$this->size,array_fill(0,$this->size,false));
 	}
-	private static function raw_modules(int $version): int {
+	private static function rawModules(int $version): int {
 		$result = (16 * $version + 128) * $version + 64;
 		if($version >= 2):
 			$num_align = intdiv($version,7) + 2;
@@ -212,21 +212,21 @@ class qrcode {
 		endif;
 		return $result;
 	}
-	private static function data_codewords(int $version,string $level): int {
-		return intdiv(self::raw_modules($version),8) - self::ECC_PER_BLOCK[$level][$version] * self::NUM_BLOCKS[$level][$version];
+	private static function dataCodewords(int $version,string $level): int {
+		return intdiv(self::rawModules($version),8) - self::ECC_PER_BLOCK[$level][$version] * self::NUM_BLOCKS[$level][$version];
 	}
 	private function build(array $bytes,int $capacity,int $count_bits): array {
-		$this->draw_function_patterns();
-		$this->draw_codewords($this->add_ecc_and_interleave(self::data_bytes($bytes,$capacity,$count_bits)));
-		$best_mask = $this->best_mask();
-		$this->apply_mask($best_mask);
-		$this->draw_format_bits($best_mask);
+		$this->drawFunctionPatterns();
+		$this->drawCodewords($this->addEccAndInterleave(self::dataBytes($bytes,$capacity,$count_bits)));
+		$best_mask = $this->bestMask();
+		$this->applyMask($best_mask);
+		$this->drawFormatBits($best_mask);
 		return $this->modules;
 	}
 /**
  *	Data codewords: mode (byte), length, data, terminator and padding.
  */
-	private static function data_bytes(array $bytes,int $capacity,int $count_bits): array {
+	private static function dataBytes(array $bytes,int $capacity,int $count_bits): array {
 		$bits = [];
 		$append = function(int $value,int $length) use (&$bits): void {
 			for($i = $length - 1;$i >= 0;$i--):
@@ -258,22 +258,22 @@ class qrcode {
 /**
  *	The mask with the lowest penalty. The modules are left without a mask.
  */
-	private function best_mask(): int {
+	private function bestMask(): int {
 		$best_mask = 0;
 		$best_penalty = PHP_INT_MAX;
 		for($mask = 0;$mask < 8;$mask++):
-			$this->apply_mask($mask);
-			$this->draw_format_bits($mask);
-			$penalty = $this->penalty_score();
+			$this->applyMask($mask);
+			$this->drawFormatBits($mask);
+			$penalty = $this->penaltyScore();
 			if($penalty < $best_penalty):
 				$best_mask = $mask;
 				$best_penalty = $penalty;
 			endif;
-			$this->apply_mask($mask);
+			$this->applyMask($mask);
 		endfor;
 		return $best_mask;
 	}
-	private static function init_tables(): void {
+	private static function initTables(): void {
 		if(self::$exp !== null):
 			return;
 		endif;
@@ -292,54 +292,54 @@ class qrcode {
 			self::$exp[$i] = self::$exp[$i - 255];
 		endfor;
 	}
-	private static function gf_mul(int $a,int $b): int {
+	private static function gfMul(int $a,int $b): int {
 		if($a === 0 || $b === 0):
 			return 0;
 		endif;
 		return self::$exp[self::$log[$a] + self::$log[$b]];
 	}
-	private static function rs_divisor(int $degree): array {
+	private static function rsDivisor(int $degree): array {
 		$result = array_fill(0,$degree,0);
 		$result[$degree - 1] = 1;
 		$root = 1;
 		for($i = 0;$i < $degree;$i++):
 			for($j = 0;$j < $degree;$j++):
-				$result[$j] = self::gf_mul($result[$j],$root);
+				$result[$j] = self::gfMul($result[$j],$root);
 				if($j + 1 < $degree):
 					$result[$j] ^= $result[$j + 1];
 				endif;
 			endfor;
-			$root = self::gf_mul($root,2);
+			$root = self::gfMul($root,2);
 		endfor;
 		return $result;
 	}
-	private static function rs_remainder(array $data,array $divisor): array {
+	private static function rsRemainder(array $data,array $divisor): array {
 		$degree = count($divisor);
 		$result = array_fill(0,$degree,0);
 		foreach($data as $byte):
 			$factor = $byte ^ array_shift($result);
 			$result[] = 0;
 			foreach($divisor as $i => $coefficient):
-				$result[$i] ^= self::gf_mul($coefficient,$factor);
+				$result[$i] ^= self::gfMul($coefficient,$factor);
 			endforeach;
 		endforeach;
 		return $result;
 	}
-	private function add_ecc_and_interleave(array $data): array {
-		self::init_tables();
+	private function addEccAndInterleave(array $data): array {
+		self::initTables();
 		$num_blocks = self::NUM_BLOCKS[$this->level][$this->version];
 		$block_ecc_len = self::ECC_PER_BLOCK[$this->level][$this->version];
-		$raw_codewords = intdiv(self::raw_modules($this->version),8);
+		$raw_codewords = intdiv(self::rawModules($this->version),8);
 		$num_short_blocks = $num_blocks - $raw_codewords % $num_blocks;
 		$short_block_len = intdiv($raw_codewords,$num_blocks);
 		$blocks = [];
-		$divisor = self::rs_divisor($block_ecc_len);
+		$divisor = self::rsDivisor($block_ecc_len);
 		$offset = 0;
 		for($i = 0;$i < $num_blocks;$i++):
 			$length = $short_block_len - $block_ecc_len + (($i < $num_short_blocks) ? 0 : 1);
 			$block = array_slice($data,$offset,$length);
 			$offset += $length;
-			$ecc = self::rs_remainder($block,$divisor);
+			$ecc = self::rsRemainder($block,$divisor);
 			if($i < $num_short_blocks):
 				$block[] = 0;
 			endif;
@@ -356,32 +356,32 @@ class qrcode {
 		endfor;
 		return $result;
 	}
-	private function set_function(int $x,int $y,bool $dark): void {
+	private function setFunction(int $x,int $y,bool $dark): void {
 		$this->modules[$y][$x] = $dark;
-		$this->is_function[$y][$x] = true;
+		$this->isFunction[$y][$x] = true;
 	}
-	private function draw_function_patterns(): void {
+	private function drawFunctionPatterns(): void {
 		for($i = 0;$i < $this->size;$i++):
-			$this->set_function(6,$i,$i % 2 === 0);
-			$this->set_function($i,6,$i % 2 === 0);
+			$this->setFunction(6,$i,$i % 2 === 0);
+			$this->setFunction($i,6,$i % 2 === 0);
 		endfor;
-		$this->draw_finder(3,3);
-		$this->draw_finder($this->size - 4,3);
-		$this->draw_finder(3,$this->size - 4);
-		$positions = $this->alignment_positions();
+		$this->drawFinder(3,3);
+		$this->drawFinder($this->size - 4,3);
+		$this->drawFinder(3,$this->size - 4);
+		$positions = $this->alignmentPositions();
 		$count = count($positions);
 		for($i = 0;$i < $count;$i++):
 			for($j = 0;$j < $count;$j++):
 				if(($i === 0 && $j === 0) || ($i === 0 && $j === $count - 1) || ($i === $count - 1 && $j === 0)):
 					continue;
 				endif;
-				$this->draw_alignment($positions[$i],$positions[$j]);
+				$this->drawAlignment($positions[$i],$positions[$j]);
 			endfor;
 		endfor;
-		$this->draw_format_bits(0);
-		$this->draw_version();
+		$this->drawFormatBits(0);
+		$this->drawVersion();
 	}
-	private function alignment_positions(): array {
+	private function alignmentPositions(): array {
 		if($this->version === 1):
 			return [];
 		endif;
@@ -393,26 +393,26 @@ class qrcode {
 		endfor;
 		return $result;
 	}
-	private function draw_finder(int $x,int $y): void {
+	private function drawFinder(int $x,int $y): void {
 		for($dy = -4;$dy <= 4;$dy++):
 			for($dx = -4;$dx <= 4;$dx++):
 				$distance = max(abs($dx),abs($dy));
 				$xx = $x + $dx;
 				$yy = $y + $dy;
 				if($xx >= 0 && $xx < $this->size && $yy >= 0 && $yy < $this->size):
-					$this->set_function($xx,$yy,$distance !== 2 && $distance !== 4);
+					$this->setFunction($xx,$yy,$distance !== 2 && $distance !== 4);
 				endif;
 			endfor;
 		endfor;
 	}
-	private function draw_alignment(int $x,int $y): void {
+	private function drawAlignment(int $x,int $y): void {
 		for($dy = -2;$dy <= 2;$dy++):
 			for($dx = -2;$dx <= 2;$dx++):
-				$this->set_function($x + $dx,$y + $dy,max(abs($dx),abs($dy)) !== 1);
+				$this->setFunction($x + $dx,$y + $dy,max(abs($dx),abs($dy)) !== 1);
 			endfor;
 		endfor;
 	}
-	private function draw_format_bits(int $mask): void {
+	private function drawFormatBits(int $mask): void {
 		$data = (self::FORMAT_BITS[$this->level] << 3) | $mask;
 		$rem = $data;
 		for($i = 0;$i < 10;$i++):
@@ -420,23 +420,23 @@ class qrcode {
 		endfor;
 		$bits = (($data << 10) | $rem) ^ 0x5412;
 		for($i = 0;$i <= 5;$i++):
-			$this->set_function(8,$i,(($bits >> $i) & 1) !== 0);
+			$this->setFunction(8,$i,(($bits >> $i) & 1) !== 0);
 		endfor;
-		$this->set_function(8,7,(($bits >> 6) & 1) !== 0);
-		$this->set_function(8,8,(($bits >> 7) & 1) !== 0);
-		$this->set_function(7,8,(($bits >> 8) & 1) !== 0);
+		$this->setFunction(8,7,(($bits >> 6) & 1) !== 0);
+		$this->setFunction(8,8,(($bits >> 7) & 1) !== 0);
+		$this->setFunction(7,8,(($bits >> 8) & 1) !== 0);
 		for($i = 9;$i < 15;$i++):
-			$this->set_function(14 - $i,8,(($bits >> $i) & 1) !== 0);
+			$this->setFunction(14 - $i,8,(($bits >> $i) & 1) !== 0);
 		endfor;
 		for($i = 0;$i < 8;$i++):
-			$this->set_function($this->size - 1 - $i,8,(($bits >> $i) & 1) !== 0);
+			$this->setFunction($this->size - 1 - $i,8,(($bits >> $i) & 1) !== 0);
 		endfor;
 		for($i = 8;$i < 15;$i++):
-			$this->set_function(8,$this->size - 15 + $i,(($bits >> $i) & 1) !== 0);
+			$this->setFunction(8,$this->size - 15 + $i,(($bits >> $i) & 1) !== 0);
 		endfor;
-		$this->set_function(8,$this->size - 8,true);
+		$this->setFunction(8,$this->size - 8,true);
 	}
-	private function draw_version(): void {
+	private function drawVersion(): void {
 		if($this->version < 7):
 			return;
 		endif;
@@ -449,11 +449,11 @@ class qrcode {
 			$dark = (($bits >> $i) & 1) !== 0;
 			$a = $this->size - 11 + $i % 3;
 			$b = intdiv($i,3);
-			$this->set_function($a,$b,$dark);
-			$this->set_function($b,$a,$dark);
+			$this->setFunction($a,$b,$dark);
+			$this->setFunction($b,$a,$dark);
 		endfor;
 	}
-	private function draw_codewords(array $data): void {
+	private function drawCodewords(array $data): void {
 		$total_bits = count($data) * 8;
 		$i = 0;
 		$right = $this->size - 1;
@@ -461,7 +461,7 @@ class qrcode {
 			if($right === 6):
 				$right = 5;
 			endif;
-			$this->draw_column_pair($right,$data,$total_bits,$i);
+			$this->drawColumnPair($right,$data,$total_bits,$i);
 			$right -= 2;
 		endwhile;
 	}
@@ -469,20 +469,20 @@ class qrcode {
  *	Draw the data bits in a pair of columns (the right one is $right), zigzag from bottom to top or from top to bottom.
  *	@param int $i Index of the next bit, advanced here.
  */
-	private function draw_column_pair(int $right,array $data,int $total_bits,int &$i): void {
+	private function drawColumnPair(int $right,array $data,int $total_bits,int &$i): void {
 		$upward = (($right + 1) & 2) === 0;
 		for($vert = 0;$vert < $this->size;$vert++):
 			$y = $upward ? $this->size - 1 - $vert : $vert;
 			for($j = 0;$j < 2;$j++):
 				$x = $right - $j;
-				if(!$this->is_function[$y][$x] && $i < $total_bits):
+				if(!$this->isFunction[$y][$x] && $i < $total_bits):
 					$this->modules[$y][$x] = (($data[$i >> 3] >> (7 - ($i & 7))) & 1) !== 0;
 					$i++;
 				endif;
 			endfor;
 		endfor;
 	}
-	private function apply_mask(int $mask): void {
+	private function applyMask(int $mask): void {
 		for($y = 0;$y < $this->size;$y++):
 			for($x = 0;$x < $this->size;$x++):
 				switch($mask):
@@ -495,25 +495,25 @@ class qrcode {
 					case 6: $invert = ($x * $y % 2 + $x * $y % 3) % 2 === 0; break;
 					default: $invert = (($x + $y) % 2 + $x * $y % 3) % 2 === 0; break;
 				endswitch;
-				if($invert && !$this->is_function[$y][$x]):
+				if($invert && !$this->isFunction[$y][$x]):
 					$this->modules[$y][$x] = !$this->modules[$y][$x];
 				endif;
 			endfor;
 		endfor;
 	}
-	private function penalty_score(): int {
-		return $this->penalty_runs(true) + $this->penalty_runs(false) + $this->penalty_blocks() + $this->penalty_balance();
+	private function penaltyScore(): int {
+		return $this->penaltyRuns(true) + $this->penaltyRuns(false) + $this->penaltyBlocks() + $this->penaltyBalance();
 	}
 /**
  *	Penalty of the runs of the same color and of the finder-like patterns, in all rows or in all columns.
  */
-	private static function run_penalty(int $run_length): int {
+	private static function runPenalty(int $run_length): int {
 		if($run_length === 5):
 			return self::N1;
 		endif;
 		return ($run_length > 5) ? 1 : 0;
 	}
-	private function penalty_runs(bool $rows): int {
+	private function penaltyRuns(bool $rows): int {
 		$result = 0;
 		$size = $this->size;
 		for($line = 0;$line < $size;$line++):
@@ -524,24 +524,24 @@ class qrcode {
 				$module = $rows ? $this->modules[$line][$pos] : $this->modules[$pos][$line];
 				if($module === $run_color):
 					$run_length++;
-					$result += self::run_penalty($run_length);
+					$result += self::runPenalty($run_length);
 					continue;
 				endif;
-				$this->history_add($run_length,$history);
+				$this->historyAdd($run_length,$history);
 				if(!$run_color):
-					$result += $this->history_count($history) * self::N3;
+					$result += $this->historyCount($history) * self::N3;
 				endif;
 				$run_color = $module;
 				$run_length = 1;
 			endfor;
-			$result += $this->history_terminate($run_color,$run_length,$history) * self::N3;
+			$result += $this->historyTerminate($run_color,$run_length,$history) * self::N3;
 		endfor;
 		return $result;
 	}
 /**
  *	Penalty of the 2 x 2 blocks of the same color.
  */
-	private function penalty_blocks(): int {
+	private function penaltyBlocks(): int {
 		$result = 0;
 		$size = $this->size;
 		for($y = 0;$y < $size - 1;$y++):
@@ -557,7 +557,7 @@ class qrcode {
 /**
  *	Penalty for a different number of dark and light modules.
  */
-	private function penalty_balance(): int {
+	private function penaltyBalance(): int {
 		$dark = 0;
 		foreach($this->modules as $row):
 			foreach($row as $module):
@@ -570,22 +570,22 @@ class qrcode {
 		$steps = intdiv(abs($dark * 20 - $total * 10) + $total - 1,$total) - 1;
 		return $steps * self::N4;
 	}
-	private function history_count(array $history): int {
+	private function historyCount(array $history): int {
 		$n = $history[1];
 		$core = $n > 0 && $history[2] === $n && $history[3] === $n * 3 && $history[4] === $n && $history[5] === $n;
 		return (($core && $history[0] >= $n * 4 && $history[6] >= $n) ? 1 : 0)
 			+ (($core && $history[6] >= $n * 4 && $history[0] >= $n) ? 1 : 0);
 	}
-	private function history_terminate(bool $run_color,int $run_length,array &$history): int {
+	private function historyTerminate(bool $run_color,int $run_length,array &$history): int {
 		if($run_color):
-			$this->history_add($run_length,$history);
+			$this->historyAdd($run_length,$history);
 			$run_length = 0;
 		endif;
 		$run_length += $this->size;
-		$this->history_add($run_length,$history);
-		return $this->history_count($history);
+		$this->historyAdd($run_length,$history);
+		return $this->historyCount($history);
 	}
-	private function history_add(int $run_length,array &$history): void {
+	private function historyAdd(int $run_length,array &$history): void {
 		if($history[0] === 0):
 			$run_length += $this->size;
 		endif;

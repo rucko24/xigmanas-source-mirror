@@ -61,17 +61,17 @@ class totp_vault {
  *	@param bool $create
  *	@return string|null The raw key, or null if it is missing, unreadable or has the wrong size.
  */
-	public static function load_key(string $key_file,bool $create = false): ?string {
+	public static function loadKey(string $key_file,bool $create = false): ?string {
 		if(is_file($key_file)):
-			return self::read_key_file($key_file);
+			return self::readKeyFile($key_file);
 		endif;
-		return $create ? self::create_key_file($key_file) : null;
+		return $create ? self::createKeyFile($key_file) : null;
 	}
 /**
  *	Read an existing key file.
  *	@return string|null The raw key, or null if it is unreadable or has the wrong size.
  */
-	private static function read_key_file(string $key_file): ?string {
+	private static function readKeyFile(string $key_file): ?string {
 		$key = @file_get_contents($key_file);
 		return (is_string($key) && strlen($key) === self::KEY_BYTES) ? $key : null;
 	}
@@ -79,7 +79,7 @@ class totp_vault {
  *	Create a new key file with restrictive permissions from the start.
  *	@return string|null The raw key, or null if it could not be written.
  */
-	private static function create_key_file(string $key_file): ?string {
+	private static function createKeyFile(string $key_file): ?string {
 		$key = random_bytes(self::KEY_BYTES);
 //		fail if the file appeared meanwhile
 		$old_umask = umask(0077);
@@ -87,7 +87,7 @@ class totp_vault {
 		umask($old_umask);
 		if($handle === false):
 //			somebody else created it just now, read it
-			return self::load_key($key_file,false);
+			return self::loadKey($key_file,false);
 		endif;
 		$written = fwrite($handle,$key);
 		fflush($handle);
@@ -102,7 +102,7 @@ class totp_vault {
 /**
  *	Encrypt a secret.
  *	@param string $plain
- *	@param string $key Raw key from load_key().
+ *	@param string $key Raw key from loadKey().
  *	@param string $context Binds the ciphertext to its owner (e.g. the user id), so it cannot be moved to another account.
  *	@return string|null Text that is safe to store in config.xml, or null on failure.
  */
@@ -121,7 +121,7 @@ class totp_vault {
 /**
  *	Decrypt a secret.
  *	@param string $stored Value from encrypt().
- *	@param string $key Raw key from load_key().
+ *	@param string $key Raw key from loadKey().
  *	@param string $context Must be the same text that was given to encrypt().
  *	@return string|null The secret, or null if the key or context is wrong or the data was altered.
  */
@@ -144,7 +144,7 @@ class totp_vault {
  *	@param int $count
  *	@return array The codes in clear text (show them once) and the hashes to store.
  */
-	public static function create_recovery_codes(int $count = self::RECOVERY_CODES): array {
+	public static function createRecoveryCodes(int $count = self::RECOVERY_CODES): array {
 		$plain = [];
 		$hashes = [];
 		$max = strlen(self::RECOVERY_ALPHABET) - 1;
@@ -165,7 +165,7 @@ class totp_vault {
  *	@param array $hashes Stored hashes.
  *	@return int|null Index of the matching hash (remove it so the code works only once), or null.
  */
-	public static function find_recovery_code(string $input,array $hashes): ?int {
+	public static function findRecoveryCode(string $input,array $hashes): ?int {
 		$input = strtolower(str_replace(['-',' '],'',$input));
 		if(strlen($input) !== 10):
 			return null;

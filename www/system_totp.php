@@ -62,16 +62,16 @@ if(!isset($config['system']['enabletotp'])):
 endif;
 $remote_addr = (isset($_SERVER['REMOTE_ADDR']) && is_string($_SERVER['REMOTE_ADDR'])) ? $_SERVER['REMOTE_ADDR'] : '';
 $lock_key = 'pw:' . $uid;
-$state = totp_state::from_config($g['varrun_path'] . DIRECTORY_SEPARATOR . 'totp_state.json',$config);
+$state = totp_state::fromConfig($g['varrun_path'] . DIRECTORY_SEPARATOR . 'totp_state.json',$config);
 $is_admin_session = session::is_admin();
-[$limit_failures,$limit_minutes] = totp_state::limits_from_config($config);
-$account = totp_account::from_globals();
+[$limit_failures,$limit_minutes] = totp_state::limitsFromConfig($config);
+$account = totp_account::fromGlobals();
 /**
  *	The round symbol of the XigmaNAS logo (the left part of the login logo) as a data URI,
  *	to put in the middle of the QR code.
  *	@return string|null Null if the image cannot be made, the code is then shown without it.
  */
-function totp_logo_data_uri(): ?string {
+function totpLogoDataUri(): ?string {
 	$side = 68; // the symbol takes the first 68 x 68 pixels of the image
 	$file = __DIR__ . '/images/login_logo.png';
 	$source = (function_exists('imagecreatefrompng') && is_readable($file)) ? @imagecreatefrompng($file) : false;
@@ -91,7 +91,7 @@ function totp_logo_data_uri(): ?string {
 /**
  *	Check the password of the logged in account, the same way as the login page does.
  */
-function totp_check_password(string $uid,string $name,string $password): bool {
+function totpCheckPassword(string $uid,string $name,string $password): bool {
 	global $config;
 
 	if($uid === '0' && isset($config['system']['username']) && $name === $config['system']['username']):
@@ -109,25 +109,25 @@ function totp_check_password(string $uid,string $name,string $password): bool {
  *	Ask for the current password, with a limit on wrong attempts.
  *	@return bool True if the password is correct.
  */
-function totp_require_password(array &$input_errors): bool {
+function totpRequirePassword(array &$input_errors): bool {
 	global $uid,$name,$state,$lock_key,$remote_addr;
 
-	$wait = $state->locked_for($lock_key);
+	$wait = $state->lockedFor($lock_key);
 	if($wait > 0):
 		$input_errors[] = sprintf(gtext('Too many wrong passwords. Try again in %d minutes.'),(int)ceil($wait / 60));
 		return false;
 	endif;
 	$password = (isset($_POST['password_current']) && is_string($_POST['password_current'])) ? $_POST['password_current'] : '';
-	if($password === '' || !totp_check_password($uid,$name,$password)):
-		$state->add_failure($lock_key);
+	if($password === '' || !totpCheckPassword($uid,$name,$password)):
+		$state->addFailure($lock_key);
 		write_log(sprintf('TOTP: Wrong password for user %s on the two-factor page from IP address %s',$name,$remote_addr));
 		$input_errors[] = gtext('The current password is not correct.');
 		return false;
 	endif;
-	$state->clear_failures($lock_key);
+	$state->clearFailures($lock_key);
 	return true;
 }
-$enabled = $account->is_enabled($uid,$name);
+$enabled = $account->isEnabled($uid,$name);
 $input_errors = [];
 $savemsg = '';
 $new_codes = null;
@@ -167,7 +167,7 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'):
 			exit;
 		case 'setup':
 			if(!$enabled):
-				$_SESSION['totp_setup'] = ['secret' => totp::generate_secret(),'tries' => 0];
+				$_SESSION['totp_setup'] = ['secret' => totp::generateSecret(),'tries' => 0];
 			endif;
 			header($sphere_header);
 			exit;
@@ -177,7 +177,7 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'):
 				header($sphere_header);
 				exit;
 			endif;
-			if(!totp_require_password($input_errors)):
+			if(!totpRequirePassword($input_errors)):
 				break;
 			endif;
 			$code = (isset($_POST['code']) && is_string($_POST['code'])) ? $_POST['code'] : '';
@@ -205,10 +205,10 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'):
 				header($sphere_header);
 				exit;
 			endif;
-			if(!totp_require_password($input_errors)):
+			if(!totpRequirePassword($input_errors)):
 				break;
 			endif;
-			$new_codes = $account->regenerate_recovery($uid,$name);
+			$new_codes = $account->regenerateRecovery($uid,$name);
 			if($new_codes !== null):
 				write_log(sprintf('TOTP: New recovery codes created for user %s from IP address %s',$name,$remote_addr));
 			endif;
@@ -218,7 +218,7 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'):
 				header($sphere_header);
 				exit;
 			endif;
-			if(!totp_require_password($input_errors)):
+			if(!totpRequirePassword($input_errors)):
 				break;
 			endif;
 			$account->deactivate($uid);
@@ -280,9 +280,9 @@ $(window).on("load",function() {
 			elseif(is_array($setup)):
 				html_text2('status',gtext('Status'),gtext('Setting up.'));
 			elseif($enabled):
-				$remaining = $account->recovery_count($uid,$name);
+				$remaining = $account->recoveryCount($uid,$name);
 				$status = gtext('Enabled.') . ' ' . sprintf(gtext('Unused recovery codes: %d.'),$remaining);
-				if(!$account->is_readable($uid,$name)):
+				if(!$account->isReadable($uid,$name)):
 					$status .= ' ' . gtext('The secret cannot be read on this system. Disable two-factor authentication and set it up again.');
 				endif;
 				html_text2('status',gtext('Status'),htmlspecialchars($status));
@@ -291,12 +291,12 @@ $(window).on("load",function() {
 			endif;
 			if(is_array($setup) && !is_array($new_codes)):
 				$issuer = system_get_hostname();
-				$uri = totp::otpauth_uri($setup['secret'],$name,$issuer);
+				$uri = totp::otpauthUri($setup['secret'],$name,$issuer);
 //				error correction level Q, so that the logo in the middle does not matter
 				$logo = null;
 				$matrix = qrcode::encode($uri,qrcode::LEVEL_Q);
 				if($matrix !== null):
-					$logo = totp_logo_data_uri();
+					$logo = totpLogoDataUri();
 				else:
 					$matrix = qrcode::encode($uri);
 				endif;
@@ -307,7 +307,7 @@ $(window).on("load",function() {
 					<p><?=gtext('Scan this image with an authentication app (for example FreeOTP, Aegis, Google Authenticator or Microsoft Authenticator), then enter the code that the app shows.');?></p>
 <?php
 				if($matrix !== null):
-					echo '<div style="text-align:center;padding:8px 0;"><div style="background:#fff;display:inline-block;padding:10px;line-height:0;border-radius:18px;box-shadow:0 4px 16px rgba(0,0,0,0.28);">',qrcode::to_svg($matrix,5,4,$logo,true),'</div></div>';
+					echo '<div style="text-align:center;padding:8px 0;"><div style="background:#fff;display:inline-block;padding:10px;line-height:0;border-radius:18px;box-shadow:0 4px 16px rgba(0,0,0,0.28);">',qrcode::toSvg($matrix,5,4,$logo,true),'</div></div>';
 				endif;
 ?>
 				</td>

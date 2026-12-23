@@ -47,9 +47,9 @@ unset($input_errors);
 $remote_addr = (isset($_SERVER['REMOTE_ADDR']) && is_string($_SERVER['REMOTE_ADDR'])) ? $_SERVER['REMOTE_ADDR'] : '';
 //	failed attempts are counted per IP address, by default 5 failures block the address for 15 minutes
 //	(the limits can be changed on the two-factor authentication page by an administrator)
-$state = totp_state::from_config($g['varrun_path'] . DIRECTORY_SEPARATOR . 'totp_state.json',$config);
+$state = totp_state::fromConfig($g['varrun_path'] . DIRECTORY_SEPARATOR . 'totp_state.json',$config);
 $ip_key = 'ip:' . $remote_addr;
-$totp_account = totp_account::from_globals();
+$totp_account = totp_account::fromGlobals();
 //	second step of the login: the password was correct and a code from the authentication app is needed
 $totp_pending = $_SESSION['totp_pending'] ?? null;
 if(!is_array($totp_pending) || !is_string($totp_pending['uid'] ?? null) || !is_string($totp_pending['name'] ?? null) || !is_int($totp_pending['ts'] ?? null) || (time() - $totp_pending['ts']) > 300):
@@ -77,7 +77,7 @@ $login_finish = function(string $uid,string $name,bool $admin,?string $timezone,
 //	two-factor authentication has to be allowed in System > Advanced
 $totp_allowed = isset($config['system']['enabletotp']);
 $login_password_ok = function(string $uid,string $name,bool $admin,?string $timezone,bool $load_language,?string $language) use ($login_finish,$totp_account,$totp_allowed,&$totp_step): void {
-	if($totp_allowed && $totp_account->is_enabled($uid,$name)):
+	if($totp_allowed && $totp_account->isEnabled($uid,$name)):
 //		new session id for the step that waits for the code
 		session_regenerate_id(true);
 		$_SESSION['totp_pending'] = [
@@ -106,7 +106,7 @@ elseif(($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['totp_code'
 	if(!$totp_step):
 		$login_expired = true;
 	else:
-		$wait = max($state->locked_for($ip_key),$state->locked_for('u:' . $totp_pending['uid']));
+		$wait = max($state->lockedFor($ip_key),$state->lockedFor('u:' . $totp_pending['uid']));
 		if($wait > 0):
 			write_log(sprintf('AUTH: Too many failed attempts for username %s from IP address %s',$totp_pending['name'],$remote_addr));
 			$input_errors = sprintf(gettext('Too many failed attempts. Try again in %d minutes.'),(int)ceil($wait / 60));
@@ -114,16 +114,16 @@ elseif(($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['totp_code'
 			$totp_step = false;
 		else:
 			$code = (is_string($_POST['totp_code'])) ? $_POST['totp_code'] : '';
-			$result = $totp_account->check_code($totp_pending['uid'],$totp_pending['name'],$code);
+			$result = $totp_account->checkCode($totp_pending['uid'],$totp_pending['name'],$code);
 			if($result !== null):
 				if($result === 'recovery'):
 					write_log(sprintf('AUTH: Recovery code used by username %s from IP address %s',$totp_pending['name'],$remote_addr));
 				endif;
-				$state->clear_failures('u:' . $totp_pending['uid']);
+				$state->clearFailures('u:' . $totp_pending['uid']);
 				$login_finish($totp_pending['uid'],$totp_pending['name'],(bool)$totp_pending['admin'],$totp_pending['timezone'] ?? null,(bool)$totp_pending['load_language'],$totp_pending['language'] ?? null);
 			endif;
-			$state->add_failure($ip_key);
-			$state->add_failure('u:' . $totp_pending['uid']);
+			$state->addFailure($ip_key);
+			$state->addFailure('u:' . $totp_pending['uid']);
 			write_log(sprintf('AUTH: Invalid two-factor code for username %s from IP address %s',$totp_pending['name'],$remote_addr));
 			$_SESSION['totp_pending']['tries'] = (int)($totp_pending['tries'] ?? 0) + 1;
 			if($_SESSION['totp_pending']['tries'] >= 5):
@@ -151,7 +151,7 @@ if(isset($rm_value) && !$skip_password_check):
 	switch($rm_value):
 		case 'POST':
 //			too many failed attempts from this address: do not even look at the password
-			$wait = $state->locked_for($ip_key);
+			$wait = $state->lockedFor($ip_key);
 			if($wait > 0):
 				write_log(sprintf('AUTH: Too many failed attempts from IP address %s',$remote_addr));
 				$input_errors = sprintf(gettext('Too many failed attempts. Try again in %d minutes.'),(int)ceil($wait / 60));
@@ -278,12 +278,12 @@ if(isset($rm_value) && !$skip_password_check):
 					endif;
 				endif;
 				if(!$totp_step):
-					$state->add_failure($ip_key);
+					$state->addFailure($ip_key);
 					$input_errors = gettext('Invalid login credentials.');
 				endif;
 			else:
 				write_log(sprintf('AUTH: Empty or invalid username %s from IP address %s',$username,$remote_addr));
-				$state->add_failure($ip_key);
+				$state->addFailure($ip_key);
 				$input_errors = gettext('Invalid login credentials.');
 			endif;
 			break;

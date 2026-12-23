@@ -53,7 +53,7 @@ class totp {
  *	@param string $data
  *	@return string
  */
-	public static function base32_encode(string $data): string {
+	public static function base32Encode(string $data): string {
 		$bits = '';
 		$length = strlen($data);
 		for($i = 0;$i < $length;$i++):
@@ -70,7 +70,7 @@ class totp {
  *	@param string $text
  *	@return string|null Binary data, or null if the text contains invalid characters.
  */
-	public static function base32_decode(string $text): ?string {
+	public static function base32Decode(string $text): ?string {
 		$text = strtoupper(str_replace([' ','-','='],'',$text));
 		$bits = '';
 		$length = strlen($text);
@@ -93,8 +93,8 @@ class totp {
  *	Create a new random secret.
  *	@return string The secret as base32 text.
  */
-	public static function generate_secret(): string {
-		return self::base32_encode(random_bytes(self::SECRET_BYTES));
+	public static function generateSecret(): string {
+		return self::base32Encode(random_bytes(self::SECRET_BYTES));
 	}
 /**
  *	Time step counter for a point in time.
@@ -112,7 +112,7 @@ class totp {
  *	@return string|null Zero padded code, or null if the secret is invalid.
  */
 	public static function code(string $secret,int $counter,int $digits = self::DIGITS): ?string {
-		$key = self::base32_decode($secret);
+		$key = self::base32Decode($secret);
 		if($key === null || $key === '' || $counter < 0):
 			return null;
 		endif;
@@ -164,7 +164,7 @@ class totp {
  *	@param string $issuer Name shown in the app, e.g. the host name.
  *	@return string
  */
-	public static function otpauth_uri(string $secret,string $account,string $issuer): string {
+	public static function otpauthUri(string $secret,string $account,string $issuer): string {
 		$label = rawurlencode($issuer) . ':' . rawurlencode($account);
 //		algorithm (SHA1), digits (6) and period (30) are left out on purpose: they are the defaults of
 //		all authentication apps, and a shorter link makes a smaller QR code that has room for a logo
