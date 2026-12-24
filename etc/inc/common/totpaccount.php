@@ -210,6 +210,30 @@ class TotpAccount {
 	}
 
 	/**
+	 *	Keep the two-factor entry of an account when its login name is changed.
+	 *	The secret is bound to the login name, so it is encrypted again for the new name.
+	 *	If it cannot be read, the entry is still moved: the login keeps asking for the second
+	 *	factor (a recovery code works) and two-factor is never turned off by a new name.
+	 *	The caller saves the configuration.
+	 *	@return bool True if there was an entry for the old name.
+	 */
+	public function renameEntry(string $uid,string $old_name,string $new_name): bool {
+		$entry = $this->getEntry($uid,$old_name);
+		if($entry === null):
+			return false;
+		endif;
+		$secret = $this->readSecret($uid,$old_name);
+		$key = ($secret === null) ? null : TotpVault::loadKey($this->keyFile,false);
+		$encrypted = ($key === null) ? null : TotpVault::encrypt($secret,$key,self::context($uid,$new_name));
+		if($encrypted !== null):
+			$entry['secret'] = $encrypted;
+		endif;
+		$entry['name'] = $new_name;
+		$this->config['access']['totp'][self::entryKey($uid)] = $entry;
+		return true;
+	}
+
+	/**
 	 *	Turn two-factor off for an account and forget its secret.
 	 */
 	public function deactivate(string $uid): void {

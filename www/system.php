@@ -38,6 +38,7 @@ require_once 'guiconfig.inc';
 require_once 'services.inc';
 
 use common\arr;
+use common\TotpAccount;
 use gui\document;
 
 $sphere_scriptname = basename(__FILE__);
@@ -166,7 +167,15 @@ if($_POST):
 		$oldlanguage = $config['system']['language'] ?? '';
 		$config['system']['hostname'] = strtolower($_POST['hostname']);
 		$config['system']['domain'] = strtolower($_POST['domain']);
+		$oldusername = $config['system']['username'];
 		$config['system']['username'] = $_POST['username'];
+		if($oldusername !== $config['system']['username']):
+//			keep two-factor authentication of the administrator, it is bound to the login name
+			TotpAccount::fromGlobals()->renameEntry('0',$oldusername,$config['system']['username']);
+			if(($_SESSION['uid'] ?? null) === '0'):
+				$_SESSION['uname'] = $config['system']['username'];
+			endif;
+		endif;
 		$config['system']['webgui']['protocol'] = $_POST['webguiproto'];
 		$config['system']['webgui']['port'] = $_POST['webguiport'];
 		$config['system']['webgui']['hostsallow'] = $_POST['webguihostsallow'];
