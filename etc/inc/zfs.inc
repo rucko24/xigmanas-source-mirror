@@ -619,6 +619,484 @@ function zfs_zpool_cmd(string $command,string $param,bool $verbose = false,bool 
 	return $result;
 }
 /**
+ *	Path of the file which keeps the key of a dataset that is not created yet.
+ *	The key is never written to the configuration. It is kept in /var/run (memory
+ *	disk, only readable by root) from the moment the dataset is saved in the
+ *	WebGUI until the dataset is created or discarded.
+ *	@param string $uuid UUID of the dataset.
+ *	@return string Path of the key file.
+ */
+function zfs_dataset_key_path(string $uuid): string {
+	return sprintf('/var/run/zfs_newkey_%s',preg_replace('/[^0-9a-fA-F-]/','',$uuid));
+}
+/**
+ *	Store the key of a dataset that is not created yet.
+ *	@param string $uuid UUID of the dataset.
+ *	@param string $secret The passphrase or the hex key.
+ *	@return bool True on success.
+ */
+function zfs_dataset_key_store(string $uuid,string $secret): bool {
+	$path = zfs_dataset_key_path($uuid);
+	$old_umask = umask(0077);
+	$result = (@file_put_contents($path,$secret) === strlen($secret));
+	umask($old_umask);
+	if($result):
+		$result = @chmod($path,0600);
+	endif;
+	if(!$result):
+		zfs_dataset_key_discard($uuid);
+	endif;
+	return $result;
+}
+/**
+ *	Check whether the key of a dataset that is not created yet was stored.
+ *	@param string $uuid UUID of the dataset.
+ *	@return bool
+ */
+function zfs_dataset_key_exists(string $uuid): bool {
+	return is_file(zfs_dataset_key_path($uuid));
+}
+/**
+ *	Delete the stored key of a dataset. The file is overwritten before it is removed.
+ *	@param string $uuid UUID of the dataset.
+ */
+function zfs_dataset_key_discard(string $uuid): void {
+	zfs_secure_delete(zfs_dataset_key_path($uuid));
+}
+/**
+ *	Validate a key typed into the WebGUI.
+ *	@param string $format 'passphrase' or 'hex'.
+ *	@param string $secret The key.
+ *	@return array List of error messages, empty when the key is acceptable.
+ */
+function zfs_dataset_key_validate(string $format,string $secret): array {
+	$errors = [];
+	switch($format):
+		case 'passphrase':
+			$length = strlen($secret);
+			if($length < 8 || $length > 512):
+				$errors[] = gtext('A passphrase needs 8 to 512 characters.');
+			elseif(preg_match('/[\r\n\0]/',$secret) === 1):
+				$errors[] = gtext('A passphrase must not contain line breaks.');
+			endif;
+			break;
+		case 'hex':
+			if(preg_match('/^[0-9a-fA-F]{64}$/',$secret) !== 1):
+				$errors[] = gtext('A hex key needs exactly 64 hexadecimal characters.');
+			endif;
+			break;
+		default:
+			$errors[] = gtext('Unsupported key format.');
+			break;
+	endswitch;
+	return $errors;
+}
+/**
+ *	Check whether a pool can create encrypted datasets.
+ *	@param string $pool Name of the pool.
+ *	@return bool
+ */
+function zfs_pool_has_encryption_feature(string $pool): bool {
+	$cmd = sprintf('zpool get -H -o value feature@encryption %s 2>&1',escapeshellarg($pool));
+	unset($retdat);
+	$retval = 1;
+	mwexec2($cmd,$retdat,$retval);
+	return ($retval === 0) && !empty($retdat) && in_array(trim($retdat[0]),['enabled','active'],true);
+}
+/**
+ *	Run a zfs command without a shell. The key, if any, is sent to its standard input.
+ *	@param array $args Arguments after the zfs command, each one is passed as is.
+ *	@param string|null $stdin Data for the standard input.
+ *	@return array [int exit code, string output]
+ */
+function zfs_run(array $args,?string $stdin = null): array {
+	$descriptors = [0 => ['pipe','r'],1 => ['pipe','w'],2 => ['pipe','w']];
+	$process = @proc_open(array_merge(['/sbin/zfs'],$args),$descriptors,$pipes);
+	if(!is_resource($process)):
+		return [1,'Failed to execute zfs.'];
+	endif;
+	if($stdin !== null):
+		fwrite($pipes[0],$stdin);
+	endif;
+	fclose($pipes[0]);
+	$output = trim(stream_get_contents($pipes[1]) . stream_get_contents($pipes[2]));
+	fclose($pipes[1]);
+	fclose($pipes[2]);
+	return [proc_close($process),$output];
+}
+/**
+ *	Get the state of the key of a dataset.
+ *	@param string $dataset Full name of the dataset, pool/name.
+ *	@return array|null ['keystatus' => string, 'encryptionroot' => string, 'encryption' => string], null when the dataset does not exist.
+ */
+function zfs_dataset_key_info(string $dataset): ?array {
+	[$rc,$output] = zfs_run(['get','-H','-o','value','keystatus,encryptionroot,encryption',$dataset]);
+	$lines = explode("\n",$output);
+	if($rc !== 0 || count($lines) !== 3):
+		return null;
+	endif;
+	return ['keystatus' => $lines[0],'encryptionroot' => $lines[1],'encryption' => $lines[2]];
+}
+/**
+ *	Check that a dataset is an encrypted dataset which owns its key, and that the key is in the wanted state.
+ *	@param string $dataset Full name of the dataset, pool/name.
+ *	@param bool $want_loaded True when the key must be loaded, false when it must not be loaded.
+ *	@return string|null The error message, null when everything is fine.
+ */
+function zfs_dataset_key_precheck(string $dataset,bool $want_loaded): ?string {
+	$info = zfs_dataset_key_info($dataset);
+	$is_loaded = (($info['keystatus'] ?? '') === 'available');
+	$error = null;
+	if($info === null || $info['encryption'] === 'off'):
+		$error = sprintf(gtext("'%s' is not an encrypted dataset."),$dataset);
+	elseif($info['encryptionroot'] !== $dataset):
+		$error = sprintf(gtext("The key of this dataset is managed by '%s'."),$info['encryptionroot']);
+	elseif($is_loaded && !$want_loaded):
+		$error = gtext('The key is already loaded.');
+	elseif(!$is_loaded && $want_loaded):
+		$error = gtext('The key is not loaded.');
+	endif;
+	return $error;
+}
+/**
+ *	List the filesystems of a dataset and the datasets below it.
+ *	@param string $dataset Full name of the dataset, pool/name.
+ *	@param string $properties Properties to list, separated by commas, the name comes first.
+ *	@return array Rows, each one is the list of the values.
+ */
+function zfs_dataset_tree(string $dataset,string $properties): array {
+	[$rc,$output] = zfs_run(['list','-H','-t','filesystem','-r','-o',$properties,$dataset]);
+	$rows = [];
+	if($rc === 0 && $output !== ''):
+		foreach(explode("\n",$output) as $line):
+			$rows[] = explode("\t",$line);
+		endforeach;
+	endif;
+	return $rows;
+}
+/**
+ *	Mount a dataset and the datasets below it which are unlocked and not mounted.
+ *	@param string $dataset Full name of the dataset, pool/name.
+ *	@return array [int number of mounted datasets, array of error messages]
+ */
+function zfs_dataset_mount_unlocked(string $dataset): array {
+	$mounted = 0;
+	$problems = [];
+	foreach(zfs_dataset_tree($dataset,'name,keystatus,mounted,canmount') as $field):
+		if(count($field) !== 4 || $field[1] !== 'available' || $field[2] !== 'no' || $field[3] !== 'on'):
+			continue;
+		endif;
+		[$rc,$output] = zfs_run(['mount',$field[0]]);
+		if($rc === 0):
+			$mounted++;
+		else:
+			$problems[] = $output;
+		endif;
+	endforeach;
+	return [$mounted,$problems];
+}
+/**
+ *	Unmount a dataset and the datasets below it, the ones below first. Nothing is forced.
+ *	@param string $dataset Full name of the dataset, pool/name.
+ *	@return string|null The error message for the first dataset which could not be unmounted, null when all are unmounted.
+ */
+function zfs_dataset_unmount_tree(string $dataset): ?string {
+	foreach(array_reverse(zfs_dataset_tree($dataset,'name,mounted')) as $field):
+		if(count($field) !== 2 || $field[1] !== 'yes'):
+			continue;
+		endif;
+		[$rc,$output] = zfs_run(['unmount',$field[0]]);
+		if($rc !== 0):
+			write_log(sprintf('Error: Failed to unmount %s, the key of dataset %s stays loaded',$field[0],$dataset));
+			return sprintf(gtext("Cannot unmount '%s', it is probably in use. The key stays loaded. %s"),$field[0],$output);
+		endif;
+	endforeach;
+	return null;
+}
+/**
+ *	Load the key of an encrypted dataset and mount it and the datasets that use the same key.
+ *	@param string $dataset Full name of the dataset, pool/name.
+ *	@param string $secret The passphrase or the hex key.
+ *	@return array [bool success, string message]
+ */
+function zfs_dataset_load_key(string $dataset,string $secret): array {
+	$error = zfs_dataset_key_precheck($dataset,false);
+	if($error === null && $secret === ''):
+		$error = gtext('Enter the key.');
+	endif;
+	if($error === null):
+		[$rc,$output] = zfs_run(['load-key','-L','prompt',$dataset],$secret);
+		if($rc !== 0):
+			write_log(sprintf('Error: Failed to load the key of dataset %s',$dataset));
+			$error = (stripos($output,'incorrect key') !== false) ? gtext('The key is not correct.') : sprintf(gtext('Failed to load the key: %s'),$output);
+		endif;
+	endif;
+	if($error !== null):
+		return [false,$error];
+	endif;
+	write_log(sprintf('Key loaded for dataset %s',$dataset));
+	[$mounted,$problems] = zfs_dataset_mount_unlocked($dataset);
+	if(!empty($problems)):
+		return [false,sprintf(gtext('The key was loaded but mounting failed: %s'),implode(' ',$problems))];
+	endif;
+	return [true,($mounted > 0) ? gtext('The key was loaded and the dataset is mounted.') : gtext('The key was loaded. The dataset is not mounted because Canmount is disabled.')];
+}
+/**
+ *	Directory with the keys which are loaded at boot. Root only, it is kept with the configuration.
+ */
+function zfs_autokey_directory(): string {
+	return '/cf/conf/zfskeys';
+}
+/**
+ *	Path of the key file of a dataset.
+ *	@param string $dataset Full name of the dataset, pool/name.
+ */
+function zfs_autokey_path(string $dataset): string {
+	$name = preg_replace('/[^A-Za-z0-9._-]/','_',$dataset);
+	return sprintf('%s/%s-%s.key',zfs_autokey_directory(),$name,substr(hash('sha256',$dataset),0,8));
+}
+/**
+ *	Overwrite a file with zeros and delete it.
+ */
+function zfs_secure_delete(string $path): void {
+	if(is_file($path)):
+		$size = (int)@filesize($path);
+		if($size > 0):
+			@file_put_contents($path,str_repeat("\0",$size));
+		endif;
+		@unlink($path);
+	endif;
+}
+/**
+ *	Does the dataset load its key from a file at boot?
+ *	@param string $dataset Full name of the dataset, pool/name.
+ */
+function zfs_dataset_autokey_active(string $dataset): bool {
+	[$rc,$output] = zfs_run(['get','-H','-o','value','keylocation',$dataset]);
+	return $rc === 0 && $output === 'file://' . zfs_autokey_path($dataset);
+}
+/**
+ *	Keep the rc.conf setting zfskeys_enable in line with the key files: it is set while there is at least one key file.
+ *	The entry is the same as the ones of System > Advanced > rc.conf. An entry made by the user is never changed.
+ *	@global array $config
+ */
+function zfs_autokey_sync_rcconf(): void {
+	global $config;
+
+	$marker = 'ZFS encryption: load the keys at boot. Managed by the dataset pages.';
+	$has_keys = !empty(glob(zfs_autokey_directory() . '/*.key'));
+	$params = $config['system']['rcconf']['param'] ?? [];
+	if(!is_array($params)):
+		$params = [];
+	endif;
+	$changed = false;
+	$found = false;
+	foreach($params as $index => $param):
+		if(($param['name'] ?? '') !== 'zfskeys_enable'):
+			continue;
+		endif;
+		$found = true;
+		if(!$has_keys && ($param['comment'] ?? '') === $marker):
+			unset($params[$index]);
+			$changed = true;
+		endif;
+	endforeach;
+	if($has_keys && !$found):
+		$params[] = ['uuid' => uuid::create_v4(),'name' => 'zfskeys_enable','value' => 'YES','comment' => $marker,'enable' => true];
+		$changed = true;
+	endif;
+	if($changed):
+		$config['system']['rcconf']['param'] = array_values($params);
+		write_config();
+	endif;
+}
+/**
+ *	Check that a key can be stored for the boot: the dataset owns its key and the key is correct.
+ *	The key is checked without loading it.
+ *	@param string $dataset Full name of the dataset, pool/name.
+ *	@param string $secret The key, a passphrase or a hex key.
+ *	@return string|null The error message, null when everything is fine.
+ */
+function zfs_dataset_autokey_precheck(string $dataset,string $secret): ?string {
+	$info = zfs_dataset_key_info($dataset);
+	$error = null;
+	if($info === null || $info['encryption'] === 'off'):
+		$error = sprintf(gtext("'%s' is not an encrypted dataset."),$dataset);
+	elseif($info['encryptionroot'] !== $dataset):
+		$error = sprintf(gtext("The key of this dataset is managed by '%s'."),$info['encryptionroot']);
+	elseif($secret === ''):
+		$error = gtext('Enter the key.');
+	elseif(preg_match('/[\r\n]/',$secret)):
+		$error = gtext('A key with line breaks cannot be stored.');
+	else:
+		[$rc,$output] = zfs_run(['load-key','-n','-L','prompt',$dataset],$secret);
+		if($rc !== 0):
+			$error = (stripos($output,'incorrect key') !== false) ? gtext('The key is not correct.') : sprintf(gtext('Failed to check the key: %s'),$output);
+		endif;
+	endif;
+	return $error;
+}
+/**
+ *	Write the key file, root only: the directory has mode 0700 and the file 0600.
+ *	@param string $path Path of the key file.
+ *	@param string $secret The key.
+ *	@return bool True on success.
+ */
+function zfs_autokey_write_file(string $path,string $secret): bool {
+	$directory = zfs_autokey_directory();
+	$old_umask = umask(0077);
+	$ready = (is_dir($directory) || @mkdir($directory,0700,true)) && @chmod($directory,0700) && (@file_put_contents($path,$secret) !== false) && @chmod($path,0600);
+	umask($old_umask);
+	if(!$ready):
+		zfs_secure_delete($path);
+	endif;
+	return $ready;
+}
+/**
+ *	Store the key of a dataset in a file, so that it is loaded at boot.
+ *	@param string $dataset Full name of the dataset, pool/name.
+ *	@param string $secret The key, a passphrase or a hex key.
+ *	@return array [bool success, string message]
+ */
+function zfs_dataset_autokey_enable(string $dataset,string $secret): array {
+	$path = zfs_autokey_path($dataset);
+	$error = zfs_dataset_autokey_precheck($dataset,$secret);
+	if($error === null && !zfs_autokey_write_file($path,$secret)):
+		$error = gtext('The key file could not be written.');
+	endif;
+	if($error === null):
+		[$rc,$output] = zfs_run(['set','keylocation=file://' . $path,$dataset]);
+		if($rc !== 0):
+			zfs_secure_delete($path);
+			$error = sprintf(gtext('Failed to set the key location: %s'),$output);
+		endif;
+	endif;
+	if($error !== null):
+		write_log(sprintf('Error: Failed to store the key of dataset %s for the boot',$dataset));
+		return [false,$error];
+	endif;
+	zfs_autokey_sync_rcconf();
+	write_log(sprintf('The key of dataset %s is stored and will be loaded at boot',$dataset));
+	return [true,gtext('The key is stored on this system and it will be loaded at boot.')];
+}
+/**
+ *	Delete the stored key of a dataset, it will not be loaded at boot anymore.
+ *	@param string $dataset Full name of the dataset, pool/name.
+ *	@return array [bool success, string message]
+ */
+function zfs_dataset_autokey_disable(string $dataset): array {
+	if(!zfs_dataset_autokey_active($dataset)):
+		return [false,gtext('The key of this dataset is not stored.')];
+	endif;
+	[$rc,$output] = zfs_run(['set','keylocation=prompt',$dataset]);
+	if($rc !== 0):
+		write_log(sprintf('Error: Failed to remove the key location of dataset %s',$dataset));
+		return [false,sprintf(gtext('Failed to change the key location: %s'),$output)];
+	endif;
+	zfs_secure_delete(zfs_autokey_path($dataset));
+	zfs_autokey_sync_rcconf();
+	write_log(sprintf('The stored key of dataset %s was deleted',$dataset));
+	return [true,gtext('The stored key was deleted. The key will not be loaded at boot anymore.')];
+}
+/**
+ *	Delete the stored key of a dataset which does not exist anymore.
+ *	@param string $dataset Full name of the dataset, pool/name.
+ */
+function zfs_dataset_autokey_forget(string $dataset): void {
+	$path = zfs_autokey_path($dataset);
+	if(is_file($path)):
+		zfs_secure_delete($path);
+		zfs_autokey_sync_rcconf();
+	endif;
+}
+/**
+ *	Set or clear the immutable flag of a directory.
+ *	@param string $flag 'schg' or 'noschg'.
+ *	@param string $path The directory.
+ *	@return bool True on success.
+ */
+function zfs_set_immutable_flag(string $flag,string $path): bool {
+	$descriptors = [0 => ['pipe','r'],1 => ['pipe','w'],2 => ['pipe','w']];
+	$process = @proc_open(['/bin/chflags',$flag,$path],$descriptors,$pipes);
+	if(!is_resource($process)):
+		return false;
+	endif;
+	fclose($pipes[0]);
+	stream_get_contents($pipes[1]);
+	stream_get_contents($pipes[2]);
+	fclose($pipes[1]);
+	fclose($pipes[2]);
+	return proc_close($process) === 0;
+}
+/**
+ *	Is this path an empty directory, which is not a symbolic link?
+ *	@param string $path
+ *	@return bool
+ */
+function zfs_is_empty_directory(string $path): bool {
+	return is_dir($path) && !is_link($path) && !(new FilesystemIterator($path))->valid();
+}
+/**
+ *	Protect the mount points of encrypted datasets which are locked.
+ *	A locked dataset is not mounted, but its mount point stays on the parent dataset, which is not
+ *	encrypted. A service could write there and the data would end up unencrypted. The empty
+ *	directory gets the immutable flag, nothing can be created in it. A later mount is not affected.
+ *	@param string|null $root Full name of a dataset to protect together with the datasets below it, null for all datasets.
+ *	@return int Number of directories which were protected.
+ */
+function zfs_dataset_protect_locked(?string $root = null): int {
+	$args = ['list','-H','-t','filesystem','-o','keystatus,mounted,mountpoint'];
+	if($root !== null):
+		$args = array_merge($args,['-r',$root]);
+	endif;
+	[$rc,$output] = zfs_run($args);
+	$count = 0;
+	if($rc !== 0 || $output === ''):
+		return $count;
+	endif;
+	foreach(explode("\n",$output) as $line):
+		$fields = explode("\t",$line);
+		if(count($fields) !== 3 || $fields[0] !== 'unavailable' || $fields[1] !== 'no' || !str_starts_with($fields[2],'/')):
+			continue;
+		endif;
+		if(zfs_is_empty_directory($fields[2]) && zfs_set_immutable_flag('schg',$fields[2])):
+			$count++;
+		endif;
+	endforeach;
+	return $count;
+}
+/**
+ *	Remove the protection of the mount point of a dataset which does not exist anymore.
+ *	@param string $mountpoint The mount point the dataset had.
+ */
+function zfs_dataset_release_mountpoint(string $mountpoint): void {
+	if(str_starts_with($mountpoint,'/') && zfs_is_empty_directory($mountpoint)):
+		zfs_set_immutable_flag('noschg',$mountpoint);
+	endif;
+}
+/**
+ *	Unmount an encrypted dataset and unload its key.
+ *	Nothing is forced: when something still uses the dataset the key stays loaded.
+ *	@param string $dataset Full name of the dataset, pool/name.
+ *	@return array [bool success, string message]
+ */
+function zfs_dataset_unload_key(string $dataset): array {
+	$error = zfs_dataset_key_precheck($dataset,true) ?? zfs_dataset_unmount_tree($dataset);
+	if($error === null):
+		[$rc,$output] = zfs_run(['unload-key',$dataset]);
+		if($rc !== 0):
+			write_log(sprintf('Error: Failed to unload the key of dataset %s',$dataset));
+			$error = sprintf(gtext('Failed to unload the key: %s'),$output);
+		endif;
+	endif;
+	if($error !== null):
+		return [false,$error];
+	endif;
+	zfs_dataset_protect_locked($dataset);
+	write_log(sprintf('Key unloaded for dataset %s',$dataset));
+	return [true,gtext('The dataset was unmounted and the key was unloaded.')];
+}
+/**
  *	Configure, create and start a ZFS dataset.
  *	@global array $config
  *	@param string $uuid The UUID of the dataset to be configured.
@@ -706,13 +1184,36 @@ function zfs_dataset_configure(string $uuid) {
 	endforeach;
 //	options
 	$mounted = isset($sphere_row['canmount']);
+//	encryption, the key is read from the file where the WebGUI stored it
+	$key_file = '';
+	if(array_key_exists('encryption',$sphere_row) && preg_match('/^aes-(128|192|256)-(ccm|gcm)$|^on$/',$sphere_row['encryption'])):
+		$keyformat = $sphere_row['keyformat'] ?? '';
+		if(!in_array($keyformat,['passphrase','hex'],true) || !zfs_dataset_key_exists($uuid)):
+			zfs_dataset_key_discard($uuid);
+			write_log(sprintf('Error: Cannot create encrypted dataset %s, the key is missing',$fq_filesystem_name));
+			return 1;
+		endif;
+		$key_file = zfs_dataset_key_path($uuid);
+		$a_param[] = '-o';
+		$a_param[] = sprintf('encryption=%s',$sphere_row['encryption']);
+		$a_param[] = '-o';
+		$a_param[] = sprintf('keyformat=%s',$keyformat);
+		$a_param[] = '-o';
+		$a_param[] = 'keylocation=prompt';
+	endif;
 //	add filesystem name
 	$a_param[] = escapeshellarg($fq_filesystem_name);
 //	create dataset
 	$result = 0;
 	$cmd = implode(' ',$a_param);
 	write_log($cmd);
-	$result |= mwexec($cmd,true);
+	if($key_file !== ''):
+//		zfs reads the key from standard input, it is never part of the command line
+		$result |= mwexec(sprintf('%s < %s',$cmd,escapeshellarg($key_file)),true);
+		zfs_dataset_key_discard($uuid);
+	else:
+		$result |= mwexec($cmd,true);
+	endif;
 	if($result != 0):
 		write_log(sprintf('Error: Failed to create dataset %s',$fq_filesystem_name));
 		return $result;
@@ -772,6 +1273,7 @@ function zfs_dataset_destroy(string $uuid,bool $recursively = false) {
 						$a_param[] = '-r';
 					endif;
 //					add filesystem name
+					[$rc_mp,$mountpoint] = zfs_run(['get','-H','-o','value','mountpoint',$fq_filesystem_name]);
 					$a_param[] = escapeshellarg($fq_filesystem_name);
 					$cmd = implode(' ',$a_param);
 					write_log($cmd);
@@ -780,6 +1282,12 @@ function zfs_dataset_destroy(string $uuid,bool $recursively = false) {
 					$result |= mwexec($cmd,true);
 					if($result != 0):
 						write_log(sprintf('Error: Failed to destroy filesystem %s',$fq_filesystem_name));
+					endif;
+					if($result == 0 && $rc_mp === 0):
+						zfs_dataset_release_mountpoint($mountpoint);
+					endif;
+					if($result == 0):
+						zfs_dataset_autokey_forget($fq_filesystem_name);
 					endif;
 					return $result;
 				endif;

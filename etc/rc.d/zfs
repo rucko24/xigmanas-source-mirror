@@ -132,6 +132,28 @@ zfs_poststart()
 		/etc/rc.d/zfskeys start
 		zfs_start
 	fi
+	zfs_protect_locked
+}
+
+# The mount point of an encrypted dataset which is locked is an empty directory
+# on the parent dataset, which is not encrypted. Make it immutable, so that no
+# service can write there. Mounting over it is not affected.
+zfs_protect_locked()
+{
+	local _keystatus _mounted _mountpoint
+
+	zfs list -H -t filesystem -o keystatus,mounted,mountpoint 2>/dev/null | \
+	while IFS="$(printf '\t')" read -r _keystatus _mounted _mountpoint; do
+		if [ "${_keystatus}" = "unavailable" -a "${_mounted}" = "no" ]; then
+			case "${_mountpoint}" in
+				/*)
+					if [ -d "${_mountpoint}" -a ! -L "${_mountpoint}" -a -z "$(ls -A "${_mountpoint}")" ]; then
+						chflags schg "${_mountpoint}"
+					fi
+					;;
+			esac
+		fi
+	done
 }
 
 zfs_stop_jail()
