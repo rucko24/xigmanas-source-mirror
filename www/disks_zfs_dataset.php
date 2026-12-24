@@ -89,6 +89,8 @@ function zfsdataset_process_updatenotification($mode,$data) {
 			$retval |= zfs_dataset_properties($data);
 			break;
 		case UPDATENOTIFY_MODE_DIRTY_CONFIG:
+//			the dataset was never created, drop the key which waits for it
+			zfs_dataset_key_discard($data);
 			$sphere->row_id = arr::search_ex($data,$sphere->grid,$sphere->get_row_identifier());
 			if($sphere->row_id !== false):
 				unset($sphere->grid[$sphere->row_id]);
@@ -138,9 +140,26 @@ switch($page_action):
 endswitch;
 $pgtitle = [gettext('Disks'),gettext('ZFS'),gettext('Datasets'),gettext('Dataset')];
 $record_exists = count($sphere->grid) > 0;
-$a_col_width = ['5%','15%','15%','10%','45%','10%'];
+$a_col_width = ['5%','12%','15%','10%','20%','28%','10%'];
 $n_col_width = count($a_col_width);
 //	prepare additional javascript code
+//	state of the keys of the encrypted datasets, taken from the live system
+$a_keystatus = [];
+foreach($sphere->grid as $r_dataset):
+	if(isset($r_dataset['encryption']) && ($r_dataset['encryption'] !== 'off')):
+//		locked datasets must not let a service write into their empty mount point
+		zfs_dataset_protect_locked();
+		unset($retdat);
+		mwexec2('zfs list -H -t filesystem -o name,keystatus',$retdat);
+		foreach($retdat as $r_line):
+			$a_line = explode("\t",$r_line);
+			if(count($a_line) === 2):
+				$a_keystatus[$a_line[0]] = $a_line[1];
+			endif;
+		endforeach;
+		break;
+	endif;
+endforeach;
 $jcode = $sphere->doj(false);
 if($record_exists):
 	$document = new_page($pgtitle,$sphere->get_scriptname(),'tablesort');
@@ -198,6 +217,7 @@ if($record_exists):
 			insTHwC('lhell',$cop->get_pool()->get_title())->
 			insTHwC('lhell',$cop->get_name()->get_title())->
 			insTHwC('lhell',$cop->get_compression()->get_title())->
+			insTHwC('lhell',gettext('Encryption'))->
 			insTHwC('lhell',$cop->get_description()->get_title())->
 			insTHwC('lhebl sorter-false parser-false',$cop->get_toolbox()->get_title());
 else:
@@ -207,6 +227,7 @@ else:
 			insTHwC('lhell',$cop->get_pool()->get_title())->
 			insTHwC('lhell',$cop->get_name()->get_title())->
 			insTHwC('lhell',$cop->get_compression()->get_title())->
+			insTHwC('lhell',gettext('Encryption'))->
 			insTHwC('lhell',$cop->get_description()->get_title())->
 			insTHwC('lhebl',$cop->get_toolbox()->get_title());
 endif;
@@ -215,6 +236,23 @@ if($record_exists):
 		$notificationmode = updatenotify_get_mode($sphere->get_notifier(),$sphere->get_row_identifier_value());
 		$is_notdirty = (UPDATENOTIFY_MODE_DIRTY != $notificationmode) && (UPDATENOTIFY_MODE_DIRTY_CONFIG != $notificationmode);
 		$is_notprotected = $sphere->is_lock_enabled() ? !(is_bool($test = $sphere->row[$cop->get_protected()->get_name()] ?? false) ? $test : true) : true;
+		$encryption_text = $sphere->row['encryption'] ?? 'off';
+		if($encryption_text !== 'off'):
+			$fq_name = sprintf('%s/%s',$sphere->row['pool'][0] ?? '',$sphere->row['name'] ?? '');
+			$keystatus = $a_keystatus[$fq_name] ?? '';
+			$a_state = [];
+			if($keystatus === 'available'):
+				$a_state[] = gettext('key loaded');
+			elseif($keystatus === 'unavailable'):
+				$a_state[] = gettext('locked');
+			endif;
+			if(is_file(zfs_autokey_path($fq_name))):
+				$a_state[] = gettext('loaded at boot');
+			endif;
+			if(!empty($a_state)):
+				$encryption_text = sprintf('%s (%s)',$encryption_text,implode(', ',$a_state));
+			endif;
+		endif;
 		$tbody->
 			addTR()->
 				push()->
@@ -224,6 +262,7 @@ if($record_exists):
 				insTDwC('lcell',$sphere->row[$cop->get_pool()->get_name()][0] ?? '')->
 				insTDwC('lcell',$sphere->row[$cop->get_name()->get_name()] ?? '')->
 				insTDwC('lcell',$sphere->row[$cop->get_compression()->get_name()] ?? '')->
+				insTDwC('lcell',$encryption_text)->
 				insTDwC('lcell',$sphere->row[$cop->get_description()->get_name()] ?? '')->
 				add_toolbox_area()->
 					ins_toolbox(sphere: $sphere,notprotected: $is_notprotected,notdirty: $is_notdirty)->

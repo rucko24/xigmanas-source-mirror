@@ -42,6 +42,31 @@ use common\arr;
 use common\uuid;
 use gui\document;
 
+function disks_zfs_dataset_edit_fq_name(string $pool,string $name): string {
+	return $pool . '/' . $name;
+}
+/**
+ *	Warning about the key which is stored on the system.
+ */
+function disks_zfs_dataset_edit_autokey_warning(): string {
+	return '<div><font color="red"><b>' . htmlspecialchars(gettext('Warning')) . '</b></font>: '
+		. htmlspecialchars(gettext('The key is stored in a file on this system, readable only by root. Whoever gets the whole system gets the key too. The data is only protected against the loss of the disks.')) . '</div>';
+}
+/**
+ *	Rows to store the key for the boot, or to delete it.
+ *	@param bool $active The key is stored already.
+ *	@param bool $ask_key Show the field for the key, which is not needed when the key was just entered above.
+ */
+function disks_zfs_dataset_edit_autokey_rows(bool $active,bool $ask_key = true): void {
+	if($active):
+		$text = '<div>' . htmlspecialchars(gettext('The key is stored on this system and it is loaded at boot.')) . '</div>'
+			. '<div><button type="submit" name="submit" value="autokey_off" id="button_autokey_off" class="formbtn" onclick="return confirm(\'' . htmlspecialchars(addslashes(gettext('The stored key will be deleted and the dataset will stay locked after a reboot until you load the key. Continue?'))) . '\');">' . htmlspecialchars(gettext('Delete the stored key')) . '</button></div>';
+		html_text2('autokey_state',gettext('At boot'),$text);
+	elseif($ask_key):
+		html_passwordbox2('autokey_secret',gettext('Load at boot'),'',gettext('Enter the key to store it and load it at boot.') . disks_zfs_dataset_edit_autokey_warning(),false,40);
+		html_text2('autokey_on',gettext('Store the key'),'<button type="submit" name="submit" value="autokey_on" id="button_autokey_on" class="formbtn">' . htmlspecialchars(gettext('Store the key and load it at boot')) . '</button>');
+	endif;
+}
 function disks_zfs_dataset_edit_get_sphere() {
 	global $config;
 
@@ -72,9 +97,8 @@ function disks_zfs_dataset_edit_get_sphere() {
 			'mode' => '0777'
 		],
 		'encryption' => 'off',
-		'keyformat' => 'none',
-		'keylocation' => 'none',
-		'pbkdf2iters' => '0'
+		'keyformat' => 'passphrase',
+		'keylocation' => 'prompt'
 	];
 	$sphere->grid = &arr::make_branch($config,'zfs','datasets','dataset');
 	if(!empty($sphere->grid)):
@@ -110,6 +134,42 @@ if($action !== false):
 			endif;
 			$sphere->row[$sphere->get_row_identifier()] = $id;
 			$mode_page = PAGE_MODE_POST;
+			break;
+		case 'loadkey':
+		case 'unloadkey':
+		case 'autokey_on':
+		case 'autokey_off':
+			$id = filter_input(INPUT_POST,$sphere->get_row_identifier(),FILTER_UNSAFE_RAW,['flags' => FILTER_REQUIRE_SCALAR,'options' => ['default' => false]]);
+			if($id === false || !uuid::is_v4($id)):
+				header($sphere->get_parent()->get_location());
+				exit;
+			endif;
+			$row_id = arr::search_ex($id,$sphere->grid,$sphere->get_row_identifier());
+//			only for a dataset which exists, not for one that is waiting to be created
+			if($row_id === false || updatenotify_get_mode($sphere->get_notifier(),$id) === UPDATENOTIFY_MODE_NEW):
+				header($sphere->get_parent()->get_location());
+				exit;
+			endif;
+			$dataset = disks_zfs_dataset_edit_fq_name($sphere->grid[$row_id]['pool'][0],$sphere->grid[$row_id]['name']);
+			if($action === 'loadkey'):
+				$key_secret = filter_input(INPUT_POST,'loadkey_secret',FILTER_UNSAFE_RAW,['flags' => FILTER_REQUIRE_SCALAR,'options' => ['default' => '']]);
+				$key_result = zfs_dataset_load_key($dataset,$key_secret);
+				if($key_result[0] && filter_input(INPUT_POST,'loadkey_store',FILTER_VALIDATE_BOOLEAN)):
+					$store_result = zfs_dataset_autokey_enable($dataset,$key_secret);
+					$key_result = [$store_result[0],$key_result[1] . ' ' . $store_result[1]];
+				endif;
+			elseif($action === 'autokey_on'):
+				$key_secret = filter_input(INPUT_POST,'autokey_secret',FILTER_UNSAFE_RAW,['flags' => FILTER_REQUIRE_SCALAR,'options' => ['default' => '']]);
+				$key_result = zfs_dataset_autokey_enable($dataset,$key_secret);
+			elseif($action === 'autokey_off'):
+				$key_result = zfs_dataset_autokey_disable($dataset);
+			else:
+				$key_result = zfs_dataset_unload_key($dataset);
+			endif;
+//			show the result on the page after a redirect, so that reloading the page does not repeat the action
+			$_SESSION['zfs_dataset_key_result'] = $key_result;
+			header(sprintf('Location: %s?submit=edit&%s=%s',$sphere->get_scriptname(),$sphere->get_row_identifier(),$id));
+			exit;
 			break;
 		default:
 			header($sphere->get_parent()->get_location());
@@ -159,6 +219,33 @@ if(empty($a_pool)):
 else:
 	arr::sort_key($a_pool,'name');
 endif;
+$l_encryption = [
+	'off' => gettext('No encryption'),
+	'on' => gettext('Use default encryption cipher suite'),
+	'aes-128-ccm' => gettext('Use aes-128-ccm encryption cipher suite'),
+	'aes-192-ccm' => gettext('Use aes-192-ccm encryption cipher suite'),
+	'aes-256-ccm' => gettext('Use aes-256-ccm encryption cipher suite'),
+	'aes-128-gcm' => gettext('Use aes-128-gcm encryption cipher suite'),
+	'aes-192-gcm' => gettext('Use aes-192-gcm encryption cipher suite'),
+	'aes-256-gcm' => gettext('Use aes-256-gcm encryption cipher suite')
+];
+$t_keyformat = gettext('Key format');
+$l_keyformat = [
+	'raw' => gettext('Raw Key'),
+	'hex' => gettext('Hex Key'),
+	'passphrase' => gettext('Passphrase')
+];
+//	a raw key is 32 bytes of binary data and cannot be typed into a form
+$l_keyformat_input = [
+	'passphrase' => gettext('Passphrase'),
+	'hex' => gettext('Hex key (64 hexadecimal characters)')
+];
+$l_keylocation = [
+	'prompt' => gettext('Prompt'),
+	'file' => gettext('File'),
+	'https' => gettext('HTTPS'),
+	'http' => gettext('HTTP')
+];
 $sphere->row_id = arr::search_ex($sphere->row[$sphere->get_row_identifier()],$sphere->grid,$sphere->get_row_identifier());
 //	determine record update mode
 $mode_updatenotify = updatenotify_get_mode($sphere->get_notifier(),$sphere->row[$sphere->get_row_identifier()]); // get updatenotify mode
@@ -211,12 +298,9 @@ switch($mode_page):
 		$sphere->row['reservation'] = $sphere->row_default['reservation'];
 		$sphere->row['desc'] = $sphere->row_default['desc'];
 		$sphere->row['accessrestrictions'] = $sphere->row_default['accessrestrictions'];
-/*
 		$sphere->row['encryption'] = $sphere->row_default['encryption'];
 		$sphere->row['keyformat'] = $sphere->row_default['keyformat'];
 		$sphere->row['keylocation'] = $sphere->row_default['keylocation'];
-		$sphere->row['pbkdf2iters'] = $sphere->row_default['pbkdf2iters'];
-*/
 		break;
 	case PAGE_MODE_CLONE:
 		$sphere->row['name'] = filter_input(INPUT_POST,'name',FILTER_UNSAFE_RAW,['flags' => FILTER_REQUIRE_SCALAR,'options' => ['default' => $sphere->row_default['name']]]);
@@ -267,6 +351,9 @@ switch($mode_page):
 			endforeach;
 		endif;
 		$sphere->row['accessrestrictions']['mode'] = sprintf( "%04o",$helpinghand);
+		$sphere->row['encryption'] = $sphere->row_default['encryption'];
+		$sphere->row['keyformat'] = $sphere->row_default['keyformat'];
+		$sphere->row['keylocation'] = $sphere->row_default['keylocation'];
 //		adjust page mode
 		$mode_page = PAGE_MODE_ADD;
 		break;
@@ -289,6 +376,9 @@ switch($mode_page):
 		$sphere->row['accessrestrictions']['owner'] = $sphere->grid[$sphere->row_id]['accessrestrictions']['owner'];
 		$sphere->row['accessrestrictions']['group'] = $sphere->grid[$sphere->row_id]['accessrestrictions']['group'][0];
 		$sphere->row['accessrestrictions']['mode'] = $sphere->grid[$sphere->row_id]['accessrestrictions']['mode'];
+		$sphere->row['encryption'] = $sphere->grid[$sphere->row_id]['encryption'] ?? $sphere->row_default['encryption'];
+		$sphere->row['keyformat'] = $sphere->grid[$sphere->row_id]['keyformat'] ?? $sphere->row_default['keyformat'];
+		$sphere->row['keylocation'] = $sphere->grid[$sphere->row_id]['keylocation'] ?? $sphere->row_default['keylocation'];
 		switch($mode_record):
 			case RECORD_NEW_MODIFY:
 				$sphere->row['casesensitivity'] = $sphere->grid[$sphere->row_id]['casesensitivity'];
@@ -324,10 +414,19 @@ switch($mode_page):
 				$sphere->row['name'] = filter_input(INPUT_POST,'name',FILTER_UNSAFE_RAW,['flags' => FILTER_REQUIRE_SCALAR,'options' => ['default' => '']]);
 				$sphere->row['pool'] = filter_input(INPUT_POST,'pool',FILTER_UNSAFE_RAW,['flags' => FILTER_REQUIRE_SCALAR,'options' => ['default' => '']]);
 				$sphere->row['casesensitivity'] = filter_input(INPUT_POST,'casesensitivity',FILTER_UNSAFE_RAW,['flags' => FILTER_REQUIRE_SCALAR,'options' => ['default' => '']]);
+				$sphere->row['encryption'] = filter_input(INPUT_POST,'encryption',FILTER_UNSAFE_RAW,['flags' => FILTER_REQUIRE_SCALAR,'options' => ['default' => $sphere->row_default['encryption']]]);
+				$sphere->row['keyformat'] = filter_input(INPUT_POST,'keyformat',FILTER_UNSAFE_RAW,['flags' => FILTER_REQUIRE_SCALAR,'options' => ['default' => $sphere->row_default['keyformat']]]);
+				$sphere->row['keylocation'] = $sphere->row_default['keylocation'];
+//				the key is never part of the configuration, it is kept apart until the dataset is created
+				$key_secret = filter_input(INPUT_POST,'keysecret',FILTER_UNSAFE_RAW,['flags' => FILTER_REQUIRE_SCALAR,'options' => ['default' => '']]);
+				$key_secret_confirm = filter_input(INPUT_POST,'keysecret_confirm',FILTER_UNSAFE_RAW,['flags' => FILTER_REQUIRE_SCALAR,'options' => ['default' => '']]);
 				break;
 			case RECORD_MODIFY:
 				$sphere->row['name'] = $sphere->grid[$sphere->row_id]['name'];
 				$sphere->row['pool'] = $sphere->grid[$sphere->row_id]['pool'][0];
+				$sphere->row['encryption'] = $sphere->grid[$sphere->row_id]['encryption'] ?? $sphere->row_default['encryption'];
+				$sphere->row['keyformat'] = $sphere->grid[$sphere->row_id]['keyformat'] ?? $sphere->row_default['keyformat'];
+				$sphere->row['keylocation'] = $sphere->grid[$sphere->row_id]['keylocation'] ?? $sphere->row_default['keylocation'];
 				break;
 		endswitch;
 //		Input validation
@@ -393,12 +492,47 @@ switch($mode_page):
 				endif;
 			endif;
 		endif;
+//		encryption: only when a dataset is created, ZFS cannot change it afterwards
+		if($prerequisites_ok && empty($input_errors) && $isrecordnewornewmodify):
+			if(!array_key_exists($sphere->row['encryption'],$l_encryption)):
+				$input_errors[] = sprintf(gtext("The attribute '%s' contains invalid characters."),gtext('Encryption'));
+			elseif($sphere->row['encryption'] !== 'off'):
+				if(!array_key_exists($sphere->row['keyformat'],$l_keyformat_input)):
+					$input_errors[] = sprintf(gtext("The attribute '%s' contains invalid characters."),$t_keyformat);
+				elseif(!zfs_pool_has_encryption_feature($sphere->row['pool'])):
+					$input_errors[] = sprintf(gtext("The pool '%s' cannot create encrypted datasets. Activate the encryption feature in Disks > ZFS > Pools > Tools first."),$sphere->row['pool']);
+				else:
+					$key_pending = zfs_dataset_key_exists($sphere->row[$sphere->get_row_identifier()]);
+					if($key_secret === '' && $key_secret_confirm === '' && $isrecordnewmodify && $key_pending):
+//						nothing typed, keep the key which was entered before
+					elseif($key_secret !== $key_secret_confirm):
+						$input_errors[] = gtext('The key and its confirmation do not match.');
+					else:
+						$input_errors = array_merge($input_errors,zfs_dataset_key_validate($sphere->row['keyformat'],$key_secret));
+					endif;
+				endif;
+			endif;
+		endif;
 		if($prerequisites_ok && empty($input_errors)):
 //			convert listtags to arrays
 			$helpinghand = $sphere->row['pool'];
 			$sphere->row['pool'] = [$helpinghand];
 			$helpinghand = $sphere->row['accessrestrictions']['group'];
 			$sphere->row['accessrestrictions']['group'] = [$helpinghand];
+			if($isrecordnewornewmodify):
+				if($sphere->row['encryption'] === 'off'):
+					unset($sphere->row['keyformat'],$sphere->row['keylocation']);
+					zfs_dataset_key_discard($sphere->row[$sphere->get_row_identifier()]);
+				elseif($key_secret !== ''):
+					if(!zfs_dataset_key_store($sphere->row[$sphere->get_row_identifier()],$key_secret)):
+						$input_errors[] = gtext('Failed to store the key temporarily.');
+					endif;
+				endif;
+			elseif($sphere->row['encryption'] === 'off'):
+				unset($sphere->row['keyformat'],$sphere->row['keylocation']);
+			endif;
+		endif;
+		if($prerequisites_ok && empty($input_errors)):
 			if($isrecordnew):
 				$sphere->grid[] = $sphere->row;
 				updatenotify_set($sphere->get_notifier(),UPDATENOTIFY_MODE_NEW,$sphere->row[$sphere->get_row_identifier()]);
@@ -488,33 +622,30 @@ $l_groups = [];
 foreach(system_get_group_list() as $r_key => $r_value):
 	$l_groups[$r_key] = $r_key;
 endforeach;
-$l_encryption = [
-	'off' => gettext('No encryption'),
-	'on' => gettext('Use default encryption cipher suite'),
-	'aes-128-ccm' => gettext('Use aes-128-ccm encryption cipher suite'),
-	'aes-192-ccm' => gettext('Use aes-192-ccm encryption cipher suite'),
-	'aes-256-ccm' => gettext('Use aes-256-ccm encryption cipher suite'),
-	'aes-128-gcm' => gettext('Use aes-128-gcm encryption cipher suite'),
-	'aes-192-gcm' => gettext('Use aes-192-gcm encryption cipher suite'),
-	'aes-256-gcm' => gettext('Use aes-256-gcm encryption cipher suite')
-];
-$l_keyformat = [
-	'raw' => gettext('Raw Key'),
-	'hex' => gettext('Hex Key'),
-	'passphrase' => gettext('Passphrase')
-];
-$l_keylocation = [
-	'prompt' => gettext('Prompt'),
-	'file' => gettext('File'),
-	'https' => gettext('HTTPS'),
-	'http' => gettext('HTTP')
-];
 //	Calculate value of access right checkboxes, contains a) 0 for not checked or b) the required bit mask value
 $mode_access = [];
 $helpinghand = octdec($sphere->row['accessrestrictions']['mode']);
 for($i = 0; $i < 9; $i++):
 	$mode_access[$i] = $helpinghand & (1 << $i);
 endfor;
+//	result of loading or unloading a key
+$key_message = '';
+if(isset($_SESSION['zfs_dataset_key_result']) && is_array($_SESSION['zfs_dataset_key_result'])):
+	[$key_success,$key_text] = $_SESSION['zfs_dataset_key_result'];
+	unset($_SESSION['zfs_dataset_key_result']);
+	if($key_success):
+		$key_message = htmlspecialchars((string)$key_text);
+	else:
+		$input_errors[] = htmlspecialchars((string)$key_text);
+	endif;
+endif;
+//	state of the key of an existing encrypted dataset
+$key_state = null;
+$autokey_active = false;
+if($isrecordmodify && ($sphere->row['encryption'] !== 'off') && !empty($sphere->row['pool']) && !empty($sphere->row['name'])):
+	$key_state = zfs_dataset_key_info(disks_zfs_dataset_edit_fq_name($sphere->row['pool'],$sphere->row['name']));
+	$autokey_active = ($key_state !== null) && zfs_dataset_autokey_active(disks_zfs_dataset_edit_fq_name($sphere->row['pool'],$sphere->row['name']));
+endif;
 $pgtitle = [gtext('Disks'),gtext('ZFS'),gtext('Datasets'),gtext('Dataset'),$isrecordnew ? gtext('Add') : gtext('Edit')];
 include 'fbegin.inc';
 $sphere->doj();
@@ -540,6 +671,9 @@ $document->render();
 <?php
 	if(!empty($errormsg)):
 		print_error_box($errormsg);
+	endif;
+	if($key_message !== ''):
+		print_info_box($key_message);
 	endif;
 	if(!empty($input_errors)):
 		print_input_errors($input_errors);
@@ -592,6 +726,128 @@ $document->render();
 ?>
 		</tbody>
 	</table>
+	<table class="area_data_settings">
+		<colgroup>
+			<col class="area_data_settings_col_tag">
+			<col class="area_data_settings_col_data">
+		</colgroup>
+		<thead>
+<?php
+			html_titleline2(gettext('Encryption'));
+?>
+		</thead>
+		<tbody>
+<?php
+			if($isrecordnewornewmodify):
+				html_combobox2('encryption',gettext('Encryption'),$sphere->row['encryption'],$l_encryption,gettext('Encryption can only be chosen when the dataset is created. It cannot be changed afterwards. The pool needs the encryption feature, which can be activated in Disks > ZFS > Pools > Tools.'),true,false,'encryption_change()');
+				$helpinghand = '<div>' . gettext('Format of the key. A passphrase needs 8 to 512 characters.') . '</div>'
+					. '<div>' . gettext('A hex key has exactly 64 characters, only the digits 0-9 and the letters a-f, for example:') . ' <code>0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef</code></div>'
+					. '<div>' . gettext('Do not use the example. To get a random hex key, run this command in a shell:') . ' <code>openssl rand -hex 32</code></div>';
+				html_radiobox2('keyformat',$t_keyformat,$sphere->row['keyformat'],$l_keyformat_input,$helpinghand,true);
+				$is_https = isset($_SERVER['HTTPS']) && is_string($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== '' && strtolower($_SERVER['HTTPS']) !== 'off';
+				$helpinghand = '';
+				if(!$is_https):
+					$helpinghand .= '<div><b><font color="red">' . gettext('WARNING') . '</font>: '
+						. gettext('This page was not opened over HTTPS. The key would travel unencrypted over the network. Use HTTPS (System > General > WebGUI) before you enter a key.')
+						. '</b></div>';
+				endif;
+				$helpinghand .= '<div>' . gettext('The key is not stored in the configuration. Keep it safe: without it the data cannot be recovered.') . '</div>';
+				if($isrecordnewmodify && zfs_dataset_key_exists($sphere->row[$sphere->get_row_identifier()])):
+					$helpinghand .= '<div>' . gettext('A key was already entered. Leave both fields empty to keep it.') . '</div>';
+				endif;
+				$helpinghand .= '<div><input type="button" id="keygen" class="formbtn" value="' . htmlspecialchars(gettext('Generate a random hex key')) . '" onclick="generate_random_key();"/> '
+					. gettext('The key is not shown. It is copied to the clipboard.') . ' <span id="keygen_msg"></span></div>';
+				html_passwordconfbox2('keysecret','keysecret_confirm',gettext('Key'),'','',$helpinghand,false,40,false,gettext('Key'),gettext('Confirm key'));
+			else:
+				$helpinghand = $l_encryption[$sphere->row['encryption']] ?? $sphere->row['encryption'];
+				html_text2('encryption_info',gettext('Encryption'),$helpinghand);
+				if($sphere->row['encryption'] !== 'off'):
+					$helpinghand = $l_keyformat[$sphere->row['keyformat']] ?? $sphere->row['keyformat'];
+					html_text2('keyformat_info',$t_keyformat,$helpinghand);
+				endif;
+				if($key_state !== null):
+					if($key_state['encryptionroot'] !== disks_zfs_dataset_edit_fq_name($sphere->row['pool'],$sphere->row['name'])):
+						html_text2('keystate',gettext('Key'),sprintf(gettext("The key of this dataset is managed by '%s'."),$key_state['encryptionroot']));
+					elseif($key_state['keystatus'] === 'available'):
+						$helpinghand = '<div>' . gettext('The key is loaded and the data can be used.') . '</div>'
+							. '<div><button type="submit" name="submit" value="unloadkey" id="button_unloadkey" class="formbtn" onclick="return confirm(\'' . htmlspecialchars(addslashes(gettext('The dataset will be unmounted and the key unloaded. Continue?'))) . '\');">' . htmlspecialchars(gettext('Unmount and unload key')) . '</button></div>';
+						html_text2('keystate',gettext('Key'),$helpinghand);
+						disks_zfs_dataset_edit_autokey_rows($autokey_active);
+					else:
+						$helpinghand = '<div><b><font color="red">' . gettext('Locked') . '</font></b>: ' . gettext('The data cannot be used until the key is loaded.') . '</div>';
+						html_text2('keystate',gettext('Key'),$helpinghand);
+						html_passwordbox2('loadkey_secret',gettext('Enter the key'),'',gettext('The passphrase or the hex key. It is not stored. The dataset is mounted when the key is loaded.'),false,40);
+						if(!$autokey_active):
+							html_checkbox2('loadkey_store',gettext('At boot'),false,gettext('Also load this key automatically at boot.'),disks_zfs_dataset_edit_autokey_warning(),false);
+						endif;
+						html_text2('keyload',gettext('Load key'),'<button type="submit" name="submit" value="loadkey" id="button_loadkey" class="formbtn">' . htmlspecialchars(gettext('Load key and mount')) . '</button>');
+						disks_zfs_dataset_edit_autokey_rows($autokey_active,false);
+					endif;
+				endif;
+			endif;
+?>
+		</tbody>
+	</table>
+<?php
+	if($isrecordnewornewmodify):
+?>
+	<script>
+	function encryption_change() {
+		var off = (document.getElementById('encryption').value === 'off');
+		var names = ['keyformat','keysecret','keysecret_confirm'];
+		for (var i = 0; i < names.length; i++) {
+			var list = document.getElementsByName(names[i]);
+			for (var j = 0; j < list.length; j++) { list[j].disabled = off; }
+		}
+		document.getElementById('keygen').disabled = off;
+	}
+	function generate_random_key() {
+		var bytes = new Uint8Array(32);
+		window.crypto.getRandomValues(bytes);
+		var key = '';
+		for (var i = 0; i < bytes.length; i++) { key += ('0' + bytes[i].toString(16)).slice(-2); }
+		var fields = [document.getElementsByName('keysecret')[0],document.getElementsByName('keysecret_confirm')[0]];
+		for (var j = 0; j < fields.length; j++) { fields[j].type = 'password'; fields[j].value = key; }
+		var formats = document.getElementsByName('keyformat');
+		for (var k = 0; k < formats.length; k++) { formats[k].checked = (formats[k].value === 'hex'); }
+		copy_to_clipboard(key,function(copied) {
+			var message = document.getElementById('keygen_msg');
+			message.style.color = 'red';
+			message.style.fontWeight = 'bold';
+			if (copied) {
+				message.textContent = <?=json_encode(gettext('Key copied. Paste it into a safe place before you save.'));?>;
+			} else {
+//				the key could not be copied and would be lost, show it as a last resort
+				for (var m = 0; m < fields.length; m++) { fields[m].type = 'text'; }
+				message.textContent = <?=json_encode(gettext('The key could not be copied. Copy it from the fields now and keep it in a safe place.'));?>;
+			}
+		});
+	}
+	function copy_to_clipboard(text,done) {
+		if (navigator.clipboard && window.isSecureContext) {
+			navigator.clipboard.writeText(text).then(function() { done(true); },function() { done(copy_with_selection(text)); });
+		} else {
+			done(copy_with_selection(text));
+		}
+	}
+	function copy_with_selection(text) {
+		var area = document.createElement('textarea');
+		area.value = text;
+		area.setAttribute('readonly','');
+		area.style.position = 'fixed';
+		area.style.opacity = '0';
+		document.body.appendChild(area);
+		area.select();
+		var copied = false;
+		try { copied = document.execCommand('copy'); } catch (e) { copied = false; }
+		document.body.removeChild(area);
+		return copied;
+	}
+	encryption_change();
+	</script>
+<?php
+	endif;
+?>
 	<table class="area_data_settings">
 		<colgroup>
 			<col class="area_data_settings_col_tag">
