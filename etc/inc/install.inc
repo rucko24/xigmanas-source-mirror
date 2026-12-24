@@ -555,6 +555,11 @@ function install_backup_config(string $disk) {
 			return 1;
 		endif;
 	endforeach;
+//	Key of the two-factor secrets in config.xml, without it nobody can log in with a code
+	if(file_exists("{$mnt_cf_disk}/conf/totp.key") && 1 == mwexec("/bin/cp -p {$mnt_cf_disk}/conf/totp.key {$tmp_cf_bak}")):
+		write_console("Error: Failed to backup the configuration file! (totp.key)\n");
+		return 1;
+	endif;
 	if(file_exists("{$mnt_cf_disk}/boot.config") && 1 == mwexec("/bin/cp -p {$mnt_cf_disk}/boot.config {$tmp_cf_bak}")):
 		write_console("Error: Failed to backup the configuration file!\n");
 		return 1;
@@ -599,6 +604,10 @@ function install_restore_config(string $disk) {
 			return 1;
 		endif;
 	endforeach;
+	if(file_exists("{$tmp_cf_bak}/totp.key") && 1 == mwexec("/bin/cp -p {$tmp_cf_bak}/totp.key {$mnt_cf_disk}/conf")):
+		write_console("Error: Failed to restore the configuration file! (totp.key)\n");
+		return 1;
+	endif;
 	if(file_exists("{$tmp_cf_bak}/boot.config")):
 		if(1 == mwexec("/bin/cp -p {$tmp_cf_bak}/boot.config {$mnt_cf_disk}/")):
 			write_console("Error: Failed to restore the configuration file!(boot.config)\n");
