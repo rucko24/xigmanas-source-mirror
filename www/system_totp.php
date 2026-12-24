@@ -267,6 +267,19 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'):
 //			unknown button, show the page again
 			break;
 	endswitch;
+//	errors and messages are shown after a redirect, so that F5 does not send the form again
+//	(and does not count one more wrong password); the recovery codes are shown at once, only this time
+	if(!is_array($new_codes) && (!empty($input_errors) || $savemsg !== '')):
+		$_SESSION['totp_flash'] = ['errors' => $input_errors,'message' => $savemsg];
+		header($sphere_header);
+		exit;
+	endif;
+endif;
+$flash = $_SESSION['totp_flash'] ?? null;
+unset($_SESSION['totp_flash']);
+if(is_array($flash)):
+	$input_errors = array_values(array_filter(is_array($flash['errors'] ?? null) ? $flash['errors'] : [],'is_string'));
+	$savemsg = is_string($flash['message'] ?? null) ? $flash['message'] : '';
 endif;
 $setup = $_SESSION['totp_setup'] ?? null;
 $ntp_enabled = !empty($config['system']['ntp']['enable']);
