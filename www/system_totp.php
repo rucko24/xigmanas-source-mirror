@@ -91,6 +91,24 @@ function totpLogoDataUri(): ?string {
 /**
  *	Check the password of the logged in account, the same way as the login page does.
  */
+function totpQrHtml(string $secret,string $name): string {
+//	the QR code of the set up as html; error correction level Q, so that the logo in the middle does not matter
+	$uri = Totp::otpauthUri($secret,$name,system_get_hostname());
+	$logo = null;
+	$matrix = QrCode::encode($uri,QrCode::LEVEL_Q);
+	if($matrix !== null):
+		$logo = totpLogoDataUri();
+	else:
+		$matrix = QrCode::encode($uri);
+	endif;
+	if($matrix === null):
+		return '';
+	endif;
+	return '<div style="text-align:center;padding:8px 0;"><div style="background:#fff;display:inline-block;padding:10px;line-height:0;border-radius:18px;box-shadow:0 4px 16px rgba(0,0,0,0.28);">' . QrCode::toSvg($matrix,5,4,$logo,true) . '</div></div>';
+}
+function totpKeyText(string $secret): string {
+	return trim(chunk_split($secret,4,' '));
+}
 function totpCheckPassword(string $uid,string $name,string $password): bool {
 	global $config;
 
@@ -171,6 +189,25 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'):
 			endif;
 			header($sphere_header);
 			exit;
+		case 'randomize':
+//			another secret (and QR code) for the same set up; the count of wrong codes is kept
+			$setup = $_SESSION['totp_setup'] ?? null;
+			if(!$enabled && is_array($setup)):
+				$_SESSION['totp_setup'] = ['secret' => Totp::generateSecret(),'tries' => (int)($setup['tries'] ?? 0)];
+			endif;
+			if(($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'fetch'):
+//				the page asks in the background: send only the new image and key
+				header('Content-Type: application/json');
+				if(!$enabled && is_array($_SESSION['totp_setup'] ?? null)):
+					echo json_encode(['qr' => totpQrHtml($_SESSION['totp_setup']['secret'],$name),'key' => totpKeyText($_SESSION['totp_setup']['secret'])]);
+				else:
+					http_response_code(409);
+					echo '{}';
+				endif;
+				exit;
+			endif;
+			header($sphere_header);
+			exit;
 		case 'confirm':
 			$setup = $_SESSION['totp_setup'] ?? null;
 			if($enabled || !is_array($setup) || !is_string($setup['secret'] ?? null)):
@@ -230,10 +267,24 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'):
 //			unknown button, show the page again
 			break;
 	endswitch;
+//	errors and messages are shown after a redirect, so that F5 does not send the form again
+//	(and does not count one more wrong password); the recovery codes are shown at once, only this time
+	if(!is_array($new_codes) && (!empty($input_errors) || $savemsg !== '')):
+		$_SESSION['totp_flash'] = ['errors' => $input_errors,'message' => $savemsg];
+		header($sphere_header);
+		exit;
+	endif;
+endif;
+$flash = $_SESSION['totp_flash'] ?? null;
+unset($_SESSION['totp_flash']);
+if(is_array($flash)):
+	$input_errors = array_values(array_filter(is_array($flash['errors'] ?? null) ? $flash['errors'] : [],'is_string'));
+	$savemsg = is_string($flash['message'] ?? null) ? $flash['message'] : '';
 endif;
 $setup = $_SESSION['totp_setup'] ?? null;
 $ntp_enabled = !empty($config['system']['ntp']['enable']);
 $pgtitle = [gtext('System'),gtext('Two-factor authentication')];
+$pglocalheader = '<script src="js/totp.js"></script>';
 include_once 'fbegin.inc';
 ?>
 <script>
@@ -290,32 +341,20 @@ $(window).on("load",function() {
 				html_text2('status',gtext('Status'),gtext('Disabled.'));
 			endif;
 			if(is_array($setup) && !is_array($new_codes)):
-				$issuer = system_get_hostname();
-				$uri = Totp::otpauthUri($setup['secret'],$name,$issuer);
-//				error correction level Q, so that the logo in the middle does not matter
-				$logo = null;
-				$matrix = QrCode::encode($uri,QrCode::LEVEL_Q);
-				if($matrix !== null):
-					$logo = totpLogoDataUri();
-				else:
-					$matrix = QrCode::encode($uri);
-				endif;
 ?>
 			<tr>
 				<td class="celltag"><?=gtext('Authentication app');?></td>
 				<td class="celldata">
 					<p><?=gtext('Scan this image with an authentication app (for example FreeOTP, Aegis, Google Authenticator or Microsoft Authenticator), then enter the code that the app shows.');?></p>
 <?php
-				if($matrix !== null):
-					echo '<div style="text-align:center;padding:8px 0;"><div style="background:#fff;display:inline-block;padding:10px;line-height:0;border-radius:18px;box-shadow:0 4px 16px rgba(0,0,0,0.28);">',QrCode::toSvg($matrix,5,4,$logo,true),'</div></div>';
-				endif;
+				echo '<div id="totp_qr">',totpQrHtml($setup['secret'],$name),'</div>';
 ?>
 				</td>
 			</tr>
 			<tr>
 				<td class="celltag"><?=gtext('Setup key');?></td>
 				<td class="celldata">
-					<code style="font-size:1.2em;"><?=htmlspecialchars(trim(chunk_split($setup['secret'],4,' ')));?></code><br/>
+					<code id="totp_key" style="font-size:1.2em;"><?=htmlspecialchars(totpKeyText($setup['secret']));?></code><br/>
 					<?=gtext('If you cannot scan the image, enter this key in the app (type: time based).');?>
 				</td>
 			</tr>
@@ -347,6 +386,8 @@ $(window).on("load",function() {
 	<div id="submit">
 <?php
 		echo html_button('confirm',gtext('Enable'));
+//		same look as html_button(), but without the browser check of the required fields
+		echo '<button name="submit" type="submit" class="formbtn" value="randomize" id="button_randomize" formnovalidate="formnovalidate">' . htmlspecialchars(gtext('Randomize')) . '</button>';
 		echo html_button('cancel',gtext('Cancel'));
 ?>
 	</div>
