@@ -13,7 +13,13 @@ NO_BUILD=	yes
 NO_PKG_REGISTER= yes
 #ALWAYS_BUILD_DEPENDS= yes
 DEPENDS_TARGET=	clean build stage
+# CVE-2025-15366 (imaplib) and CVE-2025-15367 (poplib) are not fixed in the
+# python 3.12 branch. files/security holds backports of the upstream fixes.
+# The version number stays the same, so the vulnerability check of the
+# lang/python312 port has to be disabled too. Remove this and files/security
+# when a fixed version is available.
 DISABLE_VULNERABILITIES=yes
+DEPENDS_ARGS+=	DISABLE_VULNERABILITIES=yes EXTRA_PATCHES=${.CURDIR}/files/security
 
 BUILD_DEPENDS=	${NONEXISTENT}:lang/python312
 DEP_STAGEDIR=	${PORTSDIR}/lang/python312/work/stage
