@@ -31,32 +31,70 @@
 	of XigmaNAS®, either expressed or implied.
 */
 
-// Two-factor authentication page (system_totp.php):
-// "Randomize" asks the server for a new key in the background and replaces the QR code
-// and the key on the page. Without fetch() the button just sends the form.
-$(window).on("load",function() {
-	$("#button_randomize").click(function(event) {
-		if(!window.fetch) {
+// Two-factor authentication page (system_totp.php).
+// Enable (start of the set up), Randomize and Cancel ask the server in the background and
+// replace only the content of the form, so the page is not loaded again. "Randomize" gets
+// just the new QR code and key. Without fetch() the buttons send the form as usual.
+$(function() {
+	var form = $("#iform");
+
+//	send an action of the page; the anti-CSRF token is sent, the password fields are not
+	var send = function(action, headers) {
+		var data = new FormData();
+		data.append("submit", action);
+		data.append("authtoken", form.find("input[name=authtoken]").val());
+		return fetch(window.location.href, {
+			method: "POST",
+			body: data,
+			credentials: "same-origin",
+			headers: headers
+		}).then(function(response) {
+			if (!response.ok) {
+				throw new Error("status " + response.status);
+			}
+			return response;
+		});
+	};
+
+//	something went wrong: show the page again, with whatever the server has now
+	var reload = function() {
+		window.location.reload();
+	};
+
+//	the server answers with a redirect to the page; take the form out of it
+	var replaceForm = function(action) {
+		return function(event) {
+			if (!window.fetch) {
+				return;
+			}
+			event.preventDefault();
+			$(this).prop("disabled", true);
+			send(action, {}).then(function(response) {
+				return response.text();
+			}).then(function(html) {
+				var content = new DOMParser().parseFromString(html, "text/html").getElementById("iform");
+				if (content === null) {
+					throw new Error("no form");
+				}
+				form.html(content.innerHTML);
+			}).catch(reload);
+		};
+	};
+
+	$(document).on("click", "#button_setup", replaceForm("setup"));
+	$(document).on("click", "#button_cancel", replaceForm("cancel"));
+	$(document).on("click", "#button_randomize", function(event) {
+		if (!window.fetch) {
 			return;
 		}
 		event.preventDefault();
-		var button = $(this).prop("disabled",true);
-		var data = new FormData();
-		data.append("submit","randomize");
-//		the anti-CSRF token of the page; the password fields of the form are not sent
-		data.append("authtoken",$("#iform input[name=authtoken]").val());
-		fetch(window.location.href,{method:"POST",body:data,credentials:"same-origin",headers:{"X-Requested-With":"fetch"}}).then(function(response) {
-			if(!response.ok) {
-				throw new Error("status " + response.status);
-			}
+		var button = $(this).prop("disabled", true);
+		send("randomize", {"X-Requested-With": "fetch"}).then(function(response) {
 			return response.json();
 		}).then(function(result) {
 			$("#totp_qr").html(result.qr);
 			$("#totp_key").text(result.key);
-			button.prop("disabled",false);
-		}).catch(function() {
-//			something went wrong: show the page again, with whatever key the server has now
-			window.location.reload();
-		});
+			button.prop("disabled", false);
+		}).catch(reload);
 	});
 });
