@@ -22,9 +22,11 @@
 #	  1. takes the lock of the task, a task which is still running is skipped
 #	  2. reads the task from config.xml and checks the source and the destination
 #	  3. finishes an interrupted transfer, if the destination has one
-#	  4. looks for the newest snapshot of this task which both sides have
+#	  4. looks for the newest snapshot of this task which both sides have, a recursive
+#	     task then sends the descendants which do not have it on the destination yet
 #	  5. takes a new snapshot and sends it, in full the first time and only the
-#	     changes since the common snapshot afterwards
+#	     changes since the common snapshot afterwards, and checks that it arrived for
+#	     every dataset
 #	  6. removes the older snapshots of the task from the source
 #	  7. applies the retention rules on the destination
 #	The copy of <source> is <destination dataset>/<last name of source>, read only
@@ -369,39 +371,113 @@ list_destination()
 	dst /sbin/zfs list -H -p -d 1 -t snapshot -o name,guid "${_target}" > "${_tmp}/destination" 2>"${_log}"
 }
 
-# token of an interrupted transfer, "-" or empty if there is none
+# Prints the datasets which have snapshot $1 on the source and not on the destination, relative to
+# the source and parents first. Excluded datasets are left out.
+missing_datasets()
+{
+	zfs list -H -p -r -t snapshot -o name,guid "${_source}" > "${_tmp}/all_source" 2>"${_log}" || return 1
+	dst /sbin/zfs list -H -p -r -t snapshot -o name,guid "${_target}" > "${_tmp}/all_destination" 2>"${_log}" || return 1
+	awk -F '\t' -v source="${_source}" -v target="${_target}" -v snapshot="$1" -v exclude="${_exclude}" '
+	BEGIN { count = split(exclude, left_out, ",") }
+	FILENAME == ARGV[1] { guid[substr($1, length(target) + 1)] = $2; next }
+	{
+		at = index($1, "@")
+		if (substr($1, at + 1) != snapshot) next
+		dataset = substr($1, 1, at - 1)
+		for (i = 1; i <= count; i++) if (index(dataset "/", left_out[i] "/") == 1) next
+		if (guid[substr($1, length(source) + 1)] != $2) print substr(dataset, length(source) + 1)
+	}' "${_tmp}/all_destination" "${_tmp}/all_source" | LC_ALL=C sort
+}
+
+# Sends snapshot ${_base} of the dataset $1, relative to the source, since the newest snapshot
+# which both sides have or in full. It can be resumed. The properties arrive with the next recursive stream.
+complete_dataset()
+{
+	local _from _name _guid _raw _exists
+
+#	the name ends up in a command line of the destination
+	case "$1" in *[!A-Za-z0-9_.:/-]*) fail "${_where}$1 is missing on the destination and cannot be sent on its own because of its name" ;; esac
+	_from=""
+	dst /sbin/zfs list -H -o name "${_target}$1" >/dev/null 2>"${_log}"
+	_exists=$?
+	[ ${_exists} -ne 255 ] || fail "cannot connect to ${_host}: $( cat "${_log}" )" retry
+	if [ ${_exists} -eq 0 ]; then
+		for _name in $( zfs list -H -d 1 -t snapshot -o name -S createtxg "${_source}$1" | sed -n "s/^.*@\(${_prefix}.*\)\$/\1/p" ); do
+			_guid=$( zfs get -H -p -o value guid "${_source}$1@${_name}" ) || continue
+			if grep -qxF "$( printf '%s\t%s' "${_target}$1@${_name}" "${_guid}" )" "${_tmp}/all_destination"; then
+				_from="-i @${_name}"
+				break
+			fi
+		done
+		[ -n "${_from}" ] || fail "${_where}$1 has diverged from ${_source}$1: it exists but has no snapshot in common with this task, nothing was changed. Rename or destroy it and run the task again"
+	fi
+	_raw=""
+	case "${_send}" in *" -w"*) _raw="-w" ;; esac
+	logger -t "${_tag}" "completing ${_source}$1@${_base} on ${_where}$1 ${_from}"
+	set -o pipefail
+#	shellcheck disable=SC2086
+	if ! { zfs send ${_raw} ${_from} "${_source}$1@${_base}" | buffer | dst_in /sbin/zfs receive -s -u "${_target}$1"; } 2>"${_log}"; then
+		fail "completing the replication of ${_source}$1 to ${_where}$1 failed: $( cat "${_log}" )" retry
+	fi
+}
+
+# token of an interrupted transfer to the dataset $1 of the destination, relative to the target,
+# "-" or empty if there is none
 resume_token()
 {
-	dst /sbin/zfs get -H -o value receive_resume_token "${_target}" 2>/dev/null
+	dst /sbin/zfs get -H -o value receive_resume_token "${_target}$1" 2>/dev/null
+}
+
+# Continues the interrupted transfer $2 of the dataset $1, relative to the source. If its snapshot
+# is gone only the partial data on the destination is discarded.
+resume_transfer()
+{
+	local _info _usable _name
+
+#	the token ends up in a command line of the destination and of this NAS
+	case "$2" in *[!0-9a-zA-Z-]*) fail "invalid resume token on ${_where}$1" ;; esac
+	case "$1" in *[!A-Za-z0-9_.:/-]*) fail "${_where}$1 has a partial receive which is not from this task, nothing was changed" ;; esac
+	_info=$( zfs send -n -v -t "$2" 2>&1 )
+	_usable=$?
+	_name=$( echo "${_info}" | sed -n 's/^[[:space:]]*toname = //p' )
+	case "${_name}" in
+		"${_source}$1@${_prefix}"*) ;;
+		*) fail "${_where}$1 has a partial receive which is not from this task, nothing was changed" ;;
+	esac
+	if [ ${_usable} -eq 0 ]; then
+		logger -t "${_tag}" "resuming ${_name} to ${_where}$1"
+		set -o pipefail
+		if ! { zfs send -t "$2" | buffer | dst_in /sbin/zfs receive -s -u "${_target}$1"; } 2>"${_log}"; then
+			fail "resuming the replication to ${_where}$1 failed: $( cat "${_log}" )" retry
+		fi
+	else
+		logger -t "${_tag}" "discarding the partial receive of ${_name} on ${_where}$1"
+		dst /sbin/zfs receive -A "${_target}$1" 2>"${_log}" || fail "cannot discard the partial receive on ${_where}$1: $( cat "${_log}" )"
+	fi
+}
+
+# Prints the descendants of the destination which have an interrupted transfer and its token,
+# relative to the target. Excluded datasets are left out.
+interrupted_datasets()
+{
+	dst /sbin/zfs get -H -r -t filesystem,volume -o name,value receive_resume_token "${_target}" > "${_tmp}/tokens" 2>"${_log}" || return 1
+	awk -F '\t' -v source="${_source}" -v target="${_target}" -v exclude="${_exclude}" '
+	BEGIN { count = split(exclude, left_out, ",") }
+	$2 != "-" && $2 != "" && $1 != target {
+		dataset = substr($1, length(target) + 1)
+		for (i = 1; i <= count; i++) if (index(source dataset "/", left_out[i] "/") == 1) next
+		print dataset "\t" $2
+	}' "${_tmp}/tokens"
 }
 
 # continue an interrupted transfer of this task before anything new is sent
-_token=$( resume_token )
+_token=$( resume_token "" )
 if [ -n "${_token}" ] && [ "${_token}" != "-" ]; then
 	if [ -n "${_mode}" ]; then
 		echo "ok: an interrupted transfer is waiting on ${_where}, the next run resumes it"
 		exit 0
 	fi
-#	the token ends up in a command line of the destination and of this NAS
-	case "${_token}" in *[!0-9a-zA-Z-]*) fail "invalid resume token on ${_where}" ;; esac
-	_info=$( zfs send -n -v -t "${_token}" 2>&1 )
-	_usable=$?
-	_name=$( echo "${_info}" | sed -n 's/^[[:space:]]*toname = //p' )
-	case "${_name}" in
-		"${_source}@${_prefix}"*) ;;
-		*) fail "${_where} has a partial receive which is not from this task, nothing was changed" ;;
-	esac
-	if [ ${_usable} -eq 0 ]; then
-		logger -t "${_tag}" "resuming ${_name} to ${_where}"
-		set -o pipefail
-		if ! { zfs send -t "${_token}" | buffer | dst_in /sbin/zfs receive -s -u "${_target}"; } 2>"${_log}"; then
-			fail "resuming the replication to ${_where} failed: $( cat "${_log}" )" retry
-		fi
-	else
-#		the snapshot is gone, only the partial data of the destination is discarded
-		logger -t "${_tag}" "discarding the partial receive of ${_name} on ${_where}"
-		dst /sbin/zfs receive -A "${_target}" 2>"${_log}" || fail "cannot discard the partial receive on ${_where}: $( cat "${_log}" )"
-	fi
+	resume_transfer "" "${_token}"
 fi
 
 # find the base of the incremental: the newest snapshot of this task present on both sides.
@@ -411,6 +487,12 @@ dst /sbin/zfs list -H -o name "${_target}" >/dev/null 2>"${_log}"
 _exists=$?
 [ ${_exists} -ne 255 ] || fail "cannot connect to ${_host}: $( cat "${_log}" )" retry
 if [ ${_exists} -eq 0 ]; then
+	if [ -n "${_recursive}" ] && [ -z "${_mode}" ]; then
+		interrupted_datasets > "${_tmp}/interrupted" || fail "cannot read ${_where}: $( cat "${_log}" )" retry
+		while IFS='	' read -r _name _token; do
+			resume_transfer "${_name}" "${_token}"
+		done < "${_tmp}/interrupted"
+	fi
 	list_destination || fail "cannot list the snapshots of ${_where}: $( cat "${_log}" )" retry
 	for _name in $( own_snapshots ); do
 		if is_common "${_name}"; then
@@ -423,6 +505,14 @@ if [ ${_exists} -eq 0 ]; then
 	fi
 fi
 
+# A recursive transfer which was interrupted, or a dataset which is no longer excluded, leaves
+# descendants without the base on the destination. zfs send would take them as replicated and
+# skip them without an error.
+: > "${_tmp}/missing"
+if [ -n "${_recursive}" ] && [ -n "${_base}" ]; then
+	missing_datasets "${_base}" > "${_tmp}/missing" || fail "cannot compare ${_source} with ${_where}: $( cat "${_log}" )" retry
+fi
+
 # --test and --dry-run end here, nothing has been changed so far
 if [ -n "${_mode}" ]; then
 	echo "ok: source ${_source} is available"
@@ -431,6 +521,9 @@ if [ -n "${_mode}" ]; then
 		echo "ok: ${_where} does not exist yet, the first run sends everything"
 	else
 		echo "ok: ${_where} exists and shares the snapshot ${_base} with the source"
+	fi
+	if [ -s "${_tmp}/missing" ]; then
+		echo "ok: $( grep -c . "${_tmp}/missing" ) descendants are not complete on the destination, the next run completes them"
 	fi
 	if [ -n "${_exclude}" ]; then
 		echo "ok: left out: ${_exclude}"
@@ -459,6 +552,11 @@ if [ -n "${_mode}" ]; then
 	exit 0
 fi
 
+# complete the base before the changes since then are sent
+while IFS= read -r _name; do
+	complete_dataset "${_name}"
+done < "${_tmp}/missing"
+
 # take the snapshot and send it
 _snapshot="${_prefix}$( date -u "+%Y%m%d-%H%M%S" )"
 zfs snapshot ${_recursive} "${_source}@${_snapshot}" || fail "cannot create snapshot ${_source}@${_snapshot}"
@@ -469,7 +567,8 @@ if [ -n "${_base}" ]; then
 fi
 
 logger -t "${_tag}" "sending ${_source}@${_snapshot} to ${_where} ${_incremental}"
-# keep the state of an interrupted transfer, ZFS can only resume a single dataset
+# keep the state of an interrupted transfer, ZFS can only resume a single dataset. After an
+# interrupted recursive transfer the missing datasets are sent one by one, and can be resumed.
 _resumable=""
 [ -n "${_recursive}" ] || _resumable="-s"
 
@@ -481,7 +580,7 @@ if ! { zfs send ${_send} ${_incremental} "${_source}@${_snapshot}" | buffer |
 	_error=$( cat "${_log}" )
 #	drop the snapshot only if the destination can be asked, did not receive it and
 #	has nothing to resume, otherwise it is still needed
-	_token=$( resume_token )
+	_token=$( resume_token "" )
 	if { [ -z "${_token}" ] || [ "${_token}" = "-" ]; } &&
 			dst /sbin/zfs list -H -o name "${_parent}" >/dev/null 2>&1 &&
 			! dst /sbin/zfs list -H -o name "${_target}@${_snapshot}" >/dev/null 2>&1; then
@@ -493,6 +592,15 @@ if ! { zfs send ${_send} ${_incremental} "${_source}@${_snapshot}" | buffer |
 			fail "${_where} has diverged from ${_source}: it was changed after the last replication, nothing was overwritten. Remove the newer snapshots or changes from the destination, or rename it, and run the task again: ${_error}" ;;
 	esac
 	fail "replication of ${_source} to ${_where} failed: ${_error}" retry
+fi
+
+# the replication is only done when the snapshot arrived for every dataset. The older snapshots
+# are kept until then, the next attempt completes what is missing.
+if [ -n "${_recursive}" ]; then
+	missing_datasets "${_snapshot}" > "${_tmp}/missing" || fail "cannot compare ${_source} with ${_where}: $( cat "${_log}" )" retry
+	if [ -s "${_tmp}/missing" ]; then
+		fail "the replication of ${_source} to ${_where} is not complete, missing: $( sed "s|^|${_source}|" "${_tmp}/missing" | tr '\n' ' ' )" retry
+	fi
 fi
 
 # remove older snapshots of this task from the source, the last one is the next base
