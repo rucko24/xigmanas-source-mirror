@@ -55,12 +55,88 @@ function diagInfosNfsRun(string $cmd): array {
 function diagInfosNfsMountdRunning(): bool {
 	return !empty(diagInfosNfsRun('/bin/pgrep -x mountd'));
 }
-//	the last thing mountd said about this directory
-function diagInfosNfsReason(string $path): string {
-	$pattern = escapeshellarg(sprintf('for %s:',$path));
-	$log = diagInfosNfsRun(sprintf('/usr/bin/grep -a -F %s /var/log/system.log | /usr/bin/grep -a mountd | /usr/bin/tail -n 1',$pattern));
-
-	return empty($log) ? '' : preg_replace('/^.*?mountd\S*\s+(\d+\s+)?(-\s+-\s+)?/','',end($log));
+/**
+ *	The last thing mountd said about this line of the exports file.
+ *	mountd cuts the line in its message at the option which it could not read.
+ */
+function diagInfosNfsReason(string $line,array $paths): string {
+	$log = diagInfosNfsRun('/usr/bin/grep -a mountd /var/log/system.log | /usr/bin/tail -n 500');
+	$reason = '';
+	$previous = '';
+	foreach($log as $entry):
+		$message = preg_replace('/^.*?mountd\S*\s+(\d+\s+)?(-\s+-\s+)?/','',$entry);
+		if(preg_match("/^bad exports list line '([^']*)'/",$message,$matches) && $matches[1] !== '' && str_starts_with($line,$matches[1])):
+//			the message before it tells which option is wrong
+			$isDetail = preg_match('/^(bad (net|mask|opt)|= after op|network\/host conflict)/',$previous) === 1;
+			$reason = $isDetail ? $previous : $message;
+		else:
+			foreach($paths as $path):
+				if(str_contains($message,sprintf('for %s:',$path))):
+					$reason = $message;
+				endif;
+			endforeach;
+		endif;
+		$previous = $message;
+	endforeach;
+	return $reason;
+}
+/**
+ *	Split a line of the exports file.
+ *	@return array [directories, network address or an empty string]
+ */
+function diagInfosNfsParseLine(string $line): array {
+	$paths = [];
+	foreach(preg_split('/\s+/',$line) as $field):
+//		the directories come first, options and hosts follow
+		if(!str_starts_with($field,'/')):
+			break;
+		endif;
+		$paths[] = rtrim($field,'/') ?: '/';
+	endforeach;
+	$network = preg_match('/(?:\s-|,)(?:network|n)(?:=|\s+)([^\s,\/]+)/',$line,$matches) === 1 ? $matches[1] : '';
+	return [$paths,$network];
+}
+/**
+ *	Directories which mountd has loaded and the networks and hosts of each one.
+ */
+function diagInfosNfsLoaded(): array {
+	$loaded = [];
+	foreach(diagInfosNfsRun('/usr/bin/showmount -e') as $row):
+		$fields = preg_split('/\s+/',trim($row));
+		$path = array_shift($fields);
+		if(str_starts_with($path,'/')):
+			$loaded[$path] = array_merge($loaded[$path] ?? [],$fields);
+		endif;
+	endforeach;
+	return $loaded;
+}
+function diagInfosNfsIsLoaded(array $paths,string $network,array $loaded): bool {
+	$address = filter_var($network,FILTER_VALIDATE_IP) === false ? false : inet_pton($network);
+//	mountd never loads an address such as 10.0.0.300
+	if($address === false && preg_match('/^\d+(\.\d+){3}$/',$network) === 1):
+		return false;
+	endif;
+	foreach($paths as $path):
+		if(!array_key_exists($path,$loaded)):
+			return false;
+		endif;
+//		showmount hides the networks of a directory which is open to everyone,
+//		network names cannot be compared either
+		if($address === false || in_array('Everyone',$loaded[$path],true)):
+			continue;
+		endif;
+		$isFound = false;
+		foreach($loaded[$path] as $client):
+			if(filter_var($client,FILTER_VALIDATE_IP) !== false && inet_pton($client) === $address):
+				$isFound = true;
+				break;
+			endif;
+		endforeach;
+		if(!$isFound):
+			return false;
+		endif;
+	endforeach;
+	return !empty($paths);
 }
 /**
  *	Compare the lines of the exports file with what mountd has loaded.
@@ -76,8 +152,10 @@ function diagInfosNfsShares(): array {
 	return $shares;
 }
 function diagInfosNfsReadShares(): array {
-	$loaded = diagInfosNfsRun('/usr/bin/showmount -e');
-	$lines = is_readable('/var/etc/exports') ? file('/var/etc/exports',FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) : [];
+	$loaded = diagInfosNfsLoaded();
+	$exports = is_readable('/var/etc/exports') ? file_get_contents('/var/etc/exports') : '';
+//	a backslash at the end continues the line, mountd joins them with a space
+	$lines = explode("\n",preg_replace('/[ \t]*\\\\[ \t]*\n/',' ',$exports));
 	$active = [];
 	$rejected = [];
 	foreach($lines as $line):
@@ -90,14 +168,12 @@ function diagInfosNfsReadShares(): array {
 			$active[] = $line;
 			continue;
 		endif;
-		$path = preg_split('/\s+-/',$line)[0];
-		$trimmed = rtrim($path,'/') ?: '/';
-		$pattern = sprintf('/^%s(\s|$)/',preg_quote($trimmed,'/'));
-		if(count(preg_grep($pattern,$loaded)) > 0):
+		[$paths,$network] = diagInfosNfsParseLine($line);
+		if(diagInfosNfsIsLoaded($paths,$network,$loaded)):
 			$active[] = $line;
 		else:
 			$rejected[] = $line;
-			$reason = diagInfosNfsReason($path);
+			$reason = diagInfosNfsReason($line,$paths);
 			if($reason !== ''):
 				$rejected[] = '    ' . $reason;
 			endif;
