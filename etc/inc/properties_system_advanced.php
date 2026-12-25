@@ -168,14 +168,31 @@ class properties_system_advanced extends myp\container {
 			set_title(gettext('Two-factor authentication'));
 		$property->
 			set_id('enabletotp')->
-			set_caption(gettext('Allow users to protect their login with a one-time code (TOTP).'))->
-			set_description(gettext('Adds System > Two-factor authentication. The codes depend on the system time, so keep the time server (NTP) enabled in System > General.'))->
+			set_caption(gettext('Allow users to protect their login with a one-time code (TOTP) from an authenticator app.'))->
+			set_description(gettext('Adds System > Two-factor authentication. The one-time codes depend on the system time, so keep the time server (NTP) enabled in System > General.'))->
 			set_defaultvalue(false)->
 			filter_use_default();
 		return $property;
 	}
 	final public function get_enabletotp() {
 		return $this->x_enabletotp ?? $this->init_enabletotp();
+	}
+	protected $x_enablewebauthn;
+	public function init_enablewebauthn() {
+		$property = $this->x_enablewebauthn = new myp\property_bool($this);
+		$property->
+			set_name('enablewebauthn')->
+			set_title(gettext('WebAuthn'));
+		$property->
+			set_id('enablewebauthn')->
+			set_caption(gettext('Allow users to protect their login with a passkey or a security key (WebAuthn).'))->
+			set_description(gettext('Adds System > Two-factor authentication. Passkeys need HTTPS with a certificate the browser trusts and a host name, not an IP address.'))->
+			set_defaultvalue(false)->
+			filter_use_default();
+		return $property;
+	}
+	final public function get_enablewebauthn() {
+		return $this->x_enablewebauthn ?? $this->init_enablewebauthn();
 	}
 	protected $x_zeroconf;
 	public function init_zeroconf() {

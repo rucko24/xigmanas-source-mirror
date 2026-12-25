@@ -49,6 +49,9 @@ namespace common;
  */
 class TotpAccount {
 
+	public const MAX_KEYS = 10;
+	private const MAX_LABEL = 40;
+
 	private array $config;
 	private string $keyFile;
 	private TotpState $state;
@@ -184,12 +187,18 @@ class TotpAccount {
 		$codes = TotpVault::createRecoveryCodes();
 //		the 'access' branch can be an empty tag (a string) in a configuration, make sure it is an array
 		$branch = &arr::make_branch($this->config,'access','totp');
-		$branch[$key_name] = [
+		$entry = [
 			'name' => $name,
 			'enable' => '1',
 			'secret' => $encrypted,
 			'recovery' => implode(',',$codes['hashes'])
 		];
+//		the passkeys of the account stay
+		$keys = $this->keysOf($this->getEntry($uid,$name));
+		if($keys !== []):
+			$entry['keys'] = $keys;
+		endif;
+		$branch[$key_name] = $entry;
 		unset($branch);
 		$this->save();
 		return $codes['plain'];
@@ -264,12 +273,12 @@ class TotpAccount {
 	 *	@param int|null $time Unix time, null for now.
 	 *	@return string|null 'totp', 'recovery' (that code is now used up), or null if the input is not valid.
 	 */
-	public function checkCode(string $uid,string $name,string $input,?int $time = null): ?string {
+	public function checkCode(string $uid,string $name,string $input,?int $time = null,bool $appAllowed = true): ?string {
 		$entry = $this->getEntry($uid,$name);
 		if($entry === null || ($entry['enable'] ?? '') !== '1'):
 			return null;
 		endif;
-		if($this->checkTotp($uid,$name,$input,$time)):
+		if($appAllowed && $this->checkTotp($uid,$name,$input,$time)):
 			return 'totp';
 		endif;
 //		recovery codes still work when the secret cannot be read
@@ -308,6 +317,184 @@ class TotpAccount {
 	}
 
 	/**
+	 *	Does the account have an authenticator app (a TOTP secret)?
+	 */
+	public function hasTotp(string $uid,string $name): bool {
+		$entry = $this->getEntry($uid,$name);
+		return $entry !== null && ($entry['enable'] ?? '') === '1' && is_string($entry['secret'] ?? null) && $entry['secret'] !== '';
+	}
+
+	/**
+	 *	The passkeys of an entry, by their handle.
+	 */
+	private function keysOf(?array $entry): array {
+		$keys = $entry['keys'] ?? null;
+		if(!is_array($keys)):
+			return [];
+		endif;
+		return array_filter($keys,static fn($key): bool => is_array($key) && is_string($key['id'] ?? null) && is_string($key['key'] ?? null));
+	}
+
+	/**
+	 *	Name of a passkey in the configuration, made from its credential id.
+	 */
+	private static function keyHandle(string $credentialId): string {
+		return 'c' . substr(hash('sha256',$credentialId),0,16);
+	}
+
+	private static function cleanLabel(string $label): string {
+		$label = trim((string)preg_replace('/[\x00-\x1f\x7f<>&"\']+/u','',$label));
+		return mb_substr($label,0,self::MAX_LABEL) ?: 'Passkey';
+	}
+
+	/**
+	 *	The passkeys and security keys of an account, to show them.
+	 *	@return array Handle => label, added (Unix time) and alg.
+	 */
+	public function keys(string $uid,string $name): array {
+		$entry = $this->getEntry($uid,$name);
+		if($entry === null || ($entry['enable'] ?? '') !== '1'):
+			return [];
+		endif;
+		$result = [];
+		foreach($this->keysOf($entry) as $handle => $key):
+			$result[$handle] = [
+				'label' => (string)($key['label'] ?? ''),
+				'added' => (int)($key['added'] ?? 0),
+				'alg' => (int)($key['alg'] ?? 0)
+			];
+		endforeach;
+		return $result;
+	}
+
+	public function hasKeys(string $uid,string $name): bool {
+		return $this->keys($uid,$name) !== [];
+	}
+
+	/**
+	 *	Credential ids (base64url) the browser may use to log this account in.
+	 *	@return string[]
+	 */
+	public function credentialIds(string $uid,string $name): array {
+		$entry = $this->getEntry($uid,$name);
+		if($entry === null || ($entry['enable'] ?? '') !== '1'):
+			return [];
+		endif;
+		return array_values(array_map(static fn(array $key): string => $key['id'],$this->keysOf($entry)));
+	}
+
+	/**
+	 *	Add a passkey to an account. If the account had no second factor yet, it is turned on
+	 *	and recovery codes are made.
+	 *	@param string $uid
+	 *	@param string $name Login name.
+	 *	@param array $registration Result of WebAuthn::verifyRegistration().
+	 *	@param string $label Name the user gives to the key.
+	 *	@return array|null The new recovery codes in clear text (empty if the account had them already),
+	 *		null if the key could not be added.
+	 */
+	public function addKey(string $uid,string $name,array $registration,string $label): ?array {
+		$key_name = self::entryKey($uid);
+		$credential = $registration['credentialId'] ?? null;
+		$compact = is_string($registration['pem'] ?? null) ? WebAuthn::compactKey($registration['pem']) : null;
+		if($key_name === null || !is_string($credential) || $credential === '' || $compact === null || !is_int($registration['alg'] ?? null)):
+			return null;
+		endif;
+		$entry = $this->getEntry($uid,$name);
+		$codes = [];
+		if($entry === null || ($entry['enable'] ?? '') !== '1'):
+			$created = TotpVault::createRecoveryCodes();
+			$entry = ['name' => $name,'enable' => '1','recovery' => implode(',',$created['hashes'])];
+			$codes = $created['plain'];
+		endif;
+		$keys = $this->keysOf($entry);
+		$handle = self::keyHandle($credential);
+		if(count($keys) >= self::MAX_KEYS || isset($keys[$handle])):
+			return null;
+		endif;
+		$keys[$handle] = [
+			'id' => WebAuthn::base64UrlEncode($credential),
+			'key' => $compact,
+			'alg' => (string)$registration['alg'],
+			'label' => self::cleanLabel($label),
+			'added' => (string)time()
+		];
+		$entry['keys'] = $keys;
+		$branch = &arr::make_branch($this->config,'access','totp');
+		$branch[$key_name] = $entry;
+		unset($branch);
+		$this->save();
+		return $codes;
+	}
+
+	/**
+	 *	Remove a passkey. If it was the last second factor, the account goes back to password only.
+	 *	@return bool True if the key existed.
+	 */
+	public function removeKey(string $uid,string $name,string $handle): bool {
+		$entry = $this->getEntry($uid,$name);
+		$keys = $this->keysOf($entry);
+		if($entry === null || !isset($keys[$handle])):
+			return false;
+		endif;
+		unset($keys[$handle]);
+		$key_name = self::entryKey($uid);
+		if($keys === [] && !$this->hasTotp($uid,$name)):
+			unset($this->config['access']['totp'][$key_name]);
+		elseif($keys === []):
+			unset($this->config['access']['totp'][$key_name]['keys']);
+		else:
+			$this->config['access']['totp'][$key_name]['keys'] = $keys;
+		endif;
+		$this->save();
+		return true;
+	}
+
+	/**
+	 *	Turn the authenticator app off but keep the passkeys. Without passkeys this is the same as deactivate().
+	 */
+	public function deactivateTotp(string $uid,string $name): void {
+		$entry = $this->getEntry($uid,$name);
+		if($entry === null):
+			return;
+		endif;
+		if($this->keysOf($entry) === []):
+			$this->deactivate($uid);
+			return;
+		endif;
+		unset($this->config['access']['totp'][self::entryKey($uid)]['secret']);
+		$this->save();
+	}
+
+	/**
+	 *	Check the answer of a browser to a login with a passkey.
+	 *	@param string $uid
+	 *	@param string $name Login name.
+	 *	@param string $credentialId Credential id the browser used (base64url).
+	 *	@param string $clientDataJson
+	 *	@param string $authenticatorData
+	 *	@param string $signature
+	 *	@param string $challenge The challenge given to the browser (base64url).
+	 *	@param string $origin
+	 *	@param string $rpId
+	 *	@return bool
+	 */
+	public function checkPasskey(string $uid,string $name,string $credentialId,string $clientDataJson,string $authenticatorData,string $signature,string $challenge,string $origin,string $rpId): bool {
+		$entry = $this->getEntry($uid,$name);
+		if($entry === null || ($entry['enable'] ?? '') !== '1'):
+			return false;
+		endif;
+		foreach($this->keysOf($entry) as $key):
+			if(!hash_equals($key['id'],$credentialId)):
+				continue;
+			endif;
+			$pem = WebAuthn::expandKey($key['key']);
+			return $pem !== null && WebAuthn::verifyAssertion($pem,$clientDataJson,$authenticatorData,$signature,$challenge,$origin,$rpId) !== null;
+		endforeach;
+		return false;
+	}
+
+	/**
 	 *	Remove the entries whose secret cannot be decrypted with the key of this system.
 	 *	Used after a configuration was restored: entries from another system are useless here.
 	 *	The caller saves the configuration.
@@ -327,6 +514,14 @@ class TotpAccount {
 				$readable = TotpVault::decrypt($entry['secret'],$key,self::context($uid,$entry['name'])) !== null;
 			endif;
 			if(!$readable):
+//				the passkeys do not depend on the key of this system, they stay
+				if(is_array($entry) && $this->keysOf($entry) !== []):
+					unset($this->config['access']['totp'][$key_name]['secret']);
+					if(is_string($entry['secret'] ?? null)):
+						$removed++;
+					endif;
+					continue;
+				endif;
 				unset($this->config['access']['totp'][$key_name]);
 				$removed++;
 			endif;
