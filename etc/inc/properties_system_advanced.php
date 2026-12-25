@@ -169,7 +169,7 @@ class properties_system_advanced extends myp\container {
 		$property->
 			set_id('enabletotp')->
 			set_caption(gettext('Allow users to protect their login with a one-time code (TOTP) from an authenticator app.'))->
-			set_description(gettext('Adds System > Two-factor authentication. The one-time codes depend on the system time, so keep the time server (NTP) enabled in System > General.'))->
+			set_description(gettext('Adds System > Two-factor authentication. The one-time codes depend on the system time, so keep the time server (NTP) enabled in System > General. When switched off, accounts which only use this method log in with the password alone. Their settings are kept and work again when it is switched on.'))->
 			set_defaultvalue(false)->
 			filter_use_default();
 		return $property;
@@ -186,7 +186,7 @@ class properties_system_advanced extends myp\container {
 		$property->
 			set_id('enablewebauthn')->
 			set_caption(gettext('Allow users to protect their login with a passkey or a security key (WebAuthn).'))->
-			set_description(gettext('Adds System > Two-factor authentication. Passkeys need HTTPS with a certificate the browser trusts and a host name, not an IP address.'))->
+			set_description(gettext('Adds System > Two-factor authentication. Passkeys need HTTPS with a certificate the browser trusts and a host name, not an IP address. When switched off, accounts which only use this method log in with the password alone. Their settings are kept and work again when it is switched on.'))->
 			set_defaultvalue(false)->
 			filter_use_default();
 		return $property;
