@@ -48,7 +48,7 @@ class TotpState {
 	public const WINDOW_SECONDS = 900;
 	public const MIN_FAILURES = 3;
 	public const MAX_FAILURES_LIMIT = 20;
-	public const MIN_LOCK_MINUTES = 1;
+	public const MIN_LOCK_MINUTES = 5;
 	public const MAX_LOCK_MINUTES = 1440;
 	private string $file;
 	private int $maxFailures;
