@@ -66,7 +66,11 @@ ipfw_mkconf()
 			--else \
 				--output ' set 1' \
 			--break \
-			--value-of "concat(' ',action)" \
+			--if "action = 'unreach host' and (ipversion = 'ip6' or protocol = 'ipv6-icmp')" \
+				--output ' unreach6 address' \
+			--else \
+				--value-of "concat(' ',action)" \
+			--break \
 			--if "count(log) > 0" \
 				--output ' log' \
 			--break \
@@ -90,6 +94,9 @@ ipfw_mkconf()
 			--break \
 			--if "string-length(direction) > 0" \
 				--value-of "concat(' ',direction)" \
+			--break \
+			--if "string-length(ipversion) > 0" \
+				--value-of "concat(' ',ipversion)" \
 			--break \
 			--if "string-length(extraoptions) > 0" \
 				--value-of "concat(' ',extraoptions)" \

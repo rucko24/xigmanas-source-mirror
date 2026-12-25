@@ -17133,3 +17133,15 @@ msgstr "Replicación ZFS"
 
 msgid "The copy would be the source dataset itself, select another destination."
 msgstr "La copia sería el propio dataset de origen, seleccione otro destino."
+
+msgid "IP version"
+msgstr "Versión IP"
+
+msgid "Choose whether this rule matches IPv4 packets, IPv6 packets or both."
+msgstr "Elija si la regla se aplica a los paquetes IPv4, a los IPv6 o a ambos."
+
+msgid "Invalid IP version."
+msgstr "Versión IP no válida."
+
+msgid "ICMP only exists for IPv4 and ICMPv6 only for IPv6."
+msgstr "ICMP solo existe en IPv4 e ICMPv6 solo en IPv6."
