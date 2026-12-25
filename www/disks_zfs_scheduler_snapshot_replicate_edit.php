@@ -352,6 +352,7 @@ $('#destinationtype').on('change',function() {
 	var remote = this.value === 'remote';
 	$('#destination_tr').toggle(!remote);
 	$('#remote_destination').toggle(remote);
+	$('#destination').prop('required',!remote);
 	$('#remotehost,#remotedataset').prop('required',remote);
 }).trigger('change');
 EOJ);
