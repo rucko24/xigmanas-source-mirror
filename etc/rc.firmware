@@ -180,7 +180,7 @@ embedded_upgrade() {
 		/usr/bin/logger -t "${program}" -p console.debug "${topic} - processing."
 #
 		if [ -n "$(ls -A /conf)" ]; then
-			cp -p /conf/* /tmp/configbak
+			cp -Rp /conf/* /tmp/configbak
 			if [ $? -ne 0 ]; then
 				/usr/bin/logger -t "${program}" -p console.err "${topic} - failed."
 				RESULT=1
@@ -358,7 +358,7 @@ embedded_upgrade() {
 		/usr/bin/logger -t "${program}" -p console.debug "${topic} - processing."
 #
 		if [ -n "$(ls -A /tmp/configbak)" ]; then
-			cp -p /tmp/configbak/* /conf
+			cp -Rp /tmp/configbak/* /conf
 			if [ $? -ne 0 ]; then
 				/usr/bin/logger -t "${program}" -p console.err "${topic} - failed."
 				RESULT=1

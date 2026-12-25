@@ -560,6 +560,11 @@ function install_backup_config(string $disk) {
 		write_console("Error: Failed to backup the configuration file! (totp.key)\n");
 		return 1;
 	endif;
+//	Keys of the encrypted datasets which are loaded at boot. If they are lost the datasets stay locked. Stop before the disk is erased.
+	if(is_dir("{$mnt_cf_disk}/conf/zfskeys") && 0 !== mwexec("/bin/cp -Rp {$mnt_cf_disk}/conf/zfskeys {$tmp_cf_bak}")):
+		write_console("Error: Failed to backup the keys of the encrypted datasets! (zfskeys)\n");
+		return 1;
+	endif;
 	if(file_exists("{$mnt_cf_disk}/boot.config") && 1 == mwexec("/bin/cp -p {$mnt_cf_disk}/boot.config {$tmp_cf_bak}")):
 		write_console("Error: Failed to backup the configuration file!\n");
 		return 1;
@@ -606,6 +611,10 @@ function install_restore_config(string $disk) {
 	endforeach;
 	if(file_exists("{$tmp_cf_bak}/totp.key") && 1 == mwexec("/bin/cp -p {$tmp_cf_bak}/totp.key {$mnt_cf_disk}/conf")):
 		write_console("Error: Failed to restore the configuration file! (totp.key)\n");
+		return 1;
+	endif;
+	if(is_dir("{$tmp_cf_bak}/zfskeys") && 0 !== mwexec("/bin/cp -Rp {$tmp_cf_bak}/zfskeys {$mnt_cf_disk}/conf")):
+		write_console("Error: Failed to restore the keys of the encrypted datasets! (zfskeys)\n");
 		return 1;
 	endif;
 	if(file_exists("{$tmp_cf_bak}/boot.config")):
