@@ -1,0 +1,370 @@
+#!/bin/sh
+#
+#	zfs_replicate.sh
+#
+#	Part of XigmaNAS® (https://www.xigmanas.com).
+#	Copyright © 2018-2026 XigmaNAS® <info@xigmanas.com>.
+#	All rights reserved.
+#
+#	Usage: zfs_replicate.sh <uuid>
+#	       zfs_replicate.sh --list
+#	       zfs_replicate.sh --test <uuid>      check the connection and the destination
+#	       zfs_replicate.sh --dry-run <uuid>   say what would be sent, send nothing
+#
+#	Replicates a dataset to another dataset of this NAS, or of another NAS over
+#	SSH, as configured in Disks > ZFS > Scheduler > Replicate Snapshot.
+#	The destination is never rolled back or overwritten.
+
+# shellcheck disable=SC1091,SC3043,SC3040
+# the rc scripts of the system are not checked, "local" and "set -o pipefail" work
+# in the FreeBSD sh although POSIX does not have them
+. /etc/rc.subr
+. /etc/email.subr
+
+load_rc_config msmtp
+
+PATH=/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/sbin:/usr/local/bin
+export PATH
+
+_tag="zfsreplicate"
+
+_mode=""
+case "$1" in
+	--list|--test|--dry-run) _mode="$1"; shift ;;
+esac
+
+if [ "${_mode}" = "--list" ]; then
+	/usr/local/bin/xml sel -t -m "//zfs/scheduler/snapshotreplicate/param" \
+		-v uuid -o "	" -v path -o "	" -v remotehost -o "	" -v destination -o "	" -v remotedataset -n \
+		"${configxml_file:-/conf/config.xml}"
+	exit 0
+fi
+
+_uuid="$1"
+
+case "${_uuid}" in
+	""|*[!0-9a-fA-F-]*)
+		echo "usage: ${0##*/} [--test|--dry-run] <uuid> | --list" >&2
+		exit 64
+		;;
+esac
+
+_status="/var/run/zfs_replicate_${_uuid}.status"
+
+# remember how the last run ended, the WebGUI shows it. result is ok, failed or running
+set_status()
+{
+	[ -z "${_mode}" ] || return 0
+	printf 'time=%s\nresult=%s\nmessage=%s\n' "$( date +%s )" "$1" "$( printf '%s' "$2" | tr '\n' ' ' )" > "${_status}.new" &&
+		mv "${_status}.new" "${_status}"
+}
+
+# run only one instance of a task at a time, a check or a dry run does not need it
+if [ -z "${_mode}" ] && [ "${_ZFS_REPLICATE_LOCKED}" != "${_uuid}" ]; then
+	_ZFS_REPLICATE_LOCKED="${_uuid}" /usr/bin/lockf -s -t 0 "/var/run/zfs_replicate_${_uuid}.lock" /bin/sh "$0" "${_uuid}"
+	_result=$?
+	if [ ${_result} -eq 75 ]; then
+		logger -t "${_tag}" "task ${_uuid} is still running, skipped"
+	fi
+	exit ${_result}
+fi
+
+notify()
+{
+	local _to
+
+	logger -p user.err -t "${_tag}" "$1"
+	echo "$1" >&2
+	set_status failed "$1"
+	_to=$( configxml_get "//system/email/sendto" )
+	if [ -n "${_to}" ]; then
+		send_email "${_to}" "ZFS replication failed on %h" "$1"
+	fi
+}
+
+# fail "message" [retry]
+# A failure that may go away by itself (network, destination busy) is marked "retry", the
+# retry loop below runs the task again and only reports it when the last attempt fails.
+fail()
+{
+	if [ -n "${_mode}" ]; then
+		echo "error: $1" >&2
+		exit 1
+	fi
+	if [ "$2" = "retry" ] && [ -n "${_ZFS_REPLICATE_MSG}" ]; then
+		logger -p user.warning -t "${_tag}" "$1"
+		printf '%s' "$1" > "${_ZFS_REPLICATE_MSG}"
+		exit 69
+	fi
+	notify "$1"
+	exit 1
+}
+
+# try again a few times, waiting longer after each failure. A transfer interrupted on the
+# way is resumed by the next attempt. The lock is kept meanwhile, so the next scheduled
+# run is skipped instead of running twice. ZFS_REPLICATE_WAIT (seconds) is for testing.
+if [ -z "${_mode}" ] && [ -z "${_ZFS_REPLICATE_MSG}" ]; then
+	set_status running "started $( date )"
+	_msgfile=$( mktemp -t zfs_replicate_msg ) || exit 1
+	trap 'rm -f "${_msgfile}"' EXIT
+	_attempt=1
+	_max=5
+	_wait=${ZFS_REPLICATE_WAIT:-30}
+	while :; do
+		_ZFS_REPLICATE_MSG="${_msgfile}" /bin/sh "$0" "${_uuid}"
+		_result=$?
+		if [ ${_result} -eq 0 ]; then
+			set_status ok "completed"
+		fi
+		[ ${_result} -eq 69 ] || exit ${_result}
+		if [ ${_attempt} -ge ${_max} ]; then
+			notify "$( cat "${_msgfile}" ) (gave up after ${_attempt} attempts)"
+			exit 1
+		fi
+		logger -t "${_tag}" "attempt ${_attempt} of ${_max} failed, trying again in ${_wait} seconds"
+		sleep "${_wait}"
+		_wait=$(( _wait * 2 ))
+		_attempt=$(( _attempt + 1 ))
+	done
+fi
+
+umask 077
+_tmp=$( mktemp -d -t zfs_replicate ) || fail "cannot create a temporary directory"
+trap 'rm -rf "${_tmp}"' EXIT
+_log="${_tmp}/log"
+
+_xpath="//zfs/scheduler/snapshotreplicate/param[uuid='${_uuid}']"
+_source=$( configxml_get "${_xpath}/path" )
+_host=$( configxml_get "${_xpath}/remotehost" )
+if [ -n "${_host}" ]; then
+	_parent=$( configxml_get "${_xpath}/remotedataset" )
+else
+	_parent=$( configxml_get "${_xpath}/destination" )
+fi
+if [ -z "${_source}" ] || [ -z "${_parent}" ]; then
+	fail "task ${_uuid} has no source or destination"
+fi
+_target="${_parent}/${_source##*/}"
+_where="${_target}"
+
+if [ -n "${_host}" ]; then
+	_user=$( configxml_get "${_xpath}/remoteuser" )
+	_port=$( configxml_get "${_xpath}/remoteport" )
+	_port=${_port:-22}
+	_hostkey=$( configxml_get "${_xpath}/hostkey" )
+#	these values end up in a command line of the destination
+	case "${_host}" in -*|*[!A-Za-z0-9._:-]*) fail "invalid remote host" ;; esac
+	case "${_user}" in ""|-*|*[!a-z0-9_.-]*) fail "invalid remote user" ;; esac
+	case "${_port}" in *[!0-9]*) fail "invalid remote port" ;; esac
+	case "${_target}" in -*|*[!A-Za-z0-9_.:/-]*) fail "invalid remote dataset ${_target}" ;; esac
+	[ -n "${_hostkey}" ] || fail "no host key stored for ${_host}"
+	if [ "${_port}" -eq 22 ]; then
+		echo "${_host} ${_hostkey}" > "${_tmp}/known_hosts"
+	else
+		echo "[${_host}]:${_port} ${_hostkey}" > "${_tmp}/known_hosts"
+	fi
+	configxml_get "//zfs/replication/privatekey" | /usr/bin/openssl base64 -d -A > "${_tmp}/key"
+	[ -s "${_tmp}/key" ] || fail "there is no replication key, open the task in the WebGUI to create it"
+	_ssh="/usr/bin/ssh -i ${_tmp}/key -p ${_port} -l ${_user} -o BatchMode=yes -o IdentitiesOnly=yes
+		-o StrictHostKeyChecking=yes -o UserKnownHostsFile=${_tmp}/known_hosts -o GlobalKnownHostsFile=/dev/null
+		-o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=4"
+	_where="${_host}:${_target}"
+fi
+
+# run a command where the destination is, dst_in passes standard input to it
+dst()
+{
+	if [ -n "${_host}" ]; then
+		${_ssh} -n "${_host}" "$@"
+	else
+		"$@"
+	fi
+}
+dst_in()
+{
+	if [ -n "${_host}" ]; then
+		${_ssh} "${_host}" "$@"
+	else
+		"$@"
+	fi
+}
+
+zfs list -H -o name "${_source}" >/dev/null 2>&1 || fail "source ${_source} is not available"
+dst /sbin/zfs list -H -o name "${_parent}" >/dev/null 2>"${_log}"
+case $? in
+	0) ;;
+	255) fail "cannot connect to ${_host}: $( cat "${_log}" )" retry ;;
+	*) fail "destination ${_parent} is not available: $( cat "${_log}" )" ;;
+esac
+
+_recursive=""
+_send=""
+if configxml_isset "${_xpath}/recursive"; then
+	_recursive="-r"
+	_send="-R"
+fi
+# encrypted datasets are sent raw, the destination never sees the plain data
+if zfs get -H -o value ${_recursive} -t filesystem,volume encryption "${_source}" | grep -v '^off$' >/dev/null; then
+	_send="${_send} -w"
+fi
+
+_prefix="repl-$( echo "${_uuid}" | cut -c 1-8 )-"
+
+# snapshots of this task to keep on the destination, 0 keeps all of them
+_keep=$( configxml_get "${_xpath}/keepdestination" )
+case "${_keep}" in ""|*[!0-9]*) _keep=0 ;; esac
+
+# names of the snapshots of this task, newest first
+own_snapshots()
+{
+	zfs list -H -d 1 -t snapshot -o name -S createtxg "${_source}" | sed -n "s/^.*@\(${_prefix}.*\)\$/\1/p"
+}
+
+# true if snapshot $1 exists on source and destination and is the same one
+is_common()
+{
+	local _guid
+
+	_guid=$( zfs get -H -p -o value guid "${_source}@$1" ) || return 1
+	grep -qxF "$( printf '%s\t%s' "${_target}@$1" "${_guid}" )" "${_tmp}/destination"
+}
+
+# read the snapshots of the destination
+list_destination()
+{
+	dst /sbin/zfs list -H -p -d 1 -t snapshot -o name,guid "${_target}" > "${_tmp}/destination" 2>"${_log}"
+}
+
+# token of an interrupted transfer, "-" or empty if there is none
+resume_token()
+{
+	dst /sbin/zfs get -H -o value receive_resume_token "${_target}" 2>/dev/null
+}
+
+# continue an interrupted transfer of this task before anything new is sent
+_token=$( resume_token )
+if [ -n "${_token}" ] && [ "${_token}" != "-" ]; then
+	if [ -n "${_mode}" ]; then
+		echo "ok: an interrupted transfer is waiting on ${_where}, the next run resumes it"
+		exit 0
+	fi
+#	the token ends up in a command line of the destination and of this NAS
+	case "${_token}" in *[!0-9a-zA-Z-]*) fail "invalid resume token on ${_where}" ;; esac
+	_info=$( zfs send -n -v -t "${_token}" 2>&1 )
+	_usable=$?
+	_name=$( echo "${_info}" | sed -n 's/^[[:space:]]*toname = //p' )
+	case "${_name}" in
+		"${_source}@${_prefix}"*) ;;
+		*) fail "${_where} has a partial receive which is not from this task, nothing was changed" ;;
+	esac
+	if [ ${_usable} -eq 0 ]; then
+		logger -t "${_tag}" "resuming ${_name} to ${_where}"
+		set -o pipefail
+		if ! { zfs send -t "${_token}" | dst_in /sbin/zfs receive -s -u "${_target}"; } 2>"${_log}"; then
+			fail "resuming the replication to ${_where} failed: $( cat "${_log}" )" retry
+		fi
+	else
+#		the snapshot is gone, only the partial data of the destination is discarded
+		logger -t "${_tag}" "discarding the partial receive of ${_name} on ${_where}"
+		dst /sbin/zfs receive -A "${_target}" 2>"${_log}" || fail "cannot discard the partial receive on ${_where}: $( cat "${_log}" )"
+	fi
+fi
+
+_base=""
+dst /sbin/zfs list -H -o name "${_target}" >/dev/null 2>"${_log}"
+_exists=$?
+[ ${_exists} -ne 255 ] || fail "cannot connect to ${_host}: $( cat "${_log}" )" retry
+if [ ${_exists} -eq 0 ]; then
+	list_destination || fail "cannot list the snapshots of ${_where}: $( cat "${_log}" )" retry
+	for _name in $( own_snapshots ); do
+		if is_common "${_name}"; then
+			_base="${_name}"
+			break
+		fi
+	done
+	if [ -z "${_base}" ]; then
+		fail "${_where} has diverged from ${_source}: it exists but has no snapshot in common with this task, nothing was changed. Rename or destroy the destination dataset, or choose another one, and run the task again"
+	fi
+fi
+
+if [ -n "${_mode}" ]; then
+	echo "ok: source ${_source} is available"
+	echo "ok: destination ${_parent} is reachable${_host:+ on ${_host}}"
+	if [ ${_exists} -ne 0 ]; then
+		echo "ok: ${_where} does not exist yet, the first run sends everything"
+	else
+		echo "ok: ${_where} exists and shares the snapshot ${_base} with the source"
+	fi
+	if [ "${_mode}" = "--dry-run" ]; then
+		if [ -n "${_base}" ]; then
+			_bytes=$( zfs get -H -p -o value "written@${_base}" "${_source}" )
+			echo "dry run: would send the changes since ${_base}, ${_bytes} bytes written since then${_recursive:+ (top dataset only)}"
+		else
+			_bytes=$( zfs get -H -p -o value referenced "${_source}" )
+			echo "dry run: would send ${_source} in full, ${_bytes} bytes${_recursive:+ (top dataset only)}"
+		fi
+		if [ "${_keep}" -gt 0 ]; then
+			echo "dry run: would keep the newest ${_keep} snapshots of this task on the destination"
+		fi
+	fi
+	exit 0
+fi
+
+_snapshot="${_prefix}$( date -u "+%Y%m%d-%H%M%S" )"
+zfs snapshot ${_recursive} "${_source}@${_snapshot}" || fail "cannot create snapshot ${_source}@${_snapshot}"
+
+_incremental=""
+if [ -n "${_base}" ]; then
+	_incremental="-i @${_base}"
+fi
+
+logger -t "${_tag}" "sending ${_source}@${_snapshot} to ${_where} ${_incremental}"
+# keep the state of an interrupted transfer, ZFS can only resume a single dataset
+_resumable=""
+[ -n "${_recursive}" ] || _resumable="-s"
+
+set -o pipefail
+# the options of send are separate words on purpose
+# shellcheck disable=SC2086
+if ! { zfs send ${_send} ${_incremental} "${_source}@${_snapshot}" |
+		dst_in /sbin/zfs receive ${_resumable} -u -o readonly=on -x mountpoint -x sharenfs -x sharesmb "${_target}"; } 2>"${_log}"; then
+	_error=$( cat "${_log}" )
+#	drop the snapshot only if the destination can be asked, did not receive it and
+#	has nothing to resume, otherwise it is still needed
+	_token=$( resume_token )
+	if { [ -z "${_token}" ] || [ "${_token}" = "-" ]; } &&
+			dst /sbin/zfs list -H -o name "${_parent}" >/dev/null 2>&1 &&
+			! dst /sbin/zfs list -H -o name "${_target}@${_snapshot}" >/dev/null 2>&1; then
+		zfs destroy ${_recursive} "${_source}@${_snapshot}"
+	fi
+#	the destination changed since the last run, trying again cannot help
+	case "${_error}" in
+		*"has been modified"*|*"more recent snapshots"*|*"most recent snapshot"*|*"does not match incremental source"*)
+			fail "${_where} has diverged from ${_source}: it was changed after the last replication, nothing was overwritten. Remove the newer snapshots or changes from the destination, or rename it, and run the task again: ${_error}" ;;
+	esac
+	fail "replication of ${_source} to ${_where} failed: ${_error}" retry
+fi
+
+# remove older snapshots of this task from the source, the last one is the next base
+for _name in $( own_snapshots ); do
+	if [ "${_name}" != "${_snapshot}" ]; then
+		zfs destroy ${_recursive} "${_source}@${_name}" || logger -t "${_tag}" "cannot destroy ${_source}@${_name}"
+	fi
+done
+
+# remove the oldest snapshots of this task from the destination, the newest one is the base of
+# the next incremental and is always kept. Other snapshots (other tasks, manual ones) are never
+# touched, and a snapshot that cannot be destroyed (hold, clone) is only logged: the data is
+# already replicated.
+if [ "${_keep}" -gt 0 ]; then
+	_old=$( dst /sbin/zfs list -H -d 1 -t snapshot -o name -S createtxg "${_target}" 2>/dev/null |
+		sed -n "s/^.*@\(${_prefix}.*\)\$/\1/p" | sed -n "$(( _keep + 1 )),\$p" )
+	printf '%s\n' "${_old}" | while IFS= read -r _name; do
+		case "${_name}" in
+			""|"${_snapshot}"|*[!A-Za-z0-9_.:-]*) continue ;;
+		esac
+		dst /sbin/zfs destroy ${_recursive} "${_target}@${_name}" 2>"${_log}" </dev/null ||
+			logger -t "${_tag}" "cannot destroy ${_where}@${_name}: $( cat "${_log}" )"
+	done
+fi
+logger -t "${_tag}" "replication of ${_source} to ${_where} completed"

@@ -117,6 +117,7 @@ class shared_toolbox {
 				add_tabnav_lower()->
 					ins_tabnav_record('disks_zfs_scheduler_snapshot_create.php',gettext('Create Snapshot'))->
 					ins_tabnav_record('disks_zfs_scheduler_snapshot_destroy.php',gettext('Destroy Snapshot'))->
+					ins_tabnav_record('disks_zfs_scheduler_snapshot_replicate.php',gettext('Replicate Snapshot'))->
 					ins_tabnav_record('disks_zfs_scheduler_pool_scrub.php',gettext('Scrub Pool'),gettext('Reload page'),true);
 		return $retval;
 	}
