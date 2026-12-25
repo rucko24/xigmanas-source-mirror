@@ -14,6 +14,47 @@
 #	Replicates a dataset to another dataset of this NAS, or of another NAS over
 #	SSH, as configured in Disks > ZFS > Scheduler > Replicate Snapshot.
 #	The destination is never rolled back or overwritten.
+#
+#	Cron starts it with the uuid of a task, the WebGUI uses the same script for
+#	Run now (no option), Test connection (--test) and the list of tasks.
+#
+#	What a run does, in this order:
+#	  1. takes the lock of the task, a task which is still running is skipped
+#	  2. reads the task from config.xml and checks the source and the destination
+#	  3. finishes an interrupted transfer, if the destination has one
+#	  4. looks for the newest snapshot of this task which both sides have
+#	  5. takes a new snapshot and sends it, in full the first time and only the
+#	     changes since the common snapshot afterwards
+#	  6. removes the older snapshots of the task from the source
+#	  7. applies the retention rules on the destination
+#	The copy of <source> is <destination dataset>/<last name of source>, read only
+#	and without mount point or shares of the source.
+#
+#	Snapshots are named repl-<first 8 characters of the uuid>-YYYYMMDD-HHMMSS
+#	(UTC). Only snapshots with the prefix of the task are ever destroyed.
+#
+#	Settings of a task (//zfs/scheduler/snapshotreplicate/param):
+#	  path             source dataset
+#	  destination      destination dataset on this NAS
+#	  remotehost       other NAS, empty for a local replication
+#	  remoteuser, remoteport, remotedataset, hostkey
+#	  recursive        include the descendent datasets
+#	  exclude          descendants left out, relative to the source
+#	  keepdestination  keep the newest N snapshots on the destination
+#	  keepdaily, keepweekly, keepmonthly
+#	                   keep the last snapshot of each of the newest days, weeks
+#	                   and months. All four 0: nothing is removed
+#	  bandwidthlimit   KiB per second, 0 for no limit, needs mbuffer
+#	The SSH key pair is in //zfs/replication, shared by all tasks.
+#
+#	Files:
+#	  /var/run/zfs_replicate_<uuid>.status  result of the last run, for the WebGUI
+#	  /var/run/zfs_replicate_<uuid>.lock    one instance per task
+#	Messages go to syslog with the tag zfsreplicate. A failed run also sends an
+#	email if the system has a recipient configured.
+#
+#	Exit status: 0 done or all checks passed, 1 failed, 64 wrong usage,
+#	75 the task is still running. A network failure is tried again up to 5 times.
 
 # shellcheck disable=SC1091,SC3043,SC3040
 # the rc scripts of the system are not checked, "local" and "set -o pipefail" work
@@ -69,6 +110,7 @@ if [ -z "${_mode}" ] && [ "${_ZFS_REPLICATE_LOCKED}" != "${_uuid}" ]; then
 	exit ${_result}
 fi
 
+# report a failure: syslog, status file and email
 notify()
 {
 	local _to
@@ -135,11 +177,14 @@ if [ -z "${_mode}" ] && [ -z "${_ZFS_REPLICATE_MSG}" ]; then
 	done
 fi
 
+# one attempt. Everything below runs again for each retry.
+# temporary files hold the SSH key, only root may read them
 umask 077
 _tmp=$( mktemp -d -t zfs_replicate ) || fail "cannot create a temporary directory"
 trap 'rm -rf "${_tmp}"' EXIT
 _log="${_tmp}/log"
 
+# settings of the task
 _xpath="//zfs/scheduler/snapshotreplicate/param[uuid='${_uuid}']"
 _source=$( configxml_get "${_xpath}/path" )
 _host=$( configxml_get "${_xpath}/remotehost" )
@@ -154,6 +199,8 @@ fi
 _target="${_parent}/${_source##*/}"
 _where="${_target}"
 
+# remote NAS: build the ssh command. The host key is the one stored with the task, an
+# unknown or changed key is refused.
 if [ -n "${_host}" ]; then
 	_user=$( configxml_get "${_xpath}/remoteuser" )
 	_port=$( configxml_get "${_xpath}/remoteport" )
@@ -196,6 +243,7 @@ dst_in()
 	fi
 }
 
+# both sides must be there before anything is created. ssh returns 255 when it cannot connect.
 zfs list -H -o name "${_source}" >/dev/null 2>&1 || fail "source ${_source} is not available"
 dst /sbin/zfs list -H -o name "${_parent}" >/dev/null 2>"${_log}"
 case $? in
@@ -356,6 +404,8 @@ if [ -n "${_token}" ] && [ "${_token}" != "-" ]; then
 	fi
 fi
 
+# find the base of the incremental: the newest snapshot of this task present on both sides.
+# An existing destination without one is left alone.
 _base=""
 dst /sbin/zfs list -H -o name "${_target}" >/dev/null 2>"${_log}"
 _exists=$?
@@ -373,6 +423,7 @@ if [ ${_exists} -eq 0 ]; then
 	fi
 fi
 
+# --test and --dry-run end here, nothing has been changed so far
 if [ -n "${_mode}" ]; then
 	echo "ok: source ${_source} is available"
 	echo "ok: destination ${_parent} is reachable${_host:+ on ${_host}}"
@@ -408,6 +459,7 @@ if [ -n "${_mode}" ]; then
 	exit 0
 fi
 
+# take the snapshot and send it
 _snapshot="${_prefix}$( date -u "+%Y%m%d-%H%M%S" )"
 zfs snapshot ${_recursive} "${_source}@${_snapshot}" || fail "cannot create snapshot ${_source}@${_snapshot}"
 
