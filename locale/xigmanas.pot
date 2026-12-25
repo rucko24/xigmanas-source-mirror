@@ -14119,3 +14119,672 @@ msgstr ""
 
 msgid "mountd is not running."
 msgstr ""
+
+msgid "Too many wrong passwords. Try again in %d minutes."
+msgstr ""
+
+msgid "The current password is not correct."
+msgstr ""
+
+msgid "Confirm your password first."
+msgstr ""
+
+msgid "Passkeys cannot be used on this page."
+msgstr ""
+
+msgid "The maximum number of passkeys has been reached."
+msgstr ""
+
+msgid "The number of failed attempts must be between %d and %d."
+msgstr ""
+
+msgid "The blocking time must be between %d and %d minutes."
+msgstr ""
+
+msgid "The code is not correct. Check that the clock of this system and of your device are right."
+msgstr ""
+
+msgid "Too many wrong codes. Start again."
+msgstr ""
+
+msgid "Two-factor authentication could not be saved."
+msgstr ""
+
+msgid "The authenticator app has been disabled. Your passkeys still work."
+msgstr ""
+
+msgid "Two-factor authentication has been disabled."
+msgstr ""
+
+msgid "The passkey could not be added. Please try again."
+msgstr ""
+
+msgid "The passkey was not accepted."
+msgstr ""
+
+msgid "The passkey could not be saved. It may be registered already, or the maximum number of passkeys has been reached."
+msgstr ""
+
+msgid "The passkey has been added."
+msgstr ""
+
+msgid "The passkey has been removed."
+msgstr ""
+
+msgid "Two-factor authentication"
+msgstr ""
+
+msgid "The passkey could not be created."
+msgstr ""
+
+msgid "This browser does not support passkeys."
+msgstr ""
+
+msgid "This device already has a passkey for this account, possibly synced from another of your devices. You can log in with it, there is no need to add it again."
+msgstr ""
+
+msgid "The browser refuses passkeys because it does not trust the certificate of this system."
+msgstr ""
+
+msgid "The time server (NTP) is not enabled. Two-factor codes depend on the correct time, a clock that is wrong will lock users out."
+msgstr ""
+
+msgid "Enable it in %s."
+msgstr ""
+
+msgid "System > General"
+msgstr ""
+
+msgid "Confirm with your password"
+msgstr ""
+
+msgid "Confirmed. Changes are possible until %s."
+msgstr ""
+
+msgid "Lock"
+msgstr ""
+
+msgid "Your password"
+msgstr ""
+
+msgid "The password you use to log in to the WebGUI. Confirm it to change anything below."
+msgstr ""
+
+msgid "Confirm"
+msgstr ""
+
+msgid "Authenticator app (TOTP)"
+msgstr ""
+
+msgid "Account"
+msgstr ""
+
+msgid "Time of this system"
+msgstr ""
+
+msgid "Setting up."
+msgstr ""
+
+msgid "Enabled."
+msgstr ""
+
+msgid "The secret cannot be read on this system. Disable the authenticator app and set it up again."
+msgstr ""
+
+msgid "Disabled."
+msgstr ""
+
+msgid "Recovery codes"
+msgstr ""
+
+msgid "Unused recovery codes: %d."
+msgstr ""
+
+msgid "Authentication app"
+msgstr ""
+
+msgid "Scan this image with an authentication app (for example FreeOTP, Aegis, Google Authenticator or Microsoft Authenticator), then enter the code that the app shows."
+msgstr ""
+
+msgid "Setup key"
+msgstr ""
+
+msgid "If you cannot scan the image, enter this key in the app (type: time based)."
+msgstr ""
+
+msgid "Code"
+msgstr ""
+
+msgid "The 6 digits that the app shows now."
+msgstr ""
+
+msgid "New recovery codes"
+msgstr ""
+
+msgid "Disable authenticator app"
+msgstr ""
+
+msgid "Enable authenticator app"
+msgstr ""
+
+msgid "Passkeys and security keys"
+msgstr ""
+
+msgid "Passkeys need HTTPS with a certificate the browser trusts and a host name, not an IP address. Open this page as https://host-name/ to add a passkey."
+msgstr ""
+
+msgid "Registered keys"
+msgstr ""
+
+msgid "Added %s"
+msgstr ""
+
+msgid "for %s"
+msgstr ""
+
+msgid "does not work with the host name of this page"
+msgstr ""
+
+msgid "A name to recognize the key, for example the device. Used when adding a key."
+msgstr ""
+
+msgid "Add passkey"
+msgstr ""
+
+msgid "Keep these codes in a safe place. Each code can be used once instead of the code of the app, for example when the device is lost. They are shown only now."
+msgstr ""
+
+msgid "I have saved the codes"
+msgstr ""
+
+msgid "Randomize"
+msgstr ""
+
+msgid "Login limits"
+msgstr ""
+
+msgid "Failed attempts"
+msgstr ""
+
+msgid "Default: 5 attempts. Failed attempts before an address or an account is blocked (%d to %d). Also counts wrong passwords at the login."
+msgstr ""
+
+msgid "Blocking time"
+msgstr ""
+
+msgid "Default: 15 minutes. Time an address or an account stays blocked (%d to %d minutes). The block is forgotten when the system restarts."
+msgstr ""
+
+msgid "Save limits"
+msgstr ""
+
+msgid "After the password, the login asks for a code from an authentication app on your device, or for a passkey or security key."
+msgstr ""
+
+msgid "You can use the app, passkeys, or both. Passkeys work only over HTTPS with a certificate the browser trusts, and with a host name, not with an IP address."
+msgstr ""
+
+msgid "A passkey only works with the host name it was added with. Keep the recovery codes in case the name changes."
+msgstr ""
+
+msgid "The login also accepts a recovery code, which works only once."
+msgstr ""
+
+msgid "If you lose your phone and your recovery codes, choose \"Reset WebGUI Password\" in the console menu: it sets the default password and turns off two-factor authentication for the administrator account. For a portal user, the administrator has to disable it."
+msgstr ""
+
+msgid "Failed attempts are limited: after %d wrong passwords the address is blocked, and after %d wrong codes the account is blocked, for %d minutes."
+msgstr ""
+
+msgid "The login has expired. Please log in again."
+msgstr ""
+
+msgid "Too many failed attempts. Try again in %d minutes."
+msgstr ""
+
+msgid "Invalid code."
+msgstr ""
+
+msgid "Use passkey or security key"
+msgstr ""
+
+msgid "The passkey could not be used."
+msgstr ""
+
+msgid "Your passkeys were added with another host name (%s). Open this page with that host name, or use a code."
+msgstr ""
+
+msgid "Passkeys need HTTPS with a certificate the browser trusts and a host name, not an IP address. Open this page with its host name, or use a recovery code."
+msgstr ""
+
+msgid "Authentication code or recovery code"
+msgstr ""
+
+msgid "Recovery code"
+msgstr ""
+
+msgid "Allow users to protect their login with a one-time code (TOTP) from an authenticator app."
+msgstr ""
+
+msgid "Adds System > Two-factor authentication. The one-time codes depend on the system time, so keep the time server (NTP) enabled in System > General. When switched off, accounts which only use this method log in with the password alone. Their settings are kept and work again when it is switched on."
+msgstr ""
+
+msgid "WebAuthn"
+msgstr ""
+
+msgid "Allow users to protect their login with a passkey or a security key (WebAuthn)."
+msgstr ""
+
+msgid "Adds System > Two-factor authentication. Passkeys need HTTPS with a certificate the browser trusts and a host name, not an IP address. When switched off, accounts which only use this method log in with the password alone. Their settings are kept and work again when it is switched on."
+msgstr ""
+
+msgid "Two-factor authentication of some accounts was turned off because its secret cannot be read on this system. Enable it again in System > Two-factor authentication."
+msgstr ""
+
+msgid "A passphrase needs 8 to 512 characters."
+msgstr ""
+
+msgid "A passphrase must not contain line breaks."
+msgstr ""
+
+msgid "A hex key needs exactly 64 hexadecimal characters."
+msgstr ""
+
+msgid "Unsupported key format."
+msgstr ""
+
+msgid "'%s' is not an encrypted dataset."
+msgstr ""
+
+msgid "The key of this dataset is managed by '%s'."
+msgstr ""
+
+msgid "The dataset is already unlocked."
+msgstr ""
+
+msgid "The dataset is locked."
+msgstr ""
+
+msgid "Cannot unmount '%s', it is probably in use. The dataset stays unlocked. %s"
+msgstr ""
+
+msgid "Enter the key."
+msgstr ""
+
+msgid "The key is not correct."
+msgstr ""
+
+msgid "Failed to unlock the dataset: %s"
+msgstr ""
+
+msgid "The dataset was unlocked but mounting failed: %s"
+msgstr ""
+
+msgid "The dataset is unlocked and mounted."
+msgstr ""
+
+msgid "The dataset is unlocked. It is not mounted because Canmount is disabled."
+msgstr ""
+
+msgid "The key and its confirmation do not match."
+msgstr ""
+
+msgid "The key was changed, but the new key could not be stored for the boot: %s"
+msgstr ""
+
+msgid "The key was changed. The new key is stored and the dataset will be unlocked at boot."
+msgstr ""
+
+msgid "Failed to change the key: %s"
+msgstr ""
+
+msgid "The key was changed. Keep the new key safe."
+msgstr ""
+
+msgid "A key with line breaks cannot be stored."
+msgstr ""
+
+msgid "Failed to check the key: %s"
+msgstr ""
+
+msgid "The key file could not be written."
+msgstr ""
+
+msgid "Failed to set the key location: %s"
+msgstr ""
+
+msgid "The key is stored on this system and the dataset will be unlocked at boot."
+msgstr ""
+
+msgid "The key of this dataset is not stored."
+msgstr ""
+
+msgid "Failed to change the key location: %s"
+msgstr ""
+
+msgid "The stored key was deleted. The dataset will not be unlocked at boot anymore."
+msgstr ""
+
+msgid "Failed to lock the dataset: %s"
+msgstr ""
+
+msgid "The key is stored in a file on this system, readable only by root. Whoever gets the whole system gets the key too. The data is only protected against the loss of the disks."
+msgstr ""
+
+msgid "The key is stored on this system and the dataset is unlocked at boot."
+msgstr ""
+
+msgid "Delete the stored key"
+msgstr ""
+
+msgid "The stored key will be deleted and the dataset will stay locked after a reboot until you unlock it. Continue?"
+msgstr ""
+
+msgid "At boot"
+msgstr ""
+
+msgid "Unlock at boot"
+msgstr ""
+
+msgid "Enter the key to store it on this system. The dataset is then unlocked by itself at boot."
+msgstr ""
+
+msgid "Store the key"
+msgstr ""
+
+msgid "Store the key and unlock at boot"
+msgstr ""
+
+msgid "This page was not opened over HTTPS. The key would travel unencrypted over the network. Use HTTPS (System > General > WebGUI) before you enter a key."
+msgstr ""
+
+msgid "Generate a random hex key"
+msgstr ""
+
+msgid "The key is not shown. It is copied to the clipboard."
+msgstr ""
+
+msgid "A passphrase needs 8 to 512 characters, a hex key exactly 64. The current key is not needed."
+msgstr ""
+
+msgid "Keep the new key safe: without it the data cannot be recovered. The old key will not work anymore."
+msgstr ""
+
+msgid "New key"
+msgstr ""
+
+msgid "Confirm new key"
+msgstr ""
+
+msgid "Change key"
+msgstr ""
+
+msgid "The key will be replaced and the old key will not work anymore. Continue?"
+msgstr ""
+
+msgid "Key format"
+msgstr ""
+
+msgid "Hex key (64 hexadecimal characters)"
+msgstr ""
+
+msgid "The pool '%s' cannot create encrypted datasets. Activate the encryption feature in Disks > ZFS > Pools > Tools first."
+msgstr ""
+
+msgid "Failed to store the key temporarily."
+msgstr ""
+
+msgid "Z Standard"
+msgstr ""
+
+msgid "The settings were copied, with the encryption. Enter a new key: keys are never copied."
+msgstr ""
+
+msgid "Encryption can only be chosen when the dataset is created. It cannot be changed afterwards. The pool needs the encryption feature, which can be activated in Disks > ZFS > Pools > Tools."
+msgstr ""
+
+msgid "Format of the key. A passphrase needs 8 to 512 characters."
+msgstr ""
+
+msgid "8 characters is the minimum. 12 or more, or several unrelated words, are much safer. A random hex key is the safest."
+msgstr ""
+
+msgid "A hex key has exactly 64 characters, only the digits 0-9 and the letters a-f, for example:"
+msgstr ""
+
+msgid "Do not use the example. To get a random hex key, run this command in a shell:"
+msgstr ""
+
+msgid "The key is not stored in the configuration. Keep it safe: without it the data cannot be recovered."
+msgstr ""
+
+msgid "A key was already entered. Leave both fields empty to keep it."
+msgstr ""
+
+msgid "Confirm key"
+msgstr ""
+
+msgid "Unlocked"
+msgstr ""
+
+msgid "The data can be used."
+msgstr ""
+
+msgid "The dataset will be unmounted and locked. Continue?"
+msgstr ""
+
+msgid "Lock unmounts the dataset and removes its key from memory. Shares and services cannot use the data until you unlock it again."
+msgstr ""
+
+msgid "It does not delete anything. If the dataset is in use it is not locked."
+msgstr ""
+
+msgid "The data cannot be used until the dataset is unlocked."
+msgstr ""
+
+msgid "Enter the key"
+msgstr ""
+
+msgid "The passphrase or the hex key. It is not stored."
+msgstr ""
+
+msgid "Also unlock this dataset automatically at boot."
+msgstr ""
+
+msgid "Unlock"
+msgstr ""
+
+msgid "Unlock loads the key and mounts the dataset. After a reboot the dataset is locked again, unless it is unlocked at boot."
+msgstr ""
+
+msgid "The keys match."
+msgstr ""
+
+msgid "A hex key needs exactly 64 characters, only 0-9 and a-f."
+msgstr ""
+
+msgid "Too short: a passphrase needs at least 8 characters."
+msgstr ""
+
+msgid "Short: 12 or more characters are safer."
+msgstr ""
+
+msgid "Key copied. Paste it into a safe place before you save."
+msgstr ""
+
+msgid "The key could not be copied. Copy it from the fields now and keep it in a safe place."
+msgstr ""
+
+msgid "unlocked"
+msgstr ""
+
+msgid "locked"
+msgstr ""
+
+msgid "unlocked at boot"
+msgstr ""
+
+msgid "Clone configuration"
+msgstr ""
+
+msgid "The name is required."
+msgstr ""
+
+msgid "The public key is not valid. It has 44 characters and ends with an equals sign."
+msgstr ""
+
+msgid "The allowed IPs must be addresses with prefix length, for example 10.99.0.2/32. Several addresses are separated by commas."
+msgstr ""
+
+msgid "The endpoint must be a host name or IP address, a colon and a port, for example vpn.example.com:51820."
+msgstr ""
+
+msgid "The keepalive must be a number of seconds between 0 and 65535."
+msgstr ""
+
+msgid "Another peer already uses this public key."
+msgstr ""
+
+msgid "Either enter a pre-shared key or select to create or remove one, not both."
+msgstr ""
+
+msgid "The pre-shared key is not valid. It has 44 characters and ends with an equals sign."
+msgstr ""
+
+msgid "The pre-shared key could not be created. Is wg(8) available?"
+msgstr ""
+
+msgid "Peers"
+msgstr ""
+
+msgid "Peer Settings"
+msgstr ""
+
+msgid "Enable this peer."
+msgstr ""
+
+msgid "A name to recognize this peer, for example the name of the phone or the laptop."
+msgstr ""
+
+msgid "The public key of the peer. It is shown by the WireGuard client of the peer."
+msgstr ""
+
+msgid "Allowed IPs"
+msgstr ""
+
+msgid "The addresses this peer may use inside the tunnel, for example 10.99.0.2/32. Traffic for these addresses is sent to this peer. Several addresses are separated by commas. A default route (0.0.0.0/0) is not added to this NAS."
+msgstr ""
+
+msgid "Endpoint"
+msgstr ""
+
+msgid "Address and UDP port of the peer, for example vpn.example.com:51820. Leave this field empty for a peer that connects to this NAS from changing addresses, such as a phone."
+msgstr ""
+
+msgid "Keepalive"
+msgstr ""
+
+msgid "Seconds between packets that keep the tunnel open behind a NAT router. 25 is a good value for a peer behind a router. Leave this field empty to turn it off."
+msgstr ""
+
+msgid "Current Pre-shared Key"
+msgstr ""
+
+msgid "Enter Pre-shared Key"
+msgstr ""
+
+msgid "Paste the key if the peer already has one. It must be the same on both sides. Leave this field empty to keep the current setting."
+msgstr ""
+
+msgid "Pre-shared Key"
+msgstr ""
+
+msgid "Create a new pre-shared key."
+msgstr ""
+
+msgid "If you create a new key, copy the new value to the peer after you save."
+msgstr ""
+
+msgid "Remove the pre-shared key."
+msgstr ""
+
+msgid "Create a pre-shared key."
+msgstr ""
+
+msgid "An optional extra secret shared with the peer for more protection. Copy the value to the peer after you save."
+msgstr ""
+
+msgid "Add WireGuard Peer"
+msgstr ""
+
+msgid "Edit WireGuard Peer"
+msgstr ""
+
+msgid "WireGuard Peer is marked for deletion"
+msgstr ""
+
+msgid "WireGuard Peer is protected"
+msgstr ""
+
+msgid "WireGuard Peer is unlocked"
+msgstr ""
+
+msgid "Delete Selected WireGuard Peers"
+msgstr ""
+
+msgid "Do you want to delete selected WireGuard peers?"
+msgstr ""
+
+msgid "Disable Selected WireGuard Peers"
+msgstr ""
+
+msgid "Do you want to disable selected WireGuard peers?"
+msgstr ""
+
+msgid "Enable Selected WireGuard Peers"
+msgstr ""
+
+msgid "Do you want to enable selected WireGuard peers?"
+msgstr ""
+
+msgid "Toggle Selected WireGuard Peers"
+msgstr ""
+
+msgid "Do you want to toggle selected WireGuard peers?"
+msgstr ""
+
+msgid "Interface Address"
+msgstr ""
+
+msgid "UDP Port"
+msgstr ""
+
+msgid "The interface address must be an IP address with prefix length, for example 10.99.0.1/24. Several addresses are separated by commas."
+msgstr ""
+
+msgid "The private key could not be created. Is wg(8) available?"
+msgstr ""
+
+msgid "WireGuard is enabled but it is not running. Run \"/etc/rc.d/wireguard start\" from a shell to see the reason."
+msgstr ""
+
+msgid "Not created yet."
+msgstr ""
+
+msgid "IP address of this NAS inside the tunnel, with prefix length, for example 10.99.0.1/24. Use a private network that is not used anywhere else. Several addresses are separated by commas."
+msgstr ""
+
+msgid "UDP port the NAS listens on. The default is 51820. Open this port in the firewall of your router."
+msgstr ""
+
+msgid "A key pair is created when you save."
+msgstr ""
+
+msgid "New Key Pair"
+msgstr ""
+
+msgid "Create a new private key."
+msgstr ""
+
+msgid "The peers must be given the new public key. The private key is stored in the configuration and is never shown."
+msgstr ""
