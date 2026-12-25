@@ -134,6 +134,10 @@ $software = [
 		'Multithreaded SQL database. (<a href="https://mariadb.org" target="_blank" rel="noreferrer">https://mariadb.org</a>).',
 		'Copyright © 2018 MariaDB Foundation. All Rights Reserved.'
 	]],
+	['mbuffer',[
+		'A tool for buffering data streams, used by ZFS replication (<a href="https://www.maier-komor.de/mbuffer.html" target="_blank" rel="noreferrer">https://www.maier-komor.de/mbuffer.html</a>).',
+		'Copyright © 2001-2026 T. Maier-Komor. All Rights Reserved.'
+	]],
 	['MiniDLNA',[
 		'Media server software, with the aim of being fully compliant with DLNA/UPnP-AV clients. (<a href="https://sourceforge.net/projects/minidlna/" target="_blank" rel="noreferrer">https://sourceforge.net/projects/minidlna</a>).',
 		'Copyright © 2008-2023  Justin Maggard. All Rights Reserved.'
