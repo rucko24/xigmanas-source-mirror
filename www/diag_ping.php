@@ -38,12 +38,27 @@ require_once 'autoload.php';
 
 use gui\document;
 
-function get_interface_addr($ifdescr) {
+function get_interface_addr($ifdescr,int $ipversion = 4,string $target = '') {
 	global $config;
 
 	// Find out interface name.
 	$if = $config['interfaces'][$ifdescr]['if'];
-	return get_ipaddr($if);
+	if($ipversion === 4):
+		return get_ipaddr($if);
+	endif;
+//	the loopback address does not answer to the address of an interface
+	if($target === '::1' || strcasecmp($target,'localhost') === 0):
+		return null;
+	endif;
+//	IPv6: a link-local target needs a link-local source, any other target a routable one
+	$linklocal = stripos($target,'fe80:') === 0;
+	exec(sprintf('/sbin/ifconfig %s inet6',escapeshellarg(get_ifname($if))),$lines);
+	foreach($lines as $line):
+		if(preg_match('/^\s+inet6\s+(\S+)/',$line,$m) && (stripos($m[1],'fe80:') === 0) === $linklocal):
+			return $m[1];
+		endif;
+	endforeach;
+	return null;
 }
 function diag_ping_get_sphere() {
 	$sphere = new co_sphere_settings('diag_ping','php');
@@ -63,17 +78,17 @@ if($_POST):
 		$target = $_POST['target'];
 		$interface = $_POST['interface'];
 		$count = $_POST['count'];
-		$ifaddr = get_interface_addr($interface);
-		if($ifaddr):
-			$cmd = sprintf('/sbin/ping -S %3$s -c %1$s %2$s 2>&1',$count,escapeshellarg($target),$ifaddr);
-		else:
-			$cmd = sprintf('/sbin/ping -c %1$s %2$s 2>&1',$count,escapeshellarg($target));
-		endif;
+		$ipversion = $_POST['ipversion'] ?? '';
+		$family = get_host_ipversion($target,$ipversion);
+		$ifaddr = get_interface_addr($interface,$family,$target);
+		$source = $ifaddr ? sprintf('-S %s ',escapeshellarg($ifaddr)) : '';
+		$cmd = sprintf('/sbin/ping -%1$d %2$s-c %3$s %4$s 2>&1',$family,$source,escapeshellarg($count),escapeshellarg($target));
 	endif;
 endif;
 if(!$do_ping):
 	$target = '';
 	$count = 5;
+	$ipversion = '';
 	$cmd = '';
 endif;
 $pgtitle = [gtext('Diagnostics'),gtext('Ping')];
@@ -105,6 +120,7 @@ $document->render();
 		<tbody>
 <?php
 			html_inputbox2('target',gettext('Target'),$target,gettext('Enter hostname or IP address.'),true,32);
+			html_combobox2('ipversion',gettext('IP version'),$ipversion,['' => gettext('Automatic'),'4' => 'IPv4','6' => 'IPv6'],gettext('Automatic uses the IP version of the target.'),false);
 			html_interfacecombobox2('interface',gettext('Interface'),!empty($interface) ? $interface : '',gettext('Select which interface to use.'),true);
 			$a_count = [];
 			for($i = 1;$i <= 15; $i++):

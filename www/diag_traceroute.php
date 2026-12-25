@@ -56,17 +56,17 @@ if($_POST):
 		$target = $_POST['target'];
 		$resolve = isset($_POST['resolve']);
 		$max_ttl = $_POST['max_ttl'];
-		if($resolve):
-			$cmd = sprintf('/usr/sbin/traceroute -w 2 -m %1$s %2$s 2>&1',escapeshellarg($max_ttl),escapeshellarg($target));
-		else:
-			$cmd = sprintf('/usr/sbin/traceroute -n -w 2 -m %1$s %2$s 2>&1',escapeshellarg($max_ttl),escapeshellarg($target));
-		endif;
+		$ipversion = $_POST['ipversion'] ?? '';
+		$program = get_host_ipversion($target,$ipversion) === 6 ? '/usr/sbin/traceroute6' : '/usr/sbin/traceroute';
+		$numeric = $resolve ? '' : '-n ';
+		$cmd = sprintf('%1$s %2$s-w 2 -m %3$s %4$s 2>&1',$program,$numeric,escapeshellarg($max_ttl),escapeshellarg($target));
 	endif;
 endif;
 if(!$do_traceroute):
 	$target = '';
 	$max_ttl = 10;
 	$resolve = false;
+	$ipversion = '';
 endif;
 $pgtitle = [gtext('Diagnostics'),gtext('Traceroute')];
 include 'fbegin.inc';
@@ -97,6 +97,7 @@ $document->render();
 		<tbody>
 <?php
 			html_inputbox2('target',gettext('Target'),$target,gettext('Enter hostname or IP address.'),true,32);
+			html_combobox2('ipversion',gettext('IP version'),$ipversion,['' => gettext('Automatic'),'4' => 'IPv4','6' => 'IPv6'],gettext('Automatic uses the IP version of the target.'),false);
 			html_checkbox2('resolve',gettext('Resolve IP'),$resolve ? true : false,gettext('Resolve IP addresses to hostnames.'),'',false);
 			$a_max_ttl = [];
 			for($i = 1;$i <= 64;$i++):
