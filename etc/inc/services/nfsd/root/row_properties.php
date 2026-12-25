@@ -40,7 +40,7 @@ class row_properties extends grid_properties {
 	public function init_filesystem(): myp\property_text {
 		global $g;
 
-		$description = gettext('Path to be shared.');
+		$description = gettext('Root of the directory tree for NFSv4 clients. It does not share anything by itself: add this directory and the directories below it on the Export page. If there are several entries, all of them must use the same path.');
 		$placeholder = $placeholderv = gettext('Path');
 		$property = parent::init_filesystem();
 		$property->

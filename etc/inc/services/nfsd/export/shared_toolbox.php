@@ -111,7 +111,7 @@ class shared_toolbox {
 				add_tabnav_upper()->
 					ins_tabnav_record('services_nfs.php',gettext('Settings'))->
 					ins_tabnav_record('services_nfs_export.php',gettext('Export'),gettext('Reload page'),true)->
-					ins_tabnav_record('services_nfs_root.php',gettext('Root Directory'));
+					ins_tabnav_record('services_nfs_root.php',gettext('NFSv4 Root'));
 		return $retval;
 	}
 }
