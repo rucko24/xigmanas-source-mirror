@@ -69,6 +69,21 @@ namespace common;
 
 class session {
 /**
+ *	Set the parameters of the session cookie. Must be called before session_start().
+ *	The cookie is only sent over HTTPS when the page was requested over HTTPS,
+ *	and it is not sent along with requests that come from other sites.
+ */
+	private static function set_cookie_params(): void {
+		$https = isset($_SERVER['HTTPS']) && is_string($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== '' && strtolower($_SERVER['HTTPS']) !== 'off';
+		session_set_cookie_params([
+			'lifetime' => 0,
+			'path' => '/',
+			'secure' => $https,
+			'httponly' => true,
+			'samesite' => 'Lax'
+		]);
+	}
+/**
  *	Start session.
  */
 	public static function start() {
@@ -76,6 +91,7 @@ class session {
 //			case PHP_SESSION_DISABLED:
 //				break;
 			case PHP_SESSION_NONE:
+				self::set_cookie_params();
 				session_start();
 				$_SESSION['at'] = time();
 				break;
@@ -102,6 +118,7 @@ class session {
 //			case PHP_SESSION_DISABLED:
 //				break;
 			case PHP_SESSION_NONE:
+				self::set_cookie_params();
 				session_start();
 				session_destroy();
 				break;

@@ -817,6 +817,7 @@ function get_headermenu(): array {
 		$menu_items[] = ['type' => 'internal','visible' => $isAdminSession,'description' => gettext('General'),'link' => '/system.php'];
 		$menu_items[] = ['type' => 'internal','visible' => $isAdminSession,'description' => gettext('Advanced'),'link' => '/system_advanced.php'];
 		$menu_items[] = ['type' => 'internal','visible' => !$isAdminSession,'description' => gettext('Password'),'link' => '/userportal_system_password.php'];
+		$menu_items[] = ['type' => 'internal','visible' => isset($config['system']['enabletotp']),'description' => gettext('Two-factor authentication'),'link' => '/system_totp.php'];
 		$menu_items[] = ['type' => 'separator','visible' => $isAdminSession,'description' => '','link' => '/index.php'];
 		if($g['platform'] === 'full'):
 			if($g['zroot']):

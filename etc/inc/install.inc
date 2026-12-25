@@ -555,6 +555,11 @@ function install_backup_config(string $disk) {
 			return 1;
 		endif;
 	endforeach;
+//	Key of the two-factor secrets in config.xml, without it nobody can log in with a code
+	if(file_exists("{$mnt_cf_disk}/conf/totp.key") && 1 == mwexec("/bin/cp -p {$mnt_cf_disk}/conf/totp.key {$tmp_cf_bak}")):
+		write_console("Error: Failed to backup the configuration file! (totp.key)\n");
+		return 1;
+	endif;
 //	Keys of the encrypted datasets which are loaded at boot. If they are lost the datasets stay locked. Stop before the disk is erased.
 	if(is_dir("{$mnt_cf_disk}/conf/zfskeys") && 0 !== mwexec("/bin/cp -Rp {$mnt_cf_disk}/conf/zfskeys {$tmp_cf_bak}")):
 		write_console("Error: Failed to backup the keys of the encrypted datasets! (zfskeys)\n");
@@ -604,6 +609,10 @@ function install_restore_config(string $disk) {
 			return 1;
 		endif;
 	endforeach;
+	if(file_exists("{$tmp_cf_bak}/totp.key") && 1 == mwexec("/bin/cp -p {$tmp_cf_bak}/totp.key {$mnt_cf_disk}/conf")):
+		write_console("Error: Failed to restore the configuration file! (totp.key)\n");
+		return 1;
+	endif;
 	if(is_dir("{$tmp_cf_bak}/zfskeys") && 0 !== mwexec("/bin/cp -Rp {$tmp_cf_bak}/zfskeys {$mnt_cf_disk}/conf")):
 		write_console("Error: Failed to restore the keys of the encrypted datasets! (zfskeys)\n");
 		return 1;
