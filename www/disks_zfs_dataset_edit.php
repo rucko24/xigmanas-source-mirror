@@ -88,6 +88,16 @@ function disks_zfs_dataset_edit_clone_row(array $source,array $defaults): array 
 	return $row;
 }
 /**
+ *	Submit button which asks before it does the action.
+ *	@param string $action Value of the button, its id is button_ followed by it.
+ *	@param string $label Text of the button, translated.
+ *	@param string $question Question to confirm, translated.
+ *	@return string
+ */
+function disks_zfs_dataset_edit_confirm_button(string $action,string $label,string $question): string {
+	return sprintf('<button type="submit" name="submit" value="%1$s" id="button_%1$s" class="formbtn" onclick="return confirm(\'%2$s\');">%3$s</button>',$action,htmlspecialchars(addslashes($question)),htmlspecialchars($label));
+}
+/**
  *	Warning about the key which is stored on the system.
  */
 function disks_zfs_dataset_edit_autokey_warning(): string {
@@ -102,7 +112,7 @@ function disks_zfs_dataset_edit_autokey_warning(): string {
 function disks_zfs_dataset_edit_autokey_rows(bool $active,bool $ask_key = true): void {
 	if($active):
 		$text = '<div>' . htmlspecialchars(gettext('The key is stored on this system and the dataset is unlocked at boot.')) . '</div>'
-			. '<div><button type="submit" name="submit" value="autokey_off" id="button_autokey_off" class="formbtn" onclick="return confirm(\'' . htmlspecialchars(addslashes(gettext('The stored key will be deleted and the dataset will stay locked after a reboot until you unlock it. Continue?'))) . '\');">' . htmlspecialchars(gettext('Delete the stored key')) . '</button></div>';
+			. '<div>' . disks_zfs_dataset_edit_confirm_button('autokey_off',gettext('Delete the stored key'),gettext('The stored key will be deleted and the dataset will stay locked after a reboot until you unlock it. Continue?')) . '</div>';
 		html_text2('autokey_state',gettext('At boot'),$text);
 	elseif($ask_key):
 		html_passwordbox2('autokey_secret',gettext('Unlock at boot'),'',gettext('Enter the key to store it on this system. The dataset is then unlocked by itself at boot.') . disks_zfs_dataset_edit_autokey_warning(),false,40);
@@ -142,8 +152,7 @@ function disks_zfs_dataset_edit_changekey_rows(string $format,array $formats,str
 		. '<div>' . gettext('Keep the new key safe: without it the data cannot be recovered. The old key will not work anymore.') . '</div>'
 		. disks_zfs_dataset_edit_keygen_button();
 	html_passwordconfbox2('keysecret','keysecret_confirm',gettext('New key'),'','',$helpinghand,false,40,false,gettext('New key'),gettext('Confirm new key'));
-	$question = htmlspecialchars(addslashes(gettext('The key will be replaced and the old key will not work anymore. Continue?')));
-	html_text2('changekey',gettext('Change key'),'<button type="submit" name="submit" value="changekey" id="button_changekey" class="formbtn" onclick="return confirm(\'' . $question . '\');">' . htmlspecialchars(gettext('Change key')) . '</button>');
+	html_text2('changekey',gettext('Change key'),disks_zfs_dataset_edit_confirm_button('changekey',gettext('Change key'),gettext('The key will be replaced and the old key will not work anymore. Continue?')));
 }
 function disks_zfs_dataset_edit_get_sphere() {
 	global $config;
@@ -892,7 +901,7 @@ $document->render();
 						html_text2('keystate',gettext('Key'),sprintf(gettext("The key of this dataset is managed by '%s'."),$key_state['encryptionroot']));
 					elseif($key_state['keystatus'] === 'available'):
 						$helpinghand = '<div><b><font color="green">' . gettext('Unlocked') . '</font></b>: ' . gettext('The data can be used.') . '</div>'
-							. '<div><button type="submit" name="submit" value="unloadkey" id="button_unloadkey" class="formbtn" onclick="return confirm(\'' . htmlspecialchars(addslashes(gettext('The dataset will be unmounted and locked. Continue?'))) . '\');">' . htmlspecialchars(gettext('Lock')) . '</button></div>'
+							. '<div>' . disks_zfs_dataset_edit_confirm_button('unloadkey',gettext('Lock'),gettext('The dataset will be unmounted and locked. Continue?')) . '</div>'
 							. '<div>' . gettext('Lock unmounts the dataset and removes its key from memory. Shares and services cannot use the data until you unlock it again.') . '</div>'
 							. '<div>' . gettext('It does not delete anything. If the dataset is in use it is not locked.') . '</div>';
 						html_text2('keystate',gettext('Key'),$helpinghand);
