@@ -3137,7 +3137,7 @@ msgid "Detected"
 msgstr "Detectado"
 
 msgid "Pools"
-msgstr "Agrupaciónes de dispositivos(pools)"
+msgstr "Agrupaciones de dispositivos(pools)"
 
 msgid "Datasets"
 msgstr "Conjuntos de datos(Datasets)"
@@ -3146,7 +3146,7 @@ msgid "Volumes"
 msgstr "Volúmenes"
 
 msgid "Snapshots"
-msgstr "Snapshot - Instantaneas"
+msgstr "Instantáneas"
 
 msgid "Scheduler"
 msgstr "Planificador"
@@ -3215,7 +3215,7 @@ msgid "Readonly"
 msgstr "Sólo lectura"
 
 msgid "Snapshot Visibility"
-msgstr "Visivilidad del Snapshot"
+msgstr "Visibilidad de la instantánea"
 
 msgid "on"
 msgstr "encendido"
@@ -3276,10 +3276,10 @@ msgid "Options"
 msgstr "Opciones"
 
 msgid "Leave auto snapshot configuration"
-msgstr "Mantener la configuración del Snapshot automatico"
+msgstr "Mantener la configuración de las instantáneas automáticas"
 
 msgid "Leave already configured auto snapshots."
-msgstr "Dejar como está la configuración de Snapshot automaticos"
+msgstr "Dejar como están las instantáneas automáticas ya configuradas."
 
 msgid "Import disks"
 msgstr "Importar discos"
@@ -3320,7 +3320,7 @@ msgid "Dataset"
 msgstr "Conjunto de datos(Dataset)"
 
 msgid "No configured pools."
-msgstr "no se encuentran agrupaciónes de dispositivos(pools) configuradas."
+msgstr "no se encuentran agrupaciones de dispositivos(pools) configuradas."
 
 msgid "Please add a pool first."
 msgstr "Debe añadir antes una agrupación de dispositivos(pool)"
@@ -3532,9 +3532,7 @@ msgstr "Habilitar atributos extendidos para este sistema de archivos."
 
 msgid ""
 "If this property is enabled, the snapshots are displayed into .zfs directory."
-msgstr ""
-"Si esta propiedad esta habilitada, los snapshot serán mostrados en el "
-"directorio .zfs"
+msgstr "Si esta propiedad está habilitada, las instantáneas se muestran en el directorio .zfs."
 
 msgid "Reservation"
 msgstr "Reserva"
@@ -3596,25 +3594,25 @@ msgid "Capacity Alert Thresholds"
 msgstr "Alertas de capacidad"
 
 msgid "Add Snapshot"
-msgstr "Añadir Snapshot"
+msgstr "Añadir instantánea"
 
 msgid "Edit Snapshot"
 msgstr "Editar instantánea"
 
 msgid "Snapshot is marked for deletion"
-msgstr "El Snapshot ha sido marcado para borrado."
+msgstr "La instantánea está marcada para borrarse."
 
 msgid "Snapshot is locked"
-msgstr "Instantáneas bloqueadas"
+msgstr "La instantánea está bloqueada"
 
 msgid "Snapshot is unlocked"
-msgstr "Snatshot desbloqueado"
+msgstr "La instantánea está desbloqueada"
 
 msgid "Delete Selected Snapshots"
-msgstr "Borrar los snapshot seleccionados"
+msgstr "Borrar las instantáneas seleccionadas"
 
 msgid "Do you want to delete selected snapshots?"
-msgstr "¿Quieres borrar las instantaneas seleccionadas?"
+msgstr "¿Quiere borrar las instantáneas seleccionadas?"
 
 msgid "All"
 msgstr "Todos"
@@ -3671,13 +3669,13 @@ msgid "Older than previous year"
 msgstr "Más antiguo que el año anterior"
 
 msgid "Snapshot"
-msgstr "Snapshot (Instantanea)"
+msgstr "Instantánea"
 
 msgid "Clone"
 msgstr "Clonar"
 
 msgid "Auto Snapshot"
-msgstr "Snapshot automatico"
+msgstr "Instantánea automática"
 
 msgid "Filter"
 msgstr "Filtro"
@@ -3692,7 +3690,7 @@ msgid "Create Date"
 msgstr "Fecha de creación"
 
 msgid "pools"
-msgstr "Agrupaciónes de dispositivos(Pools)."
+msgstr "Agrupaciones de dispositivos(Pools)."
 
 #, php-format
 msgid "Please add new %s first."
@@ -3702,7 +3700,7 @@ msgid "Recursive"
 msgstr "Recursivo"
 
 msgid "Create recursive snapshot."
-msgstr "Crear una instantanea recursiva."
+msgstr "Crear una instantánea recursiva."
 
 msgid "infinity"
 msgstr "infinito"
@@ -3731,19 +3729,19 @@ msgid "Life Time"
 msgstr "Duración"
 
 msgid "Edit auto snapshot"
-msgstr "Editar snapshot automatico"
+msgstr "Editar instantánea automática"
 
 msgid "Do you really want to delete this auto snapshot?"
-msgstr "¿Quiere realmente borrar este snapshot automatico?"
+msgstr "¿Seguro que quiere borrar esta instantánea automática?"
 
 msgid "Delete auto snapshot"
-msgstr "Borrar Snapshot automatico"
+msgstr "Borrar instantánea automática"
 
 msgid "Add auto snapshot"
-msgstr "Añadir snapshot automatico"
+msgstr "Añadir instantánea automática"
 
 msgid "Auto Snapshot Settings"
-msgstr "Opciones Snapshot Automático"
+msgstr "Opciones de instantáneas automáticas"
 
 msgid "Schedule time"
 msgstr "Hora programada"
@@ -3778,24 +3776,23 @@ msgid "Rollback"
 msgstr "Deshacer"
 
 msgid "Deletes the recursive snapshot."
-msgstr "Borrar el Snapshot recursivo"
+msgstr "Borra la instantánea recursiva."
 
 msgid "Force Delete"
 msgstr "Forzar eliminar"
 
 msgid ""
 "Destroy any snapshots and bookmarks more recent than the one specified."
-msgstr ""
-"Destruir todos los snapshots y marcar como más reciente el especificado."
+msgstr "Destruir las instantáneas y los marcadores más recientes que la indicada."
 
 msgid "No snapshot information available."
-msgstr "No hay información disponible de la instantanea"
+msgstr "No hay información disponible de las instantáneas."
 
 msgid "ZFS Snapshot Information & Status"
-msgstr "Info y estado de Snapshot ZFS"
+msgstr "Información y estado de las instantáneas ZFS"
 
 msgid "ZFS Snapshot Properties"
-msgstr "Propiedades Snapshot ZFS"
+msgstr "Propiedades de las instantáneas ZFS"
 
 msgid "Add Volume"
 msgstr "Añadir Volumen"
@@ -4090,7 +4087,7 @@ msgid "Select Pool Device"
 msgstr "Seleccione un dispositivo en la agrupación de dispositivos(pool)"
 
 msgid "Select Pools"
-msgstr "Seleccione una o varias agrupaciónes de dispositivos(pools)"
+msgstr "Seleccione una o varias agrupaciones de dispositivos(pools)"
 
 msgid "Select Device"
 msgstr "Seleccione el dispositivo"
@@ -10640,7 +10637,7 @@ msgstr ""
 "archivos"
 
 msgid "Snapshot limit"
-msgstr "Limite de instantaneas"
+msgstr "Límite de instantáneas"
 
 msgid "User defined limit"
 msgstr "Limite defino usuario"
@@ -10826,7 +10823,7 @@ msgid "Used by Refreservation"
 msgstr "Usado por reserva de Refresco"
 
 msgid "Used by Snapshots"
-msgstr "Usado por instantaneas"
+msgstr "Usado por instantáneas"
 
 msgid "Userrefs"
 msgstr "Referencias de usuarios"
@@ -10952,7 +10949,7 @@ msgid "Snapshot Folder Visibility"
 msgstr "Visibilidad de la carpeta de instantáneas"
 
 msgid "Snapshot Limit"
-msgstr "Limite de instantaneas"
+msgstr "Límite de instantáneas"
 
 msgid "Threshold Small Block Size"
 msgstr "Umbral de tamaño de bloque pequeño"
@@ -11118,7 +11115,7 @@ msgid "Select Pool, Filesystem or Volume"
 msgstr "Seleccionar Grupo, Sistema de archivos o Volumen"
 
 msgid "Recursively destroy snapshots of all descendent datasets."
-msgstr "Destruir los snapshot recursivamente de los dataset."
+msgstr "Destruir recursivamente las instantáneas de todos los conjuntos de datos descendientes."
 
 msgid "Lifetime Value"
 msgstr "Valor del tiempo de vida"
@@ -11175,18 +11172,16 @@ msgid "Destroy"
 msgstr "Destruir"
 
 msgid "Create Snapshot"
-msgstr "Crear captura"
+msgstr "Crear instantánea"
 
 msgid "Destroy Snapshot"
-msgstr "Destruir Snapshot"
+msgstr "Destruir instantánea"
 
 msgid "Scrub Pool"
 msgstr "Scrub Pool"
 
 msgid "Recursively create snapshots of all descendent datasets."
-msgstr ""
-"Crear de forma recursiva capturas de todos los conjuntos de datos "
-"descendientes."
+msgstr "Crear recursivamente instantáneas de todos los conjuntos de datos descendientes."
 
 msgid "Scrub"
 msgstr "Scrub"
@@ -14459,9 +14454,7 @@ msgstr ""
 msgid ""
 "The custom format of the snapshot for shadow copy service can be specified. "
 "The default format is %s used for ZFS auto snapshot."
-msgstr ""
-"El formato de Snapshot de la shadow copy debe ser definido. El formato por "
-"defecto es %s usado por los snapshot automáticos ZFS"
+msgstr "Puede indicar un formato propio de instantánea para el servicio de copias ocultas (shadow copy). El formato predeterminado es %s, el que usan las instantáneas automáticas de ZFS."
 
 msgid ""
 "Controls how the set of illegal NTFS ASCII character are stored in the "
@@ -14575,8 +14568,7 @@ msgid "Enable shadow copy."
 msgstr "Habilitar shadow copy."
 
 msgid "This will provide shadow copy created by auto snapshot. (ZFS only)."
-msgstr ""
-"Esto permite crear Shadow Copy usando los AutoSnapshot de ZFS (Solo para ZFS)"
+msgstr "Ofrece copias ocultas (shadow copies) a partir de las instantáneas automáticas (solo ZFS)."
 
 msgid "Set read only."
 msgstr "Solo Lectura"
