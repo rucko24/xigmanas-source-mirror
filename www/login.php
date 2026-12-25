@@ -107,7 +107,7 @@ if(($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['webauthn_begin
 	if(!$totp_step):
 		$reply = ['error' => gettext('The login has expired. Please log in again.')];
 	elseif($webauthn_context !== null):
-		$credential_ids = $totp_account->credentialIds($totp_pending['uid'],$totp_pending['name']);
+		$credential_ids = $totp_account->credentialIds($totp_pending['uid'],$totp_pending['name'],$webauthn_context['rpId']);
 		$wait = $state->lockedFor('u:' . $totp_pending['uid']);
 		if($wait > 0):
 			$reply = ['error' => sprintf(gettext('Too many failed attempts. Try again in %d minutes.'),(int)ceil($wait / 60))];
@@ -362,8 +362,10 @@ if($totp_step):
 	$login_name = (string)($_SESSION['totp_pending']['name'] ?? '');
 	$login_has_totp = $totp_allowed && $totp_account->hasTotp($login_uid,$login_name);
 	$login_has_keys = $passkeys_allowed && $totp_account->hasKeys($login_uid,$login_name);
+//	a passkey only works with the host name it was added with
+	$login_keys_here = $login_has_keys && $webauthn_context !== null && $totp_account->credentialIds($login_uid,$login_name,$webauthn_context['rpId']) !== [];
 	$login_body = $loginpagedata->addDIV(['class' => 'loginpage-body']);
-	if($login_has_keys && $webauthn_context !== null):
+	if($login_keys_here):
 		$login_body->
 			insINPUT(['type' => 'button','id' => 'passkey_login','class' => 'loginpage-body-item','value' => gettext('Use passkey or security key')])->
 			insINPUT(['type' => 'hidden','name' => 'webauthn_id','value' => ''])->
@@ -432,6 +434,8 @@ if($totp_step):
 	});
 })();
 JS));
+	elseif($login_has_keys && $webauthn_context !== null):
+		$login_body->insDIV(['class' => 'loginpage-error'],sprintf(gettext('Your passkeys were added with another host name (%s). Open this page with that host name, or use a code.'),implode(', ',$totp_account->keyHosts($login_uid,$login_name))));
 	elseif($login_has_keys && !$login_has_totp):
 		$login_body->insDIV(['class' => 'loginpage-error'],gettext('Passkeys need HTTPS with a certificate the browser trusts and a host name, not an IP address. Open this page with its host name, or use a recovery code.'));
 	endif;
