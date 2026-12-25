@@ -147,6 +147,18 @@ class grid_properties extends myp\container_row {
 	final public function get_keep_monthly(): myp\property_int {
 		return $this->x_keep_monthly ?? $this->init_keep_monthly();
 	}
+	protected $x_exclude;
+	public function init_exclude(): myp\property_text {
+		$title = gettext('Excluded Datasets');
+		$property = $this->x_exclude = new myp\property_text($this);
+		$property->
+			set_name('exclude')->
+			set_title($title);
+		return $property;
+	}
+	final public function get_exclude(): myp\property_text {
+		return $this->x_exclude ?? $this->init_exclude();
+	}
 	protected $x_bandwidth_limit;
 	public function init_bandwidth_limit(): myp\property_int {
 		$title = gettext('Speed Limit');

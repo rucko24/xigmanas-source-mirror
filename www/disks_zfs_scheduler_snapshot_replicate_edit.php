@@ -145,6 +145,7 @@ $cops = [
 	'keep_weekly' => $cop->get_keep_weekly(),
 	'keep_monthly' => $cop->get_keep_monthly(),
 	'bandwidth_limit' => $cop->get_bandwidth_limit(),
+	'exclude' => $cop->get_exclude(),
 	'description' => $cop->get_description(),
 	'scheduler' => $cop->get_scheduler(),
 	'preset' => $cop->get_preset(),
@@ -288,6 +289,7 @@ $content->
 			c2($cops['path'],$sphere,true,$cops['path']->is_readonly_rowmode($isrecordnewornewmodify))->
 			c2($cops['target'],$sphere,true,$cops['target']->is_readonly_rowmode($isrecordnewornewmodify))->
 			c2($cops['recursive'],$sphere,false,$cops['recursive']->is_readonly_rowmode($isrecordnewornewmodify))->
+			c2($cops['exclude'],$sphere,false,$cops['exclude']->is_readonly_rowmode($isrecordnewornewmodify))->
 			c2($cops['keep_destination'],$sphere,false,$cops['keep_destination']->is_readonly_rowmode($isrecordnewornewmodify))->
 			c2($cops['keep_daily'],$sphere,false,$cops['keep_daily']->is_readonly_rowmode($isrecordnewornewmodify))->
 			c2($cops['keep_weekly'],$sphere,false,$cops['keep_weekly']->is_readonly_rowmode($isrecordnewornewmodify))->

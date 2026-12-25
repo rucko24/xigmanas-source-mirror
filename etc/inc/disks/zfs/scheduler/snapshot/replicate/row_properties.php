@@ -149,6 +149,20 @@ class row_properties extends grid_properties {
 			filter_use_default();
 		return $property;
 	}
+	public function init_exclude(): myp\property_text {
+		$description = gettext('Descendent datasets which are not replicated, relative to the source and separated by commas. Only used when Recursive is enabled.');
+		$property = parent::init_exclude();
+		$property->
+			set_description($description)->
+			set_defaultvalue('')->
+			set_id('exclude')->
+			set_size(60)->
+			set_maxlength(1024)->
+			set_placeholder('tmp, jails/cache')->
+			filter_use_default_set_regexp('/^([A-Za-z0-9_.:\/, -]*)$/')->
+			filter_use_default();
+		return $property;
+	}
 	public function init_bandwidth_limit(): myp\property_int {
 		$description = gettext('Maximum transfer rate in KiB per second, 0 for no limit. It requires mbuffer.');
 		$property = parent::init_bandwidth_limit();

@@ -63,6 +63,18 @@ class grid_properties extends myp\container_row {
 	final public function get_recursive(): myp\property_bool {
 		return $this->x_recursive ?? $this->init_recursive();
 	}
+	protected $x_keep_count;
+	public function init_keep_count(): myp\property_int {
+		$title = gettext('Snapshots to keep');
+		$property = $this->x_keep_count = new myp\property_int($this);
+		$property->
+			set_name('keepcount')->
+			set_title($title);
+		return $property;
+	}
+	final public function get_keep_count(): myp\property_int {
+		return $this->x_keep_count ?? $this->init_keep_count();
+	}
 	protected $x_lifetime_val;
 	public function init_lifetime_val(): myp\property_int {
 		$title = gettext('Lifetime');

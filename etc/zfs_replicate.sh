@@ -215,6 +215,19 @@ if zfs get -H -o value ${_recursive} -t filesystem,volume encryption "${_source}
 	_send="${_send} -w"
 fi
 
+# descendants left out of a recursive task, given relative to the source
+_exclude=""
+if [ -n "${_recursive}" ]; then
+	for _name in $( configxml_get "${_xpath}/exclude" | tr ',' ' ' ); do
+		case "${_name}" in
+			/*|*/|-*|*[!A-Za-z0-9_.:/-]*) fail "invalid excluded dataset ${_name}" ;;
+		esac
+		zfs list -H -o name "${_source}/${_name}" >/dev/null 2>&1 || fail "excluded dataset ${_source}/${_name} does not exist"
+		_exclude="${_exclude}${_exclude:+,}${_source}/${_name}"
+	done
+	[ -z "${_exclude}" ] || _send="${_send} -X ${_exclude}"
+fi
+
 _prefix="repl-$( echo "${_uuid}" | cut -c 1-8 )-"
 
 # retention on the destination: the newest N snapshots of this task and the last one of each of
@@ -367,6 +380,9 @@ if [ -n "${_mode}" ]; then
 		echo "ok: ${_where} does not exist yet, the first run sends everything"
 	else
 		echo "ok: ${_where} exists and shares the snapshot ${_base} with the source"
+	fi
+	if [ -n "${_exclude}" ]; then
+		echo "ok: left out: ${_exclude}"
 	fi
 	if [ "${_limit}" -gt 0 ]; then
 		echo "ok: the speed is limited to ${_limit} KiB/s"
