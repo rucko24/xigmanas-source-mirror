@@ -13954,3 +13954,126 @@ msgstr ""
 
 msgid "File upload stopped by extension."
 msgstr ""
+
+msgid "Replicate Snapshot"
+msgstr ""
+
+msgid "Remote Host"
+msgstr ""
+
+msgid "Remote User"
+msgstr ""
+
+msgid "Remote Port"
+msgstr ""
+
+msgid "Snapshots to keep"
+msgstr ""
+
+msgid "Daily snapshots to keep"
+msgstr ""
+
+msgid "Weekly snapshots to keep"
+msgstr ""
+
+msgid "Monthly snapshots to keep"
+msgstr ""
+
+msgid "Speed Limit"
+msgstr ""
+
+msgid "Remote Destination"
+msgstr ""
+
+msgid "Remote Host Key"
+msgstr ""
+
+msgid "Last run"
+msgstr ""
+
+msgid "Run now"
+msgstr ""
+
+msgid "Test connection"
+msgstr ""
+
+msgid "Do you want to run the selected tasks now?"
+msgstr ""
+
+msgid "The replication of %s has been started, reload the page to see how it ends."
+msgstr ""
+
+msgid "The replication of %s is already running."
+msgstr ""
+
+msgid "Dataset of this NAS that receives the copy. The copy is created below it with the name of the source and is kept read-only."
+msgstr ""
+
+msgid "Name or IP address of the destination NAS. Leave empty to replicate on this NAS."
+msgstr ""
+
+msgid "SSH user on the destination NAS. It needs permission to receive ZFS datasets."
+msgstr ""
+
+msgid "SSH port of the destination NAS."
+msgstr ""
+
+msgid "Number of the newest snapshots of this task to keep on the destination. Older ones are deleted after each successful replication, unless the daily, weekly or monthly rule keeps them. The newest one is always kept. With all four numbers at 0 nothing is deleted."
+msgstr ""
+
+msgid "Keep the last snapshot of each of this many days (UTC) on the destination."
+msgstr ""
+
+msgid "Keep the last snapshot of each of this many weeks on the destination. A week starts on Monday."
+msgstr ""
+
+msgid "Keep the last snapshot of each of this many months on the destination."
+msgstr ""
+
+msgid "Maximum transfer rate in KiB per second, 0 for no limit. It requires mbuffer."
+msgstr ""
+
+msgid "Existing dataset on the destination NAS. The copy is created below it with the name of the source."
+msgstr ""
+
+msgid "Public host key of the destination NAS. Leave empty to fetch it when saving, then compare the fingerprint. Clear it if the destination gets a new key."
+msgstr ""
+
+msgid "Replicate all descendent datasets."
+msgstr ""
+
+msgid "Replicate"
+msgstr ""
+
+msgid "Never"
+msgstr ""
+
+msgid "Running since"
+msgstr ""
+
+msgid "Interrupted"
+msgstr ""
+
+msgid "mbuffer is not installed on this system."
+msgstr ""
+
+msgid "Select a destination or enter a remote host."
+msgstr ""
+
+msgid "The destination cannot be the source dataset or one of its descendants."
+msgstr ""
+
+msgid "A value is required for a remote destination."
+msgstr ""
+
+msgid "The destination NAS did not answer."
+msgstr ""
+
+msgid "Remote NAS (SSH)"
+msgstr ""
+
+msgid "Host Key Fingerprint"
+msgstr ""
+
+msgid "Public Key of this NAS"
+msgstr ""
