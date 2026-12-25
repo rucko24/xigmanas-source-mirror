@@ -52,6 +52,8 @@
 #	Files:
 #	  /var/run/zfs_replicate_<uuid>.status  result of the last run, for the WebGUI
 #	  /var/run/zfs_replicate_<uuid>.lock    one instance per task
+#	  /var/log/zfs_replicate.log            messages of all runs, the newest 2000 lines,
+#	                                        shown in Diagnostics > Log
 #	Messages go to syslog with the tag zfsreplicate. A failed run also sends an
 #	email if the system has a recipient configured.
 #
@@ -94,6 +96,34 @@ esac
 
 _status="/var/run/zfs_replicate_${_uuid}.status"
 
+# the messages of all tasks are also written to one file, shown in Diagnostics > Log
+_logfile="/var/log/zfs_replicate.log"
+_logfile_lines=2000
+_task="//zfs/scheduler/snapshotreplicate/param[uuid='${_uuid}']"
+_label=$( configxml_get "${_task}/remotehost" )
+if [ -n "${_label}" ]; then
+	_label="${_label}:$( configxml_get "${_task}/remotedataset" )"
+else
+	_label=$( configxml_get "${_task}/destination" )
+fi
+_label="$( configxml_get "${_task}/path" ) -> ${_label}"
+
+# say "message" [priority]: to syslog and to the log file, a check or a dry run stays out of it
+say()
+{
+	logger ${2:+-p "$2"} -t "${_tag}" "$1"
+	[ -n "${_mode}" ] ||
+		printf '%s %s: %s\n' "$( date "+%Y-%m-%d %H:%M:%S" )" "${_label}" "$( printf '%s' "$1" | tr '\n' ' ' )" >> "${_logfile}"
+}
+
+# keep the newest lines of the log file
+trim_log()
+{
+	[ -f "${_logfile}" ] && [ "$( wc -l < "${_logfile}" )" -gt "${_logfile_lines}" ] || return 0
+	tail -n "${_logfile_lines}" "${_logfile}" > "${_logfile}.${_uuid}" && cat "${_logfile}.${_uuid}" > "${_logfile}"
+	rm -f "${_logfile}.${_uuid}"
+}
+
 # remember how the last run ended, the WebGUI shows it. result is ok, failed or running
 set_status()
 {
@@ -107,7 +137,7 @@ if [ -z "${_mode}" ] && [ "${_ZFS_REPLICATE_LOCKED}" != "${_uuid}" ]; then
 	_ZFS_REPLICATE_LOCKED="${_uuid}" /usr/bin/lockf -s -t 0 "/var/run/zfs_replicate_${_uuid}.lock" /bin/sh "$0" "${_uuid}"
 	_result=$?
 	if [ ${_result} -eq 75 ]; then
-		logger -t "${_tag}" "task ${_uuid} is still running, skipped"
+		say "task ${_uuid} is still running, skipped"
 	fi
 	exit ${_result}
 fi
@@ -117,7 +147,7 @@ notify()
 {
 	local _to
 
-	logger -p user.err -t "${_tag}" "$1"
+	say "$1" user.err
 	echo "$1" >&2
 	set_status failed "$1"
 	_to=$( configxml_get "//system/email/sendto" )
@@ -143,7 +173,7 @@ fail()
 		exit 1
 	fi
 	if [ "${_again}" = "retry" ] && [ -n "${_ZFS_REPLICATE_MSG}" ]; then
-		logger -p user.warning -t "${_tag}" "$1"
+		say "$1" user.warning
 		printf '%s' "$1" > "${_ZFS_REPLICATE_MSG}"
 		exit 69
 	fi
@@ -156,6 +186,8 @@ fail()
 # run is skipped instead of running twice. ZFS_REPLICATE_WAIT (seconds) is for testing.
 if [ -z "${_mode}" ] && [ -z "${_ZFS_REPLICATE_MSG}" ]; then
 	set_status running "started $( date )"
+	trim_log
+	say "run started"
 	_msgfile=$( mktemp -t zfs_replicate_msg ) || exit 1
 	trap 'rm -f "${_msgfile}"' EXIT
 	_attempt=1
@@ -172,7 +204,7 @@ if [ -z "${_mode}" ] && [ -z "${_ZFS_REPLICATE_MSG}" ]; then
 			notify "$( cat "${_msgfile}" ) (gave up after ${_attempt} attempts)"
 			exit 1
 		fi
-		logger -t "${_tag}" "attempt ${_attempt} of ${_max} failed, trying again in ${_wait} seconds"
+		say "attempt ${_attempt} of ${_max} failed, trying again in ${_wait} seconds"
 		sleep "${_wait}"
 		_wait=$(( _wait * 2 ))
 		_attempt=$(( _attempt + 1 ))
@@ -413,7 +445,7 @@ complete_dataset()
 	fi
 	_raw=""
 	case "${_send}" in *" -w"*) _raw="-w" ;; esac
-	logger -t "${_tag}" "completing ${_source}$1@${_base} on ${_where}$1 ${_from}"
+	say "completing ${_source}$1@${_base} on ${_where}$1 ${_from}"
 	set -o pipefail
 #	shellcheck disable=SC2086
 	if ! { zfs send ${_raw} ${_from} "${_source}$1@${_base}" | buffer | dst_in /sbin/zfs receive -s -u "${_target}$1"; } 2>"${_log}"; then
@@ -445,13 +477,13 @@ resume_transfer()
 		*) fail "${_where}$1 has a partial receive which is not from this task, nothing was changed" ;;
 	esac
 	if [ ${_usable} -eq 0 ]; then
-		logger -t "${_tag}" "resuming ${_name} to ${_where}$1"
+		say "resuming ${_name} to ${_where}$1"
 		set -o pipefail
 		if ! { zfs send -t "$2" | buffer | dst_in /sbin/zfs receive -s -u "${_target}$1"; } 2>"${_log}"; then
 			fail "resuming the replication to ${_where}$1 failed: $( cat "${_log}" )" retry
 		fi
 	else
-		logger -t "${_tag}" "discarding the partial receive of ${_name} on ${_where}$1"
+		say "discarding the partial receive of ${_name} on ${_where}$1"
 		dst /sbin/zfs receive -A "${_target}$1" 2>"${_log}" || fail "cannot discard the partial receive on ${_where}$1: $( cat "${_log}" )"
 	fi
 }
@@ -566,7 +598,7 @@ if [ -n "${_base}" ]; then
 	_incremental="-i @${_base}"
 fi
 
-logger -t "${_tag}" "sending ${_source}@${_snapshot} to ${_where} ${_incremental}"
+say "sending ${_source}@${_snapshot} to ${_where} ${_incremental}"
 # keep the state of an interrupted transfer, ZFS can only resume a single dataset. After an
 # interrupted recursive transfer the missing datasets are sent one by one, and can be resumed.
 _resumable=""
@@ -606,7 +638,7 @@ fi
 # remove older snapshots of this task from the source, the last one is the next base
 for _name in $( own_snapshots ); do
 	if [ "${_name}" != "${_snapshot}" ]; then
-		zfs destroy ${_recursive} "${_source}@${_name}" || logger -t "${_tag}" "cannot destroy ${_source}@${_name}"
+		zfs destroy ${_recursive} "${_source}@${_name}" || say "cannot destroy ${_source}@${_name}"
 	fi
 done
 
@@ -620,7 +652,7 @@ if [ -n "${_retention}" ]; then
 			""|"${_snapshot}"|*[!A-Za-z0-9_.:-]*) continue ;;
 		esac
 		dst /sbin/zfs destroy ${_recursive} "${_target}@${_name}" 2>"${_log}" </dev/null ||
-			logger -t "${_tag}" "cannot destroy ${_where}@${_name}: $( cat "${_log}" )"
+			say "cannot destroy ${_where}@${_name}: $( cat "${_log}" )"
 	done
 fi
-logger -t "${_tag}" "replication of ${_source} to ${_where} completed"
+say "replication of ${_source} to ${_where} completed"
