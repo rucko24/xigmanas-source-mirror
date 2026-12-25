@@ -16476,3 +16476,672 @@ msgstr "Raíz NFSv4"
 
 msgid "mountd is not running."
 msgstr "mountd no está en ejecución."
+
+msgid "Too many wrong passwords. Try again in %d minutes."
+msgstr "Demasiadas contraseñas incorrectas. Vuelva a intentarlo en %d minutos."
+
+msgid "The current password is not correct."
+msgstr "La contraseña actual no es correcta."
+
+msgid "Confirm your password first."
+msgstr "Confirme primero su contraseña."
+
+msgid "Passkeys cannot be used on this page."
+msgstr "Las claves de acceso no se pueden usar en esta página."
+
+msgid "The maximum number of passkeys has been reached."
+msgstr "Se ha alcanzado el número máximo de claves de acceso."
+
+msgid "The number of failed attempts must be between %d and %d."
+msgstr "El número de intentos fallidos debe estar entre %d y %d."
+
+msgid "The blocking time must be between %d and %d minutes."
+msgstr "El tiempo de bloqueo debe estar entre %d y %d minutos."
+
+msgid "The code is not correct. Check that the clock of this system and of your device are right."
+msgstr "El código no es correcto. Compruebe que el reloj de este sistema y el de su dispositivo estén bien ajustados."
+
+msgid "Too many wrong codes. Start again."
+msgstr "Demasiados códigos incorrectos. Empiece de nuevo."
+
+msgid "Two-factor authentication could not be saved."
+msgstr "No se ha podido guardar la autenticación de dos factores."
+
+msgid "The authenticator app has been disabled. Your passkeys still work."
+msgstr "La aplicación de autenticación se ha deshabilitado. Sus claves de acceso siguen funcionando."
+
+msgid "Two-factor authentication has been disabled."
+msgstr "La autenticación de dos factores se ha deshabilitado."
+
+msgid "The passkey could not be added. Please try again."
+msgstr "No se ha podido añadir la clave de acceso. Inténtelo de nuevo."
+
+msgid "The passkey was not accepted."
+msgstr "La clave de acceso no se ha aceptado."
+
+msgid "The passkey could not be saved. It may be registered already, or the maximum number of passkeys has been reached."
+msgstr "No se ha podido guardar la clave de acceso. Puede que ya esté registrada o que se haya alcanzado el número máximo de claves de acceso."
+
+msgid "The passkey has been added."
+msgstr "Se ha añadido la clave de acceso."
+
+msgid "The passkey has been removed."
+msgstr "Se ha eliminado la clave de acceso."
+
+msgid "Two-factor authentication"
+msgstr "Autenticación de dos factores"
+
+msgid "The passkey could not be created."
+msgstr "No se ha podido crear la clave de acceso."
+
+msgid "This browser does not support passkeys."
+msgstr "Este navegador no admite claves de acceso."
+
+msgid "This device already has a passkey for this account, possibly synced from another of your devices. You can log in with it, there is no need to add it again."
+msgstr "Este dispositivo ya tiene una clave de acceso para esta cuenta, posiblemente sincronizada desde otro de sus dispositivos. Puede iniciar sesión con ella, no es necesario añadirla de nuevo."
+
+msgid "The browser refuses passkeys because it does not trust the certificate of this system."
+msgstr "El navegador rechaza las claves de acceso porque no confía en el certificado de este sistema."
+
+msgid "The time server (NTP) is not enabled. Two-factor codes depend on the correct time, a clock that is wrong will lock users out."
+msgstr "El servidor de hora (NTP) no está habilitado. Los códigos de dos factores dependen de la hora correcta; un reloj mal ajustado impedirá a los usuarios iniciar sesión."
+
+msgid "Enable it in %s."
+msgstr "Habilítelo en %s."
+
+msgid "System > General"
+msgstr "Sistema > General"
+
+msgid "Confirm with your password"
+msgstr "Confirmar con su contraseña"
+
+msgid "Confirmed. Changes are possible until %s."
+msgstr "Confirmado. Se pueden hacer cambios hasta las %s."
+
+msgid "Lock"
+msgstr "Bloquear"
+
+msgid "Your password"
+msgstr "Su contraseña"
+
+msgid "The password you use to log in to the WebGUI. Confirm it to change anything below."
+msgstr "La contraseña con la que inicia sesión en la WebGUI. Confírmela para cambiar cualquier cosa de abajo."
+
+msgid "Confirm"
+msgstr "Confirmar"
+
+msgid "Authenticator app (TOTP)"
+msgstr "Aplicación de autenticación (TOTP)"
+
+msgid "Account"
+msgstr "Cuenta"
+
+msgid "Time of this system"
+msgstr "Hora de este sistema"
+
+msgid "Setting up."
+msgstr "En configuración."
+
+msgid "Enabled."
+msgstr "Habilitada."
+
+msgid "The secret cannot be read on this system. Disable the authenticator app and set it up again."
+msgstr "El secreto no se puede leer en este sistema. Deshabilite la aplicación de autenticación y configúrela de nuevo."
+
+msgid "Disabled."
+msgstr "Deshabilitada."
+
+msgid "Recovery codes"
+msgstr "Códigos de recuperación"
+
+msgid "Unused recovery codes: %d."
+msgstr "Códigos de recuperación sin usar: %d."
+
+msgid "Authentication app"
+msgstr "Aplicación de autenticación"
+
+msgid "Scan this image with an authentication app (for example FreeOTP, Aegis, Google Authenticator or Microsoft Authenticator), then enter the code that the app shows."
+msgstr "Escanee esta imagen con una aplicación de autenticación (por ejemplo FreeOTP, Aegis, Google Authenticator o Microsoft Authenticator) e introduzca el código que muestre la aplicación."
+
+msgid "Setup key"
+msgstr "Clave de configuración"
+
+msgid "If you cannot scan the image, enter this key in the app (type: time based)."
+msgstr "Si no puede escanear la imagen, introduzca esta clave en la aplicación (tipo: basado en tiempo)."
+
+msgid "Code"
+msgstr "Código"
+
+msgid "The 6 digits that the app shows now."
+msgstr "Los 6 dígitos que muestra ahora la aplicación."
+
+msgid "New recovery codes"
+msgstr "Nuevos códigos de recuperación"
+
+msgid "Disable authenticator app"
+msgstr "Deshabilitar la aplicación de autenticación"
+
+msgid "Enable authenticator app"
+msgstr "Habilitar la aplicación de autenticación"
+
+msgid "Passkeys and security keys"
+msgstr "Claves de acceso y llaves de seguridad"
+
+msgid "Passkeys need HTTPS with a certificate the browser trusts and a host name, not an IP address. Open this page as https://host-name/ to add a passkey."
+msgstr "Las claves de acceso necesitan HTTPS con un certificado en el que confíe el navegador y un nombre de host, no una dirección IP. Abra esta página como https://nombre-de-host/ para añadir una clave de acceso."
+
+msgid "Registered keys"
+msgstr "Claves registradas"
+
+msgid "Added %s"
+msgstr "Añadida el %s"
+
+msgid "for %s"
+msgstr "para %s"
+
+msgid "does not work with the host name of this page"
+msgstr "no funciona con el nombre de host de esta página"
+
+msgid "A name to recognize the key, for example the device. Used when adding a key."
+msgstr "Un nombre para reconocer la clave, por ejemplo el del dispositivo. Se usa al añadir una clave."
+
+msgid "Add passkey"
+msgstr "Añadir clave de acceso"
+
+msgid "Keep these codes in a safe place. Each code can be used once instead of the code of the app, for example when the device is lost. They are shown only now."
+msgstr "Guarde estos códigos en un lugar seguro. Cada código se puede usar una sola vez en lugar del código de la aplicación, por ejemplo si se pierde el dispositivo. Solo se muestran ahora."
+
+msgid "I have saved the codes"
+msgstr "He guardado los códigos"
+
+msgid "Randomize"
+msgstr "Generar otra"
+
+msgid "Login limits"
+msgstr "Límites de inicio de sesión"
+
+msgid "Failed attempts"
+msgstr "Intentos fallidos"
+
+msgid "Default: 5 attempts. Failed attempts before an address or an account is blocked (%d to %d). Also counts wrong passwords at the login."
+msgstr "Por defecto: 5 intentos. Intentos fallidos antes de bloquear una dirección o una cuenta (de %d a %d). También cuenta las contraseñas incorrectas al iniciar sesión."
+
+msgid "Blocking time"
+msgstr "Tiempo de bloqueo"
+
+msgid "Default: 15 minutes. Time an address or an account stays blocked (%d to %d minutes). The block is forgotten when the system restarts."
+msgstr "Por defecto: 15 minutos. Tiempo que permanece bloqueada una dirección o una cuenta (de %d a %d minutos). El bloqueo se olvida al reiniciar el sistema."
+
+msgid "Save limits"
+msgstr "Guardar límites"
+
+msgid "After the password, the login asks for a code from an authentication app on your device, or for a passkey or security key."
+msgstr "Después de la contraseña, el inicio de sesión pide un código de una aplicación de autenticación de su dispositivo, o una clave de acceso o llave de seguridad."
+
+msgid "You can use the app, passkeys, or both. Passkeys work only over HTTPS with a certificate the browser trusts, and with a host name, not with an IP address."
+msgstr "Puede usar la aplicación, las claves de acceso o ambas. Las claves de acceso solo funcionan por HTTPS con un certificado en el que confíe el navegador y con un nombre de host, no con una dirección IP."
+
+msgid "A passkey only works with the host name it was added with. Keep the recovery codes in case the name changes."
+msgstr "Una clave de acceso solo funciona con el nombre de host con el que se añadió. Conserve los códigos de recuperación por si cambia el nombre."
+
+msgid "The login also accepts a recovery code, which works only once."
+msgstr "El inicio de sesión también acepta un código de recuperación, que solo funciona una vez."
+
+msgid "If you lose your phone and your recovery codes, choose \"Reset WebGUI Password\" in the console menu: it sets the default password and turns off two-factor authentication for the administrator account. For a portal user, the administrator has to disable it."
+msgstr "Si pierde el teléfono y los códigos de recuperación, elija \"Reset WebGUI Password\" en el menú de la consola: establece la contraseña por defecto y deshabilita la autenticación de dos factores de la cuenta de administrador. A un usuario del portal se la tiene que deshabilitar el administrador."
+
+msgid "Failed attempts are limited: after %d wrong passwords the address is blocked, and after %d wrong codes the account is blocked, for %d minutes."
+msgstr "Los intentos fallidos están limitados: tras %d contraseñas incorrectas se bloquea la dirección, y tras %d códigos incorrectos se bloquea la cuenta, durante %d minutos."
+
+msgid "The login has expired. Please log in again."
+msgstr "El inicio de sesión ha caducado. Vuelva a iniciar sesión."
+
+msgid "Too many failed attempts. Try again in %d minutes."
+msgstr "Demasiados intentos fallidos. Vuelva a intentarlo en %d minutos."
+
+msgid "Invalid code."
+msgstr "Código no válido."
+
+msgid "Use passkey or security key"
+msgstr "Usar clave de acceso o llave de seguridad"
+
+msgid "The passkey could not be used."
+msgstr "No se ha podido usar la clave de acceso."
+
+msgid "Your passkeys were added with another host name (%s). Open this page with that host name, or use a code."
+msgstr "Sus claves de acceso se añadieron con otro nombre de host (%s). Abra esta página con ese nombre de host o use un código."
+
+msgid "Passkeys need HTTPS with a certificate the browser trusts and a host name, not an IP address. Open this page with its host name, or use a recovery code."
+msgstr "Las claves de acceso necesitan HTTPS con un certificado en el que confíe el navegador y un nombre de host, no una dirección IP. Abra esta página con su nombre de host o use un código de recuperación."
+
+msgid "Authentication code or recovery code"
+msgstr "Código de autenticación o de recuperación"
+
+msgid "Recovery code"
+msgstr "Código de recuperación"
+
+msgid "Allow users to protect their login with a one-time code (TOTP) from an authenticator app."
+msgstr "Permitir que los usuarios protejan su inicio de sesión con un código de un solo uso (TOTP) de una aplicación de autenticación."
+
+msgid "Adds System > Two-factor authentication. The one-time codes depend on the system time, so keep the time server (NTP) enabled in System > General. When switched off, accounts which only use this method log in with the password alone. Their settings are kept and work again when it is switched on."
+msgstr "Añade Sistema > Autenticación de dos factores. Los códigos de un solo uso dependen de la hora del sistema, así que mantenga habilitado el servidor de hora (NTP) en Sistema > General. Al desactivarlo, las cuentas que solo usan este método inician sesión únicamente con la contraseña. Sus ajustes se conservan y vuelven a funcionar al activarlo."
+
+msgid "WebAuthn"
+msgstr "WebAuthn"
+
+msgid "Allow users to protect their login with a passkey or a security key (WebAuthn)."
+msgstr "Permitir que los usuarios protejan su inicio de sesión con una clave de acceso o una llave de seguridad (WebAuthn)."
+
+msgid "Adds System > Two-factor authentication. Passkeys need HTTPS with a certificate the browser trusts and a host name, not an IP address. When switched off, accounts which only use this method log in with the password alone. Their settings are kept and work again when it is switched on."
+msgstr "Añade Sistema > Autenticación de dos factores. Las claves de acceso necesitan HTTPS con un certificado en el que confíe el navegador y un nombre de host, no una dirección IP. Al desactivarlo, las cuentas que solo usan este método inician sesión únicamente con la contraseña. Sus ajustes se conservan y vuelven a funcionar al activarlo."
+
+msgid "Two-factor authentication of some accounts was turned off because its secret cannot be read on this system. Enable it again in System > Two-factor authentication."
+msgstr "Se ha deshabilitado la autenticación de dos factores de algunas cuentas porque su secreto no se puede leer en este sistema. Habilítela de nuevo en Sistema > Autenticación de dos factores."
+
+msgid "A passphrase needs 8 to 512 characters."
+msgstr "La frase de contraseña necesita entre 8 y 512 caracteres."
+
+msgid "A passphrase must not contain line breaks."
+msgstr "La frase de contraseña no puede contener saltos de línea."
+
+msgid "A hex key needs exactly 64 hexadecimal characters."
+msgstr "Una clave hexadecimal necesita exactamente 64 caracteres hexadecimales."
+
+msgid "Unsupported key format."
+msgstr "Formato de clave no admitido."
+
+msgid "'%s' is not an encrypted dataset."
+msgstr "'%s' no es un conjunto de datos cifrado."
+
+msgid "The key of this dataset is managed by '%s'."
+msgstr "La clave de este conjunto de datos la gestiona '%s'."
+
+msgid "The dataset is already unlocked."
+msgstr "El conjunto de datos ya está desbloqueado."
+
+msgid "The dataset is locked."
+msgstr "El conjunto de datos está bloqueado."
+
+msgid "Cannot unmount '%s', it is probably in use. The dataset stays unlocked. %s"
+msgstr "No se puede desmontar '%s', probablemente está en uso. El conjunto de datos sigue desbloqueado. %s"
+
+msgid "Enter the key."
+msgstr "Introduzca la clave."
+
+msgid "The key is not correct."
+msgstr "La clave no es correcta."
+
+msgid "Failed to unlock the dataset: %s"
+msgstr "No se ha podido desbloquear el conjunto de datos: %s"
+
+msgid "The dataset was unlocked but mounting failed: %s"
+msgstr "El conjunto de datos se ha desbloqueado, pero no se ha podido montar: %s"
+
+msgid "The dataset is unlocked and mounted."
+msgstr "El conjunto de datos está desbloqueado y montado."
+
+msgid "The dataset is unlocked. It is not mounted because Canmount is disabled."
+msgstr "El conjunto de datos está desbloqueado. No está montado porque Canmount está deshabilitado."
+
+msgid "The key and its confirmation do not match."
+msgstr "La clave y su confirmación no coinciden."
+
+msgid "The key was changed, but the new key could not be stored for the boot: %s"
+msgstr "La clave se ha cambiado, pero no se ha podido guardar la nueva para el arranque: %s"
+
+msgid "The key was changed. The new key is stored and the dataset will be unlocked at boot."
+msgstr "La clave se ha cambiado. La nueva clave está guardada y el conjunto de datos se desbloqueará al arrancar."
+
+msgid "Failed to change the key: %s"
+msgstr "No se ha podido cambiar la clave: %s"
+
+msgid "The key was changed. Keep the new key safe."
+msgstr "La clave se ha cambiado. Guarde la nueva clave en un lugar seguro."
+
+msgid "A key with line breaks cannot be stored."
+msgstr "No se puede guardar una clave con saltos de línea."
+
+msgid "Failed to check the key: %s"
+msgstr "No se ha podido comprobar la clave: %s"
+
+msgid "The key file could not be written."
+msgstr "No se ha podido escribir el fichero de la clave."
+
+msgid "Failed to set the key location: %s"
+msgstr "No se ha podido establecer la ubicación de la clave: %s"
+
+msgid "The key is stored on this system and the dataset will be unlocked at boot."
+msgstr "La clave está guardada en este sistema y el conjunto de datos se desbloqueará al arrancar."
+
+msgid "The key of this dataset is not stored."
+msgstr "La clave de este conjunto de datos no está guardada."
+
+msgid "Failed to change the key location: %s"
+msgstr "No se ha podido cambiar la ubicación de la clave: %s"
+
+msgid "The stored key was deleted. The dataset will not be unlocked at boot anymore."
+msgstr "La clave guardada se ha borrado. El conjunto de datos ya no se desbloqueará al arrancar."
+
+msgid "Failed to lock the dataset: %s"
+msgstr "No se ha podido bloquear el conjunto de datos: %s"
+
+msgid "The key is stored in a file on this system, readable only by root. Whoever gets the whole system gets the key too. The data is only protected against the loss of the disks."
+msgstr "La clave se guarda en un fichero de este sistema que solo puede leer root. Quien consiga el sistema completo consigue también la clave. Los datos solo quedan protegidos frente a la pérdida de los discos."
+
+msgid "The key is stored on this system and the dataset is unlocked at boot."
+msgstr "La clave está guardada en este sistema y el conjunto de datos se desbloquea al arrancar."
+
+msgid "Delete the stored key"
+msgstr "Borrar la clave guardada"
+
+msgid "The stored key will be deleted and the dataset will stay locked after a reboot until you unlock it. Continue?"
+msgstr "Se borrará la clave guardada y, tras un reinicio, el conjunto de datos seguirá bloqueado hasta que lo desbloquee. ¿Continuar?"
+
+msgid "At boot"
+msgstr "Al arrancar"
+
+msgid "Unlock at boot"
+msgstr "Desbloquear al arrancar"
+
+msgid "Enter the key to store it on this system. The dataset is then unlocked by itself at boot."
+msgstr "Introduzca la clave para guardarla en este sistema. El conjunto de datos se desbloqueará solo al arrancar."
+
+msgid "Store the key"
+msgstr "Guardar la clave"
+
+msgid "Store the key and unlock at boot"
+msgstr "Guardar la clave y desbloquear al arrancar"
+
+msgid "This page was not opened over HTTPS. The key would travel unencrypted over the network. Use HTTPS (System > General > WebGUI) before you enter a key."
+msgstr "Esta página no se ha abierto por HTTPS. La clave viajaría sin cifrar por la red. Use HTTPS (Sistema > General > WebGUI) antes de introducir una clave."
+
+msgid "Generate a random hex key"
+msgstr "Generar una clave hexadecimal aleatoria"
+
+msgid "The key is not shown. It is copied to the clipboard."
+msgstr "La clave no se muestra. Se copia en el portapapeles."
+
+msgid "A passphrase needs 8 to 512 characters, a hex key exactly 64. The current key is not needed."
+msgstr "La frase de contraseña necesita entre 8 y 512 caracteres y la clave hexadecimal exactamente 64. No hace falta la clave actual."
+
+msgid "Keep the new key safe: without it the data cannot be recovered. The old key will not work anymore."
+msgstr "Guarde la nueva clave en un lugar seguro: sin ella no se pueden recuperar los datos. La clave anterior dejará de funcionar."
+
+msgid "New key"
+msgstr "Nueva clave"
+
+msgid "Confirm new key"
+msgstr "Confirmar nueva clave"
+
+msgid "Change key"
+msgstr "Cambiar clave"
+
+msgid "The key will be replaced and the old key will not work anymore. Continue?"
+msgstr "La clave se sustituirá y la anterior dejará de funcionar. ¿Continuar?"
+
+msgid "Key format"
+msgstr "Formato de la clave"
+
+msgid "Hex key (64 hexadecimal characters)"
+msgstr "Clave hexadecimal (64 caracteres hexadecimales)"
+
+msgid "The pool '%s' cannot create encrypted datasets. Activate the encryption feature in Disks > ZFS > Pools > Tools first."
+msgstr "La agrupación '%s' no puede crear conjuntos de datos cifrados. Active primero la característica de cifrado en Discos > ZFS > Pools > Herramientas."
+
+msgid "Failed to store the key temporarily."
+msgstr "No se ha podido guardar temporalmente la clave."
+
+msgid "Z Standard"
+msgstr "Z Standard"
+
+msgid "The settings were copied, with the encryption. Enter a new key: keys are never copied."
+msgstr "Se han copiado los ajustes, incluido el cifrado. Introduzca una clave nueva: las claves nunca se copian."
+
+msgid "Encryption can only be chosen when the dataset is created. It cannot be changed afterwards. The pool needs the encryption feature, which can be activated in Disks > ZFS > Pools > Tools."
+msgstr "El cifrado solo se puede elegir al crear el conjunto de datos. No se puede cambiar después. La agrupación necesita la característica de cifrado, que se activa en Discos > ZFS > Pools > Herramientas."
+
+msgid "Format of the key. A passphrase needs 8 to 512 characters."
+msgstr "Formato de la clave. La frase de contraseña necesita entre 8 y 512 caracteres."
+
+msgid "8 characters is the minimum. 12 or more, or several unrelated words, are much safer. A random hex key is the safest."
+msgstr "El mínimo son 8 caracteres. 12 o más, o varias palabras sin relación, son mucho más seguros. Lo más seguro es una clave hexadecimal aleatoria."
+
+msgid "A hex key has exactly 64 characters, only the digits 0-9 and the letters a-f, for example:"
+msgstr "Una clave hexadecimal tiene exactamente 64 caracteres, solo los dígitos 0-9 y las letras a-f, por ejemplo:"
+
+msgid "Do not use the example. To get a random hex key, run this command in a shell:"
+msgstr "No use el ejemplo. Para obtener una clave hexadecimal aleatoria, ejecute este comando en una shell:"
+
+msgid "The key is not stored in the configuration. Keep it safe: without it the data cannot be recovered."
+msgstr "La clave no se guarda en la configuración. Guárdela en un lugar seguro: sin ella no se pueden recuperar los datos."
+
+msgid "A key was already entered. Leave both fields empty to keep it."
+msgstr "Ya se ha introducido una clave. Deje los dos campos vacíos para conservarla."
+
+msgid "Confirm key"
+msgstr "Confirmar clave"
+
+msgid "Unlocked"
+msgstr "Desbloqueado"
+
+msgid "The data can be used."
+msgstr "Los datos se pueden usar."
+
+msgid "The dataset will be unmounted and locked. Continue?"
+msgstr "El conjunto de datos se desmontará y bloqueará. ¿Continuar?"
+
+msgid "Lock unmounts the dataset and removes its key from memory. Shares and services cannot use the data until you unlock it again."
+msgstr "Bloquear desmonta el conjunto de datos y elimina su clave de la memoria. Los recursos compartidos y los servicios no podrán usar los datos hasta que lo desbloquee de nuevo."
+
+msgid "It does not delete anything. If the dataset is in use it is not locked."
+msgstr "No borra nada. Si el conjunto de datos está en uso, no se bloquea."
+
+msgid "The data cannot be used until the dataset is unlocked."
+msgstr "Los datos no se pueden usar hasta que se desbloquee el conjunto de datos."
+
+msgid "Enter the key"
+msgstr "Introduzca la clave"
+
+msgid "The passphrase or the hex key. It is not stored."
+msgstr "La frase de contraseña o la clave hexadecimal. No se guarda."
+
+msgid "Also unlock this dataset automatically at boot."
+msgstr "Desbloquear también este conjunto de datos automáticamente al arrancar."
+
+msgid "Unlock"
+msgstr "Desbloquear"
+
+msgid "Unlock loads the key and mounts the dataset. After a reboot the dataset is locked again, unless it is unlocked at boot."
+msgstr "Desbloquear carga la clave y monta el conjunto de datos. Tras un reinicio vuelve a estar bloqueado, salvo que se desbloquee al arrancar."
+
+msgid "The keys match."
+msgstr "Las claves coinciden."
+
+msgid "A hex key needs exactly 64 characters, only 0-9 and a-f."
+msgstr "Una clave hexadecimal necesita exactamente 64 caracteres, solo 0-9 y a-f."
+
+msgid "Too short: a passphrase needs at least 8 characters."
+msgstr "Demasiado corta: la frase de contraseña necesita al menos 8 caracteres."
+
+msgid "Short: 12 or more characters are safer."
+msgstr "Corta: 12 o más caracteres son más seguros."
+
+msgid "Key copied. Paste it into a safe place before you save."
+msgstr "Clave copiada. Péguela en un lugar seguro antes de guardar."
+
+msgid "The key could not be copied. Copy it from the fields now and keep it in a safe place."
+msgstr "No se ha podido copiar la clave. Cópiela ahora de los campos y guárdela en un lugar seguro."
+
+msgid "unlocked"
+msgstr "desbloqueado"
+
+msgid "locked"
+msgstr "bloqueado"
+
+msgid "unlocked at boot"
+msgstr "desbloqueado al arrancar"
+
+msgid "Clone configuration"
+msgstr "Clonar la configuración"
+
+msgid "The name is required."
+msgstr "El nombre es obligatorio."
+
+msgid "The public key is not valid. It has 44 characters and ends with an equals sign."
+msgstr "La clave pública no es válida. Tiene 44 caracteres y termina con un signo igual."
+
+msgid "The allowed IPs must be addresses with prefix length, for example 10.99.0.2/32. Several addresses are separated by commas."
+msgstr "Las IP permitidas deben ser direcciones con longitud de prefijo, por ejemplo 10.99.0.2/32. Varias direcciones se separan con comas."
+
+msgid "The endpoint must be a host name or IP address, a colon and a port, for example vpn.example.com:51820."
+msgstr "El punto de conexión debe ser un nombre de host o una dirección IP, dos puntos y un puerto, por ejemplo vpn.example.com:51820."
+
+msgid "The keepalive must be a number of seconds between 0 and 65535."
+msgstr "El keepalive debe ser un número de segundos entre 0 y 65535."
+
+msgid "Another peer already uses this public key."
+msgstr "Otro par ya usa esta clave pública."
+
+msgid "Either enter a pre-shared key or select to create or remove one, not both."
+msgstr "Introduzca una clave precompartida o elija crearla o eliminarla, pero no ambas cosas."
+
+msgid "The pre-shared key is not valid. It has 44 characters and ends with an equals sign."
+msgstr "La clave precompartida no es válida. Tiene 44 caracteres y termina con un signo igual."
+
+msgid "The pre-shared key could not be created. Is wg(8) available?"
+msgstr "No se ha podido crear la clave precompartida. ¿Está disponible wg(8)?"
+
+msgid "Peers"
+msgstr "Pares"
+
+msgid "Peer Settings"
+msgstr "Ajustes del par"
+
+msgid "Enable this peer."
+msgstr "Habilitar este par."
+
+msgid "A name to recognize this peer, for example the name of the phone or the laptop."
+msgstr "Un nombre para reconocer este par, por ejemplo el del teléfono o el portátil."
+
+msgid "The public key of the peer. It is shown by the WireGuard client of the peer."
+msgstr "La clave pública del par. La muestra el cliente WireGuard del par."
+
+msgid "Allowed IPs"
+msgstr "IP permitidas"
+
+msgid "The addresses this peer may use inside the tunnel, for example 10.99.0.2/32. Traffic for these addresses is sent to this peer. Several addresses are separated by commas. A default route (0.0.0.0/0) is not added to this NAS."
+msgstr "Las direcciones que este par puede usar dentro del túnel, por ejemplo 10.99.0.2/32. El tráfico hacia estas direcciones se envía a este par. Varias direcciones se separan con comas. No se añade una ruta por defecto (0.0.0.0/0) en este NAS."
+
+msgid "Endpoint"
+msgstr "Punto de conexión (endpoint)"
+
+msgid "Address and UDP port of the peer, for example vpn.example.com:51820. Leave this field empty for a peer that connects to this NAS from changing addresses, such as a phone."
+msgstr "Dirección y puerto UDP del par, por ejemplo vpn.example.com:51820. Deje este campo vacío para un par que se conecta a este NAS desde direcciones cambiantes, como un teléfono."
+
+msgid "Keepalive"
+msgstr "Keepalive"
+
+msgid "Seconds between packets that keep the tunnel open behind a NAT router. 25 is a good value for a peer behind a router. Leave this field empty to turn it off."
+msgstr "Segundos entre los paquetes que mantienen abierto el túnel detrás de un router con NAT. 25 es un buen valor para un par situado detrás de un router. Deje este campo vacío para desactivarlo."
+
+msgid "Current Pre-shared Key"
+msgstr "Clave precompartida actual"
+
+msgid "Enter Pre-shared Key"
+msgstr "Introducir clave precompartida"
+
+msgid "Paste the key if the peer already has one. It must be the same on both sides. Leave this field empty to keep the current setting."
+msgstr "Pegue la clave si el par ya tiene una. Debe ser la misma en los dos lados. Deje este campo vacío para conservar el ajuste actual."
+
+msgid "Pre-shared Key"
+msgstr "Clave precompartida"
+
+msgid "Create a new pre-shared key."
+msgstr "Crear una clave precompartida nueva."
+
+msgid "If you create a new key, copy the new value to the peer after you save."
+msgstr "Si crea una clave nueva, copie el nuevo valor en el par después de guardar."
+
+msgid "Remove the pre-shared key."
+msgstr "Eliminar la clave precompartida."
+
+msgid "Create a pre-shared key."
+msgstr "Crear una clave precompartida."
+
+msgid "An optional extra secret shared with the peer for more protection. Copy the value to the peer after you save."
+msgstr "Un secreto adicional opcional, compartido con el par, para tener más protección. Copie el valor en el par después de guardar."
+
+msgid "Add WireGuard Peer"
+msgstr "Añadir par de WireGuard"
+
+msgid "Edit WireGuard Peer"
+msgstr "Editar par de WireGuard"
+
+msgid "WireGuard Peer is marked for deletion"
+msgstr "El par de WireGuard está marcado para borrado"
+
+msgid "WireGuard Peer is protected"
+msgstr "El par de WireGuard está protegido"
+
+msgid "WireGuard Peer is unlocked"
+msgstr "El par de WireGuard está desbloqueado"
+
+msgid "Delete Selected WireGuard Peers"
+msgstr "Borrar los pares de WireGuard seleccionados"
+
+msgid "Do you want to delete selected WireGuard peers?"
+msgstr "¿Desea borrar los pares de WireGuard seleccionados?"
+
+msgid "Disable Selected WireGuard Peers"
+msgstr "Deshabilitar los pares de WireGuard seleccionados"
+
+msgid "Do you want to disable selected WireGuard peers?"
+msgstr "¿Desea deshabilitar los pares de WireGuard seleccionados?"
+
+msgid "Enable Selected WireGuard Peers"
+msgstr "Habilitar los pares de WireGuard seleccionados"
+
+msgid "Do you want to enable selected WireGuard peers?"
+msgstr "¿Desea habilitar los pares de WireGuard seleccionados?"
+
+msgid "Toggle Selected WireGuard Peers"
+msgstr "Cambiar el estado de los pares de WireGuard seleccionados"
+
+msgid "Do you want to toggle selected WireGuard peers?"
+msgstr "¿Desea cambiar el estado de los pares de WireGuard seleccionados?"
+
+msgid "Interface Address"
+msgstr "Dirección de la interfaz"
+
+msgid "UDP Port"
+msgstr "Puerto UDP"
+
+msgid "The interface address must be an IP address with prefix length, for example 10.99.0.1/24. Several addresses are separated by commas."
+msgstr "La dirección de la interfaz debe ser una dirección IP con longitud de prefijo, por ejemplo 10.99.0.1/24. Varias direcciones se separan con comas."
+
+msgid "The private key could not be created. Is wg(8) available?"
+msgstr "No se ha podido crear la clave privada. ¿Está disponible wg(8)?"
+
+msgid "WireGuard is enabled but it is not running. Run \"/etc/rc.d/wireguard start\" from a shell to see the reason."
+msgstr "WireGuard está habilitado pero no se está ejecutando. Ejecute \"/etc/rc.d/wireguard start\" desde una shell para ver el motivo."
+
+msgid "Not created yet."
+msgstr "Aún no se ha creado."
+
+msgid "IP address of this NAS inside the tunnel, with prefix length, for example 10.99.0.1/24. Use a private network that is not used anywhere else. Several addresses are separated by commas."
+msgstr "Dirección IP de este NAS dentro del túnel, con longitud de prefijo, por ejemplo 10.99.0.1/24. Use una red privada que no se utilice en ningún otro sitio. Varias direcciones se separan con comas."
+
+msgid "UDP port the NAS listens on. The default is 51820. Open this port in the firewall of your router."
+msgstr "Puerto UDP en el que escucha el NAS. Por defecto es el 51820. Abra este puerto en el cortafuegos de su router."
+
+msgid "A key pair is created when you save."
+msgstr "Al guardar se crea un par de claves."
+
+msgid "New Key Pair"
+msgstr "Nuevo par de claves"
+
+msgid "Create a new private key."
+msgstr "Crear una clave privada nueva."
+
+msgid "The peers must be given the new public key. The private key is stored in the configuration and is never shown."
+msgstr "Hay que entregar la nueva clave pública a los pares. La clave privada se guarda en la configuración y nunca se muestra."
