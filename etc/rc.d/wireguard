@@ -97,7 +97,7 @@ wireguard_start()
 	for _address in `configxml_get "//wireguard/address" | /usr/bin/tr ',' ' '`; do
 		case "${_address}" in
 			*:*)	/sbin/ifconfig ${wireguard_if} inet6 "${_address}" ;;
-			*)	/sbin/ifconfig ${wireguard_if} inet "${_address}" ;;
+			*)	/sbin/ifconfig ${wireguard_if} inet "${_address}" alias ;;
 		esac
 	done
 	/sbin/ifconfig ${wireguard_if} up
