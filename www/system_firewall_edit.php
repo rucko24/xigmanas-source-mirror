@@ -34,6 +34,27 @@
 require_once 'auth.inc';
 require_once 'guiconfig.inc';
 
+//	'ip4' or 'ip6' when every address of the field belongs to that version, '' for all other cases.
+//	Names, tables, me, mixed lists and negations can match either version and are left to ipfw.
+function firewallAddressVersion(string $address): string {
+	if(preg_match('/(^|\s)not\s|!/i',$address) === 1):
+		return '';
+	endif;
+	$versions = [];
+	$fields = array_diff(preg_split('/[\s,{}()]+/',strtolower($address),-1,PREG_SPLIT_NO_EMPTY),['or']);
+	foreach($fields as $field):
+		$host = explode('/',$field)[0];
+		if($host === 'me6' || filter_var($host,FILTER_VALIDATE_IP,FILTER_FLAG_IPV6) !== false):
+			$versions['ip6'] = true;
+//		an IPv4 mask can also follow a colon
+		elseif(filter_var(explode(':',$host)[0],FILTER_VALIDATE_IP,FILTER_FLAG_IPV4) !== false):
+			$versions['ip4'] = true;
+		else:
+			return '';
+		endif;
+	endforeach;
+	return count($versions) === 1 ? array_key_first($versions) : '';
+}
 if (isset($_GET['uuid']))
 	$uuid = $_GET['uuid'];
 if (isset($_POST['uuid']))
@@ -101,6 +122,17 @@ if ($_POST) {
 		$input_errors[] = gtext("Invalid IP version.");
 	} elseif (($_POST['protocol'] === 'icmp' && $ipversion === 'ip6') || ($_POST['protocol'] === 'ipv6-icmp' && $ipversion === 'ip4')) {
 		$input_errors[] = gtext("ICMP only exists for IPv4 and ICMPv6 only for IPv6.");
+	} else {
+		$srcversion = firewallAddressVersion($_POST['src']);
+		$dstversion = firewallAddressVersion($_POST['dst']);
+//		with "Any" the addresses decide the version of the rule
+		$ruleversion = ['icmp' => 'ip4','ipv6-icmp' => 'ip6'][$_POST['protocol']] ?? ($ipversion ?: ($srcversion ?: $dstversion));
+		if (($srcversion ?: $ruleversion) !== $ruleversion || ($dstversion ?: $ruleversion) !== $ruleversion) {
+			$input_errors[] = gtext("The source and destination addresses do not match the IP version of the rule or each other, the rule would never match.");
+		} elseif ($_POST['action'] === 'unreach host' && $ruleversion === 'ip6') {
+//			the rules script needs the version to reject with ICMPv6
+			$ipversion = 'ip6';
+		}
 	}
 
 	if (empty($input_errors)) {
