@@ -14077,3 +14077,12 @@ msgstr ""
 
 msgid "Public Key of this NAS"
 msgstr ""
+
+msgid "Excluded Datasets"
+msgstr ""
+
+msgid "Descendent datasets which are not replicated, relative to the source and separated by commas. Only used when Recursive is enabled."
+msgstr ""
+
+msgid "The newest snapshots of the dataset which are never destroyed, however old they are. Enter 0 to destroy by lifetime only."
+msgstr ""

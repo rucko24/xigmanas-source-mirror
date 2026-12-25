@@ -16434,3 +16434,12 @@ msgstr "Huella de la clave del equipo"
 
 msgid "Public Key of this NAS"
 msgstr "Clave pública de este NAS"
+
+msgid "Excluded Datasets"
+msgstr "Conjuntos de datos excluidos"
+
+msgid "Descendent datasets which are not replicated, relative to the source and separated by commas. Only used when Recursive is enabled."
+msgstr "Conjuntos de datos descendientes que no se replican, relativos al origen y separados por comas. Solo se usa si Recursivo está activado."
+
+msgid "The newest snapshots of the dataset which are never destroyed, however old they are. Enter 0 to destroy by lifetime only."
+msgstr "Instantáneas más recientes del conjunto de datos que nunca se destruyen, por antiguas que sean. Introduzca 0 para destruir solo por tiempo de vida."
