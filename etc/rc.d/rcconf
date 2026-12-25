@@ -668,6 +668,11 @@ setoptions() {
 		while read _name; do
 			${SYSRC_CMD} -qx "${_name}" > /dev/null 2>&1
 		done
+#	Set the console keyboard layout. A rc.conf variable "keymap" takes precedence.
+	_value=$( configxml_get "//system/keymap" )
+	if [ -n "${_value}" ]; then
+		${SYSRC_CMD} -q keymap="${_value}" > /dev/null 2>&1
+	fi
 #	Set rc.conf variables configured via WebGUI.
 	${XML_CMD} sel --template \
 		--match "//system/rcconf/param[enable]" \

@@ -159,7 +159,11 @@ else
 				fi
 				;;
 			20)
-				/usr/sbin/kbdmap
+				if [ ${DISABLE_LIVEMODE} -eq 0 ]; then
+					/etc/rc.initial.keymap
+				else
+					/usr/sbin/kbdmap
+				fi
 				/etc/rc.banner
 				;;
 			 *)
