@@ -58,6 +58,7 @@ $document->
 			ins_tabnav_record('diag_infos_ad.php',gettext('MS Domain'))->
 			ins_tabnav_record('diag_infos_samba.php',gettext('SMB'))->
 			ins_tabnav_record('diag_infos_testparm.php',gettext('testparm'))->
+			ins_tabnav_record('diag_infos_nfs.php',gettext('NFS'))->
 			ins_tabnav_record('diag_infos_ftpd.php',gettext('FTP'))->
 			ins_tabnav_record('diag_infos_rsync_client.php',gettext('RSYNC Client'))->
 			ins_tabnav_record('diag_infos_netstat.php',gettext('Netstat'))->
