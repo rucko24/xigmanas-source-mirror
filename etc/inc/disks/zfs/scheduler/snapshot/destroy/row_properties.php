@@ -59,6 +59,18 @@ class row_properties extends grid_properties {
 			filter_use_default();
 		return $property;
 	}
+	public function init_keep_count(): myp\property_int {
+		$description = gettext('The newest snapshots of the dataset which are never destroyed, however old they are. Enter 0 to destroy by lifetime only.');
+		$property = parent::init_keep_count();
+		$property->
+			set_description($description)->
+			set_defaultvalue(0)->
+			set_id('keepcount')->
+			set_min(0)->
+			set_max(9999)->
+			filter_use_default();
+		return $property;
+	}
 	public function init_lifetime_val(): myp\property_int {
 		$title = gettext('Lifetime Value');
 		$property = parent::init_lifetime_val();

@@ -3142,7 +3142,7 @@ msgid "Volumes"
 msgstr "Volúmenes"
 
 msgid "Snapshots"
-msgstr "Snapshot - Instantaneas"
+msgstr "Instantáneas"
 
 msgid "Scheduler"
 msgstr "Planificador"
@@ -3667,7 +3667,7 @@ msgid "Older than previous year"
 msgstr "Más antiguo que el año anterior"
 
 msgid "Snapshot"
-msgstr "Snapshot (Instantanea)"
+msgstr "Instantánea"
 
 msgid "Clone"
 msgstr "Clonar"
@@ -11171,10 +11171,10 @@ msgid "Destroy"
 msgstr "Destruir"
 
 msgid "Create Snapshot"
-msgstr "Crear captura"
+msgstr "Crear instantánea"
 
 msgid "Destroy Snapshot"
-msgstr "Destruir Snapshot"
+msgstr "Destruir instantánea"
 
 msgid "Scrub Pool"
 msgstr "Scrub Pool"
@@ -16311,3 +16311,135 @@ msgstr "Fallo en escribir archivo a disco."
 
 msgid "File upload stopped by extension."
 msgstr "Carga de archivo parada por extensión."
+
+msgid "Replicate Snapshot"
+msgstr "Replicar instantáneas"
+
+msgid "Remote Host"
+msgstr "Equipo remoto"
+
+msgid "Remote User"
+msgstr "Usuario remoto"
+
+msgid "Remote Port"
+msgstr "Puerto remoto"
+
+msgid "Snapshots to keep"
+msgstr "Instantáneas a conservar"
+
+msgid "Daily snapshots to keep"
+msgstr "Instantáneas diarias a conservar"
+
+msgid "Weekly snapshots to keep"
+msgstr "Instantáneas semanales a conservar"
+
+msgid "Monthly snapshots to keep"
+msgstr "Instantáneas mensuales a conservar"
+
+msgid "Speed Limit"
+msgstr "Límite de velocidad"
+
+msgid "Remote Destination"
+msgstr "Destino remoto"
+
+msgid "Remote Host Key"
+msgstr "Clave del equipo remoto"
+
+msgid "Last run"
+msgstr "Última ejecución"
+
+msgid "Run now"
+msgstr "Ejecutar ahora"
+
+msgid "Test connection"
+msgstr "Probar conexión"
+
+msgid "Do you want to run the selected tasks now?"
+msgstr "¿Desea ejecutar ahora las tareas seleccionadas?"
+
+msgid "The replication of %s has been started, reload the page to see how it ends."
+msgstr "Se ha iniciado la replicación de %s, recargue la página para ver cómo termina."
+
+msgid "The replication of %s is already running."
+msgstr "La replicación de %s ya está en ejecución."
+
+msgid "Dataset of this NAS that receives the copy. The copy is created below it with the name of the source and is kept read-only."
+msgstr "Conjunto de datos (dataset) de este NAS que recibe la copia. La copia se crea dentro de él con el nombre del origen y se mantiene de solo lectura."
+
+msgid "Name or IP address of the destination NAS. Leave empty to replicate on this NAS."
+msgstr "Nombre o dirección IP del NAS de destino. Déjelo vacío para replicar en este NAS."
+
+msgid "SSH user on the destination NAS. It needs permission to receive ZFS datasets."
+msgstr "Usuario SSH en el NAS de destino. Necesita permiso para recibir conjuntos de datos ZFS."
+
+msgid "SSH port of the destination NAS."
+msgstr "Puerto SSH del NAS de destino."
+
+msgid "Number of the newest snapshots of this task to keep on the destination. Older ones are deleted after each successful replication, unless the daily, weekly or monthly rule keeps them. The newest one is always kept. With all four numbers at 0 nothing is deleted."
+msgstr "Número de instantáneas más recientes de esta tarea que se conservan en el destino. Las anteriores se borran después de cada replicación correcta, salvo que las conserve la regla diaria, semanal o mensual. La más reciente se conserva siempre. Con los cuatro números a 0 no se borra nada."
+
+msgid "Keep the last snapshot of each of this many days (UTC) on the destination."
+msgstr "Conservar la última instantánea de cada uno de este número de días (UTC) en el destino."
+
+msgid "Keep the last snapshot of each of this many weeks on the destination. A week starts on Monday."
+msgstr "Conservar la última instantánea de cada una de este número de semanas en el destino. La semana empieza el lunes."
+
+msgid "Keep the last snapshot of each of this many months on the destination."
+msgstr "Conservar la última instantánea de cada uno de este número de meses en el destino."
+
+msgid "Maximum transfer rate in KiB per second, 0 for no limit. It requires mbuffer."
+msgstr "Velocidad máxima de transferencia en KiB por segundo, 0 para no limitarla. Necesita mbuffer."
+
+msgid "Existing dataset on the destination NAS. The copy is created below it with the name of the source."
+msgstr "Conjunto de datos (dataset) ya existente en el NAS de destino. La copia se crea dentro de él con el nombre del origen."
+
+msgid "Public host key of the destination NAS. Leave empty to fetch it when saving, then compare the fingerprint. Clear it if the destination gets a new key."
+msgstr "Clave pública de equipo (host key) del NAS de destino. Déjela vacía para obtenerla al guardar y compare después la huella. Bórrela si el destino cambia de clave."
+
+msgid "Replicate all descendent datasets."
+msgstr "Replicar todos los conjuntos de datos descendientes."
+
+msgid "Replicate"
+msgstr "Replicar"
+
+msgid "Never"
+msgstr "Nunca"
+
+msgid "Running since"
+msgstr "En ejecución desde"
+
+msgid "Interrupted"
+msgstr "Interrumpida"
+
+msgid "mbuffer is not installed on this system."
+msgstr "mbuffer no está instalado en este sistema."
+
+msgid "Select a destination or enter a remote host."
+msgstr "Seleccione un destino o indique un equipo remoto."
+
+msgid "The destination cannot be the source dataset or one of its descendants."
+msgstr "El destino no puede ser el conjunto de datos de origen ni uno de sus descendientes."
+
+msgid "A value is required for a remote destination."
+msgstr "Un destino remoto necesita este valor."
+
+msgid "The destination NAS did not answer."
+msgstr "El NAS de destino no ha respondido."
+
+msgid "Remote NAS (SSH)"
+msgstr "NAS remoto (SSH)"
+
+msgid "Host Key Fingerprint"
+msgstr "Huella de la clave del equipo"
+
+msgid "Public Key of this NAS"
+msgstr "Clave pública de este NAS"
+
+msgid "Excluded Datasets"
+msgstr "Conjuntos de datos excluidos"
+
+msgid "Descendent datasets which are not replicated, relative to the source and separated by commas. Only used when Recursive is enabled."
+msgstr "Conjuntos de datos descendientes que no se replican, relativos al origen y separados por comas. Solo se usa si Recursivo está activado."
+
+msgid "The newest snapshots of the dataset which are never destroyed, however old they are. Enter 0 to destroy by lifetime only."
+msgstr "Instantáneas más recientes del conjunto de datos que nunca se destruyen, por antiguas que sean. Introduzca 0 para destruir solo por tiempo de vida."
