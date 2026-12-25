@@ -50,6 +50,26 @@ class row_properties extends grid_properties {
 			filter_use_default();
 		return $property;
 	}
+	protected $x_destination_type;
+/**
+ *	Selector of the destination, part of the form only, it is not saved
+ */
+	public function init_destination_type(): myp\property_list {
+		$property = $this->x_destination_type = new myp\property_list($this);
+		$property->
+			set_name('destinationtype')->
+			set_title(gettext('Copy To'))->
+			set_options(['local' => gettext('This NAS'),'remote' => gettext('Another NAS (SSH)')])->
+			set_description(gettext('Where the copy is kept. The form only shows the settings of the selected destination.'))->
+			set_defaultvalue('local')->
+			set_id('destinationtype')->
+			set_input_type($property::INPUT_TYPE_SELECT)->
+			filter_use_default();
+		return $property;
+	}
+	final public function get_destination_type(): myp\property_list {
+		return $this->x_destination_type ?? $this->init_destination_type();
+	}
 	public function init_target(): myp\property_list {
 		$description = gettext('Dataset of this NAS that receives the copy. The copy is created below it with the name of the source and is kept read-only.');
 		$property = parent::init_target();
@@ -62,7 +82,7 @@ class row_properties extends grid_properties {
 		return $property;
 	}
 	public function init_remote_host(): myp\property_text {
-		$description = gettext('Name or IP address of the destination NAS. Leave empty to replicate on this NAS.');
+		$description = gettext('Name or IP address of the destination NAS.');
 		$property = parent::init_remote_host();
 		$property->
 			set_description($description)->

@@ -17149,3 +17149,27 @@ msgstr "Crear una clave privada nueva."
 
 msgid "The peers must be given the new public key. The private key is stored in the configuration and is never shown."
 msgstr "Tendrá que facilitar la nueva clave pública a los pares. La privada se guarda en la configuración y no se muestra nunca."
+
+msgid "Copy To"
+msgstr "Copiar a"
+
+msgid "This NAS"
+msgstr "Este NAS"
+
+msgid "Another NAS (SSH)"
+msgstr "Otro NAS (SSH)"
+
+msgid "Where the copy is kept. The form only shows the settings of the selected destination."
+msgstr "Dónde se guarda la copia. El formulario solo muestra los campos del destino elegido."
+
+msgid "Before Saving"
+msgstr "Antes de guardar"
+
+msgid "On the destination NAS: enable SSH, create the destination dataset and add the public key shown below to the user root in Access > Public Keys."
+msgstr "En el NAS de destino: active SSH, cree el conjunto de datos de destino y añada la clave pública de abajo al usuario root en Acceso > Claves Públicas."
+
+msgid "Select a destination."
+msgstr "Seleccione un destino."
+
+msgid "Name or IP address of the destination NAS."
+msgstr "Nombre o dirección IP del NAS de destino."
