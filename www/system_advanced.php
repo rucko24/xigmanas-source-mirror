@@ -68,6 +68,7 @@ $pconfig['disablebeep'] = isset($config['system']['disablebeep']);
 $pconfig['microcode_update'] = isset($config['system']['microcode_update']);
 $pconfig['disableextensionmenu'] = isset($config['system']['disableextensionmenu']);
 $pconfig['enabletotp'] = isset($config['system']['enabletotp']);
+$pconfig['enablewebauthn'] = isset($config['system']['enablewebauthn']);
 $pconfig['zeroconf'] = isset($config['system']['zeroconf']);
 $pconfig['powerd'] = isset($config['system']['powerd']);
 $pconfig['pwmode'] = $config['system']['pwmode'];
@@ -164,6 +165,16 @@ if($_POST):
 			$config['system']['enabletotp'] = true;
 		else:
 			unset($config['system']['enabletotp']);
+		endif;
+		$helpinghand = $cop->get_enablewebauthn()->validate_input();
+		if(isset($config['system']['enablewebauthn']) !== $helpinghand):
+			//	reset header menu
+			$_SESSION['g']['headermenu'] = [];
+		endif;
+		if($helpinghand):
+			$config['system']['enablewebauthn'] = true;
+		else:
+			unset($config['system']['enablewebauthn']);
 		endif;
 		$config['system']['disablebeep'] = $cop->get_disablebeep()->validate_input();
 		$helpinghand = $cop->get_microcode_update()->validate_input();
@@ -330,6 +341,7 @@ $document->render();
 			endif;
 			$node->c2($cop->get_disableextensionmenu(),!empty($pconfig['disableextensionmenu']));
 			$node->c2($cop->get_enabletotp(),!empty($pconfig['enabletotp']));
+			$node->c2($cop->get_enablewebauthn(),!empty($pconfig['enablewebauthn']));
 			$node->render();
 ?>
 		</tbody>

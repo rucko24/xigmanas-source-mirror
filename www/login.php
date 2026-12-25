@@ -38,6 +38,7 @@ use common\arr;
 use common\session;
 use common\TotpAccount;
 use common\TotpState;
+use common\WebAuthn;
 
 session::start();
 
@@ -76,8 +77,11 @@ $login_finish = function(string $uid,string $name,bool $admin,?string $timezone,
  */
 //	two-factor authentication has to be allowed in System > Advanced
 $totp_allowed = isset($config['system']['enabletotp']);
-$login_password_ok = function(string $uid,string $name,bool $admin,?string $timezone,bool $load_language,?string $language) use ($login_finish,$totp_account,$totp_allowed,&$totp_step): void {
-	if($totp_allowed && $totp_account->isEnabled($uid,$name)):
+$passkeys_allowed = isset($config['system']['enablewebauthn']);
+//	passkeys need HTTPS and a host name (browsers refuse an IP address)
+$webauthn_context = $passkeys_allowed ? WebAuthn::requestContext($_SERVER['HTTPS'] ?? null,$_SERVER['HTTP_HOST'] ?? null) : null;
+$login_password_ok = function(string $uid,string $name,bool $admin,?string $timezone,bool $load_language,?string $language) use ($login_finish,$totp_account,$totp_allowed,$passkeys_allowed,&$totp_step): void {
+	if(($totp_allowed && $totp_account->hasTotp($uid,$name)) || ($passkeys_allowed && $totp_account->hasKeys($uid,$name))):
 //		new session id for the step that waits for the code
 		session_regenerate_id(true);
 		$_SESSION['totp_pending'] = [
@@ -95,13 +99,41 @@ $login_password_ok = function(string $uid,string $name,bool $admin,?string $time
 	endif;
 	$login_finish($uid,$name,$admin,$timezone,$load_language,$language);
 };
+//	passkey login, first part: the browser asks for a challenge, the answer is JSON
+if(($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['webauthn_begin'])):
+	header('Content-Type: application/json');
+	header('Cache-Control: no-store');
+	$reply = ['error' => gettext('Passkeys cannot be used on this page.')];
+	if(!$totp_step):
+		$reply = ['error' => gettext('The login has expired. Please log in again.')];
+	elseif($webauthn_context !== null):
+		$credential_ids = $totp_account->credentialIds($totp_pending['uid'],$totp_pending['name']);
+		$wait = $state->lockedFor('u:' . $totp_pending['uid']);
+		if($wait > 0):
+			$reply = ['error' => sprintf(gettext('Too many failed attempts. Try again in %d minutes.'),(int)ceil($wait / 60))];
+		elseif($credential_ids !== []):
+			$challenge = WebAuthn::newChallenge();
+			$_SESSION['totp_pending']['challenge'] = $challenge;
+			$_SESSION['totp_pending']['challenge_ts'] = time();
+			$reply = [
+				'challenge' => $challenge,
+				'rpId' => $webauthn_context['rpId'],
+				'allowCredentials' => array_map(static fn(string $id): array => ['type' => 'public-key','id' => $id],$credential_ids),
+				'timeout' => 60000,
+				'userVerification' => 'preferred'
+			];
+		endif;
+	endif;
+	echo json_encode($reply);
+	exit;
+endif;
 //	handle the second step
 if(($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['totp_cancel'])):
 	unset($_SESSION['totp_pending']);
 	$totp_pending = null;
 	$totp_step = false;
 	$skip_password_check = true;
-elseif(($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['totp_code'])):
+elseif(($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && (isset($_POST['totp_code']) || isset($_POST['webauthn_finish']))):
 	$skip_password_check = true;
 	if(!$totp_step):
 		$login_expired = true;
@@ -113,8 +145,23 @@ elseif(($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['totp_code'
 			unset($_SESSION['totp_pending']);
 			$totp_step = false;
 		else:
-			$code = (is_string($_POST['totp_code'])) ? $_POST['totp_code'] : '';
-			$result = $totp_account->checkCode($totp_pending['uid'],$totp_pending['name'],$code);
+			if(isset($_POST['webauthn_finish'])):
+//				passkey login, second part: check the signature of the browser, the challenge can be used only once
+				$result = null;
+				$challenge = $totp_pending['challenge'] ?? null;
+				unset($_SESSION['totp_pending']['challenge']);
+				$passkey_id = is_string($_POST['webauthn_id'] ?? null) ? $_POST['webauthn_id'] : '';
+				$passkey_client = is_string($_POST['webauthn_client'] ?? null) ? WebAuthn::base64UrlDecode($_POST['webauthn_client']) : null;
+				$passkey_auth = is_string($_POST['webauthn_auth'] ?? null) ? WebAuthn::base64UrlDecode($_POST['webauthn_auth']) : null;
+				$passkey_sig = is_string($_POST['webauthn_sig'] ?? null) ? WebAuthn::base64UrlDecode($_POST['webauthn_sig']) : null;
+				if($webauthn_context !== null && is_string($challenge) && (time() - (int)($totp_pending['challenge_ts'] ?? 0)) <= 120 && $passkey_client !== null && $passkey_auth !== null && $passkey_sig !== null):
+					$passkey_ok = $totp_account->checkPasskey($totp_pending['uid'],$totp_pending['name'],$passkey_id,$passkey_client,$passkey_auth,$passkey_sig,$challenge,$webauthn_context['origin'],$webauthn_context['rpId']);
+					$result = $passkey_ok ? 'passkey' : null;
+				endif;
+			else:
+				$code = (is_string($_POST['totp_code'] ?? null)) ? $_POST['totp_code'] : '';
+				$result = $totp_account->checkCode($totp_pending['uid'],$totp_pending['name'],$code,null,$totp_allowed);
+			endif;
 			if($result !== null):
 				if($result === 'recovery'):
 					write_log(sprintf('AUTH: Recovery code used by username %s from IP address %s',$totp_pending['name'],$remote_addr));
@@ -131,7 +178,7 @@ elseif(($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['totp_code'
 				$totp_step = false;
 				$input_errors = gettext('Invalid login credentials.');
 			else:
-				$input_errors = gettext('Invalid code.');
+				$input_errors = isset($_POST['webauthn_finish']) ? gettext('The passkey was not accepted.') : gettext('Invalid code.');
 			endif;
 		endif;
 	endif;
@@ -310,11 +357,88 @@ $loginpagedata->
 		addDIV(['class' => 'loginpage-header-hostname'])->
 			insDIV(['class' => 'loginpage-hostname'],system_get_hostname());
 if($totp_step):
-	$loginpagedata->
-		addDIV(['class' => 'loginpage-body'])->
-			insINPUT(['type' => 'text','id' => 'totp_code','class' => 'loginpage-body-item','name' => 'totp_code','placeholder' => gettext('Authentication code or recovery code'),'autofocus' => 'autofocus','autocomplete' => 'one-time-code'])->
-			insINPUT(['type' => 'submit','value' => gettext('Login')])->
-			insINPUT(['type' => 'submit','name' => 'totp_cancel','value' => gettext('Cancel'),'formnovalidate' => 'formnovalidate']);
+//	the second step may have been prepared in this very request, read it from the session
+	$login_uid = (string)($_SESSION['totp_pending']['uid'] ?? '');
+	$login_name = (string)($_SESSION['totp_pending']['name'] ?? '');
+	$login_has_totp = $totp_allowed && $totp_account->hasTotp($login_uid,$login_name);
+	$login_has_keys = $passkeys_allowed && $totp_account->hasKeys($login_uid,$login_name);
+	$login_body = $loginpagedata->addDIV(['class' => 'loginpage-body']);
+	if($login_has_keys && $webauthn_context !== null):
+		$login_body->
+			insINPUT(['type' => 'button','id' => 'passkey_login','class' => 'loginpage-body-item','value' => gettext('Use passkey or security key')])->
+			insINPUT(['type' => 'hidden','name' => 'webauthn_id','value' => ''])->
+			insINPUT(['type' => 'hidden','name' => 'webauthn_client','value' => ''])->
+			insINPUT(['type' => 'hidden','name' => 'webauthn_auth','value' => ''])->
+			insINPUT(['type' => 'hidden','name' => 'webauthn_sig','value' => ''])->
+			insDIV(['id' => 'passkey_message']);
+		$passkey_texts = [
+			'failed' => gettext('The passkey could not be used.'),
+			'unsupported' => gettext('This browser does not support passkeys.'),
+			'certificate' => gettext('The browser refuses passkeys because it does not trust the certificate of this system.')
+		];
+		$document->add_js_document_ready(str_replace('__TEXTS__',json_encode($passkey_texts),<<<'JS'
+(function(){
+	var texts = __TEXTS__;
+	var button = document.getElementById('passkey_login');
+	var message = document.getElementById('passkey_message');
+	var form = button.form;
+	function decode(text) {
+		text = text.replace(/-/g,'+').replace(/_/g,'/');
+		while(text.length % 4) { text += '='; }
+		var raw = atob(text), bytes = new Uint8Array(raw.length);
+		for(var i = 0;i < raw.length;i++) { bytes[i] = raw.charCodeAt(i); }
+		return bytes.buffer;
+	}
+	function encode(buffer) {
+		var bytes = new Uint8Array(buffer), text = '';
+		for(var i = 0;i < bytes.length;i++) { text += String.fromCharCode(bytes[i]); }
+		return btoa(text).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+	}
+	function field(name,value) { form.elements[name].value = value; }
+	function show(text) {
+		message.textContent = text;
+		message.className = text ? 'loginpage-error' : '';
+	}
+	if(!window.PublicKeyCredential || !navigator.credentials) {
+		show(texts.unsupported);
+		button.disabled = true;
+		return;
+	}
+	button.addEventListener('click',function() {
+		show('');
+		button.disabled = true;
+		fetch('login.php',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'webauthn_begin=1'})
+		.then(function(response) { return response.json(); })
+		.then(function(options) {
+			if(options.error) { throw new Error(options.error); }
+			options.challenge = decode(options.challenge);
+			options.allowCredentials = options.allowCredentials.map(function(item) { return {type:item.type,id:decode(item.id)}; });
+			return navigator.credentials.get({publicKey:options});
+		})
+		.then(function(credential) {
+			field('webauthn_id',encode(credential.rawId));
+			field('webauthn_client',encode(credential.response.clientDataJSON));
+			field('webauthn_auth',encode(credential.response.authenticatorData));
+			field('webauthn_sig',encode(credential.response.signature));
+			var finish = document.createElement('input');
+			finish.type = 'hidden'; finish.name = 'webauthn_finish'; finish.value = '1';
+			form.appendChild(finish);
+			form.submit();
+		})
+		.catch(function(error) {
+			button.disabled = false;
+			show((error && error.message && error.name === 'Error') ? error.message : (error && /certificate/i.test(error.message || '')) ? texts.certificate : texts.failed);
+		});
+	});
+})();
+JS));
+	elseif($login_has_keys && !$login_has_totp):
+		$login_body->insDIV(['class' => 'loginpage-error'],gettext('Passkeys need HTTPS with a certificate the browser trusts and a host name, not an IP address. Open this page with its host name, or use a recovery code.'));
+	endif;
+	$login_body->
+		insINPUT(['type' => 'text','id' => 'totp_code','class' => 'loginpage-body-item','name' => 'totp_code','placeholder' => $login_has_totp ? gettext('Authentication code or recovery code') : gettext('Recovery code'),'autofocus' => 'autofocus','autocomplete' => 'one-time-code'])->
+		insINPUT(['type' => 'submit','value' => gettext('Login')])->
+		insINPUT(['type' => 'submit','name' => 'totp_cancel','value' => gettext('Cancel'),'formnovalidate' => 'formnovalidate']);
 	$focus_id = 'totp_code';
 else:
 	$loginpagedata->
