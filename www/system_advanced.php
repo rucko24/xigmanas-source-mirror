@@ -35,6 +35,7 @@
 require_once 'autoload.php';
 require_once 'auth.inc';
 require_once 'guiconfig.inc';
+require_once 'keymap.inc';
 require_once 'co_sphere.php';
 require_once 'properties_system_advanced.php';
 
@@ -80,6 +81,8 @@ if($is_sc):
 	$pconfig['sysconsaverblanktime'] = $config['system']['sysconsaver']['blanktime'];
 endif;
 $pconfig['enableserialconsole'] = isset($config['system']['enableserialconsole']);
+$keymap_list = $is_sc ? [] : get_keymap_list();
+$pconfig['keymap'] = $config['system']['keymap'] ?? '';
 
 if($_POST):
 	unset($input_errors);
@@ -219,6 +222,10 @@ if($_POST):
 			];
 		endif;
 		write_config();
+		$keymap = $_POST['keymap'] ?? '';
+		if(!empty($keymap_list) && ($keymap === '' || isset($keymap_list[$keymap]))):
+			set_console_keymap($keymap);
+		endif;
 		$retval = 0;
 		if(!file_exists($d_sysrebootreqd_path)):
 			config_lock();
@@ -400,6 +407,9 @@ $document->render();
 				$node->c2($cop->get_sysconsaver(),!empty($pconfig['sysconsaver']));
 			endif;
 			$node->render();
+			if(!empty($keymap_list)):
+				html_combobox2('keymap',gettext('Keyboard Layout'),$pconfig['keymap'],['' => gettext('Default')] + $keymap_list,gettext('Keyboard layout of the console.'),false);
+			endif;
 			if($is_sc):
 				html_inputbox2('sysconsaverblanktime',gettext('Blank Time'),$pconfig['sysconsaverblanktime'],gettext('Turn the monitor to standby after N seconds.'),true,5);
 			endif;
