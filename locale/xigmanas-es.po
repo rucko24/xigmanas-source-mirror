@@ -502,7 +502,7 @@ msgid "Active Users"
 msgstr "Usuarios activos"
 
 msgid "Active Shares"
-msgstr "Compartidos AD"
+msgstr "Compartidos activos"
 
 msgid "Locked Files"
 msgstr "Archivos bloqueados"
@@ -16443,3 +16443,36 @@ msgstr "Conjuntos de datos descendientes que no se replican, relativos al origen
 
 msgid "The newest snapshots of the dataset which are never destroyed, however old they are. Enter 0 to destroy by lifetime only."
 msgstr "Instantáneas más recientes del conjunto de datos que nunca se destruyen, por antiguas que sean. Introduzca 0 para destruir solo por tiempo de vida."
+
+msgid "NFS is disabled."
+msgstr "NFS está desactivado."
+
+msgid "Rejected Shares"
+msgstr "Compartidos rechazados"
+
+msgid "None."
+msgstr "Ninguno."
+
+msgid "Connections"
+msgstr "Conexiones"
+
+msgid "Connected Clients"
+msgstr "Clientes conectados"
+
+msgid "Server Statistics"
+msgstr "Estadísticas del servidor"
+
+msgid "Enter the path without options. The NFSv4 root (V4:) is set on the NFSv4 Root page."
+msgstr "Introduzca la ruta sin opciones. La raíz de NFSv4 (V4:) se configura en la página Raíz NFSv4."
+
+msgid "Root of the directory tree for NFSv4 clients. It does not share anything by itself: add this directory and the directories below it on the Export page. If there are several entries, all of them must use the same path."
+msgstr "Raíz del árbol de directorios para los clientes NFSv4. Por sí sola no comparte nada: añada este directorio y los que estén debajo en la página Exportar. Si hay varias entradas, todas deben usar la misma ruta."
+
+msgid "NFSv4 clients also need a root directory, which is set on the NFSv4 Root page."
+msgstr "Los clientes NFSv4 necesitan además un directorio raíz, que se configura en la página Raíz NFSv4."
+
+msgid "NFSv4 Root"
+msgstr "Raíz NFSv4"
+
+msgid "mountd is not running."
+msgstr "mountd no está en ejecución."

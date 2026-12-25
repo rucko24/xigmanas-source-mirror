@@ -807,6 +807,9 @@ usr/sbin/mpsutil
 ## nfsd -- remote NFS server
 usr/sbin/nfsd
 
+## nfsdumpstate -- display the state of NFSv4 clients
+usr/sbin/nfsdumpstate
+
 ## nfsuserd -- load user and group information into the kernel for NFSv4 service
 usr/sbin/nfsuserd
 
