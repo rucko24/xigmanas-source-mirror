@@ -41,6 +41,8 @@ class row_properties extends grid_properties {
 		global $g;
 
 		$description = gettext('Path to be shared.');
+		$message_error = sprintf('%s: %s',gettext('Path'),gettext('Enter the path without options. The NFSv4 root (V4:) is set on the NFSv4 Root page.'));
+		$regexp = '/^(?!\s*V4\s*:).*\S/is';
 		$placeholder = $placeholderv = gettext('Path');
 		$property = parent::init_filesystem();
 		$property->
@@ -49,9 +51,11 @@ class row_properties extends grid_properties {
 			set_id('path')->
 			set_input_type($property::INPUT_TYPE_FILECHOOSER)->
 			set_maxlength(128)->
+			set_message_error($message_error)->
 			set_placeholder($placeholder)->
 			set_placeholderv($placeholderv)->
 			set_size(60)->
+			filter_use_default_set_regexp($regexp)->
 			filter_use_default();
 		return $property;
 	}

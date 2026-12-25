@@ -44,11 +44,12 @@ class setting_properties extends grid_properties {
 	}
 	public function init_support_nfs_v4(): myp\property_bool {
 		$caption = gettext('Enable NFSv4 server.');
+		$description = gettext('NFSv4 clients also need a root directory, which is set on the NFSv4 Root page.');
 		$property = parent::init_support_nfs_v4();
 		$property->
 			set_caption($caption)->
 			set_defaultvalue(false)->
-			set_description('')->
+			set_description($description)->
 			set_id('v4enable')->
 			filter_use_default();
 		return $property;

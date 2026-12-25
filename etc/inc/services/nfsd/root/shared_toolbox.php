@@ -96,7 +96,7 @@ class shared_toolbox {
 			set_row_identifier(self::ROW_IDENTIFIER)->
 			set_enadis(true)->
 			set_lock(false)->
-			add_page_title(gettext('Services'),gettext('NFS'),gettext('Root Directories'));
+			add_page_title(gettext('Services'),gettext('NFS'),gettext('NFSv4 Root'));
 		$sphere->grid = &arr::make_branch($config,'nfsd','root','param');
 	}
 /**
@@ -111,7 +111,7 @@ class shared_toolbox {
 				add_tabnav_upper()->
 					ins_tabnav_record('services_nfs.php',gettext('Settings'))->
 					ins_tabnav_record('services_nfs_export.php',gettext('Export'))->
-					ins_tabnav_record('services_nfs_root.php',gettext('Root Directory'),gettext('Reload page'),true);
+					ins_tabnav_record('services_nfs_root.php',gettext('NFSv4 Root'),gettext('Reload page'),true);
 		return $retval;
 	}
 }
