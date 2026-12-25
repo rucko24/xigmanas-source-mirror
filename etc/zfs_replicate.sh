@@ -87,11 +87,18 @@ notify()
 # retry loop below runs the task again and only reports it when the last attempt fails.
 fail()
 {
+	local _again
+
+	_again="$2"
+#	ssh refused the key or the host key, only the user can fix that
+	case "$1" in
+		*"Permission denied ("*|*"Host key verification failed"*) _again="" ;;
+	esac
 	if [ -n "${_mode}" ]; then
 		echo "error: $1" >&2
 		exit 1
 	fi
-	if [ "$2" = "retry" ] && [ -n "${_ZFS_REPLICATE_MSG}" ]; then
+	if [ "${_again}" = "retry" ] && [ -n "${_ZFS_REPLICATE_MSG}" ]; then
 		logger -p user.warning -t "${_tag}" "$1"
 		printf '%s' "$1" > "${_ZFS_REPLICATE_MSG}"
 		exit 69
