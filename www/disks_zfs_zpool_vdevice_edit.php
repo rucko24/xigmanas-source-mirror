@@ -141,6 +141,8 @@ if($isrecordnewornewmodify && empty($a_disk) && empty($a_encrypteddisk)):
 	$prerequisites_ok = false;
 endif;
 $a_device = [];
+$a_gptlabel = get_gpt_label_devices();
+$use_gptlabel = isset($_POST['gptlabel']);
 foreach($a_disk as $r_disk):
 	$helpinghand = $r_disk['devicespecialfile'] . (isset($r_disk['zfsgpt']) ? $r_disk['zfsgpt'] : '');
 	$a_device[$helpinghand] = [
@@ -148,7 +150,8 @@ foreach($a_disk as $r_disk):
 		'uuid' => $r_disk['uuid'] ?? '',
 		'model' => $r_disk['model'] ?? '',
 		'devicespecialfile' => $helpinghand ?? '',
-		'partition' => ((isset($r_disk['zfsgpt']) && (!empty($r_disk['zfsgpt'])))? $r_disk['zfsgpt'] : gtext('Entire Device')),
+		'partition' => ((isset($r_disk['zfsgpt']) && (!empty($r_disk['zfsgpt'])))? $r_disk['zfsgpt'] : gtext('Entire Device'))
+			. (isset($a_gptlabel[$helpinghand]) ? sprintf(' (%s)',substr($a_gptlabel[$helpinghand],5)) : ''),
 		'controller' => sprintf('%s%s (%s)',$r_disk['controller'] ?? '',$r_disk['controller_id'] ?? '',$r_disk['controller_desc'] ?? ''),
 		'size' => $r_disk['size'] ?? '',
 		'serial' => $r_disk['serial'] ?? '',
@@ -239,6 +242,20 @@ if($mode_page === PAGE_MODE_POST):
 			endswitch;
 		endif;
 	endif;
+//	replace partition names with GPT label names
+	if($prerequisites_ok && empty($input_errors) && $isrecordnewornewmodify && $use_gptlabel):
+		$a_labeled = [];
+		foreach($sphere_record['device'] as $device):
+			if(isset($a_gptlabel[$device])):
+				$a_labeled[] = $a_gptlabel[$device];
+			else:
+				$input_errors[] = sprintf(gtext('Device %s has no unique GPT label.'),$device);
+			endif;
+		endforeach;
+		if(empty($input_errors)):
+			$sphere_record['device'] = $a_labeled;
+		endif;
+	endif;
 	if($prerequisites_ok && empty($input_errors)):
 		if($isrecordnew):
 			$sphere_array[] = $sphere_record;
@@ -270,6 +287,7 @@ else:
 			$sphere_record['device'] = $sphere_array[$index]['device'];
 			$sphere_record['aft4k'] = isset($sphere_array[$index]['aft4k']);
 			$sphere_record['desc'] = $sphere_array[$index]['desc'];
+			$use_gptlabel = !empty(preg_grep('#^/dev/gpt/#',$sphere_record['device']));
 			break;
 	endswitch;
 endif;
@@ -414,6 +432,9 @@ $document->render();
 				html_inputbox2('type',gettext('Type'),$sphere_record['type'],'',true,20,$isrecordmodify);
 			endif;
 			html_checkbox2('aft4k',gettext('4KB wrapper'),!empty($sphere_record['aft4k']),gettext('Create 4KB wrapper (nop device).'),'',false,$isrecordmodify);
+			if($isrecordnewornewmodify):
+				html_checkbox2('gptlabel',gettext('GPT labels'),$use_gptlabel,gettext('Use the GPT label (/dev/gpt/label) instead of the partition name.'),'',false,false);
+			endif;
 			html_inputbox2('desc',gettext('Description'),$sphere_record['desc'],gettext('You may enter a description here for your reference.'),false,40);
 ?>
 		</tbody>
@@ -462,8 +483,18 @@ $document->render();
 <?php
 			if($isrecordnewornewmodify):
 				foreach($a_device as $r_device):
-					$isnotmemberofavdev = (arr::search_ex($r_device['devicespecialfile'],$sphere_array,'device') === false);
-					$ismemberofthisvdev = (isset($sphere_record['device']) && is_array($sphere_record['device']) && in_array($r_device['devicespecialfile'],$sphere_record['device']));
+//					a virtual device may refer to the partition by its name or by its GPT label
+					$a_path = [$r_device['devicespecialfile']];
+					if(isset($a_gptlabel[$r_device['devicespecialfile']])):
+						$a_path[] = $a_gptlabel[$r_device['devicespecialfile']];
+					endif;
+					$isnotmemberofavdev = true;
+					foreach($a_path as $path):
+						if(arr::search_ex($path,$sphere_array,'device') !== false):
+							$isnotmemberofavdev = false;
+						endif;
+					endforeach;
+					$ismemberofthisvdev = (isset($sphere_record['device']) && is_array($sphere_record['device']) && !empty(array_intersect($a_path,$sphere_record['device'])));
 					if($isnotmemberofavdev || $ismemberofthisvdev):
 ?>
 						<tr>

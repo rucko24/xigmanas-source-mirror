@@ -4190,6 +4190,15 @@ msgstr "4KB wrapper"
 msgid "Create 4KB wrapper (nop device)."
 msgstr "Crear 4KB wrapper (dispositivo .nop)."
 
+msgid "GPT labels"
+msgstr "Etiquetas GPT"
+
+msgid "Use the GPT label (/dev/gpt/label) instead of the partition name."
+msgstr "Usar la etiqueta GPT (/dev/gpt/etiqueta) en lugar del nombre de la partición."
+
+msgid "Device %s has no unique GPT label."
+msgstr "El dispositivo %s no tiene una etiqueta GPT única."
+
 msgid "Create a virtual device containing a single device"
 msgstr "Crea un dispositivo virtual de un único dispositivo"
 

@@ -2344,6 +2344,32 @@ function get_conf_zfs_vdevice_list() {
 	return array_merge($fallback,$a_vdevice);
 }
 /**
+ *	Map GPT partitions to their label device, e.g. /dev/ada1p1 => /dev/gpt/disk0.
+ *	Labels used more than once are skipped, /dev/gpt can only point to one of them.
+ *	@return array
+ */
+function get_gpt_label_devices(): array {
+	require_once 'co_geom_info.inc';
+
+	$o_geom = new co_geom_info();
+	$a_label = [];
+	foreach($o_geom->gather_part_by_name() as $r_geom):
+		foreach($r_geom->provider as $r_provider):
+			$label = (string)($r_provider->config->label ?? '');
+			if(preg_match('/^[a-z\d._-]+$/i',$label) === 1):
+				$a_label[$label][] = sprintf('/dev/%s',(string)$r_provider->name);
+			endif;
+		endforeach;
+	endforeach;
+	$a_device = [];
+	foreach($a_label as $label => $a_partition):
+		if(count($a_partition) === 1):
+			$a_device[$a_partition[0]] = sprintf('/dev/gpt/%s',$label);
+		endif;
+	endforeach;
+	return $a_device;
+}
+/**
  *	Get a filtered list of all configured disks (real and virtual, e.g. SoftRAID or GEli encrypted).
  *	Physical disks used by any virtual disk is filtered out. Also virtual disks itself are
  *	filtered if they are used by another virtual disk.
@@ -2362,6 +2388,7 @@ function get_conf_all_disks_list_filtered() {
 	$a_encrypteddisk = get_conf_encryped_disks_list();
 //	get list of ZFS virtual devices
 	$a_zfsvdevice = get_conf_zfs_vdevice_list();
+	$a_gptlabel = empty($a_zfsvdevice) ? [] : get_gpt_label_devices();
 //	first add physical disks if they are not used by a virtual disk
 	foreach($a_physicaldisk as $disk):
 		$unused = true;
@@ -2382,7 +2409,13 @@ function get_conf_all_disks_list_filtered() {
 			endif;
 		endforeach;
 //		check ZFS virtual devices
+		$partition = $disk['devicespecialfile'] . ($disk['zfsgpt'] ?? '');
 		foreach($a_zfsvdevice as $vdisk):
+//			the virtual device may refer to the partition by its GPT label
+			if(isset($a_gptlabel[$partition]) && array_search($a_gptlabel[$partition],$vdisk['device']) !== false):
+				$unused = false;
+				break;
+			endif;
 			if(array_search($disk['devicespecialfile'],$vdisk['device']) !== false):
 				$unused = false;
 				break;
