@@ -149,11 +149,33 @@ $(window).on("load", function() {
 	$("#iform").submit(function() { spinner(); });
 	$(".spin").click(function() { spinner(); });
 });
+//	commands are long: the field is wide and can be resized by dragging its right corner
+$(function() {
+	var field = $("#command");
+	field.add(field.next("button.clearfield")).wrapAll('<div class="widefield"></div>');
+	if (window.ResizeObserver) new ResizeObserver(function() { field.trigger("change"); }).observe(field.parent()[0]);
+});
 function set_selected(name) {
 	document.getElementsByName(name)[1].checked = true;
 }
 //]]>
 </script>
+<style>
+div.widefield {
+	display: inline-block;
+	position: relative;
+	width: 100ch;
+	max-width: 100%;
+	min-width: 20ch;
+	padding-right: 1rem;
+	overflow: hidden;
+	resize: horizontal;
+}
+div.widefield > input {
+	box-sizing: border-box;
+	width: 100%;
+}
+</style>
 <?php
 $document = new document();
 $document->

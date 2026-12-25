@@ -2016,6 +2016,7 @@ EOJ;
 			insElement(name: 'meta',attributes: ['name' => 'format-detection','content' => 'telephone=no'])->
 			insElement(name: 'meta',attributes: ['name' => 'viewport','content' => 'width=device-width, initial-scale=1.0'])->
 			insElement(name: 'meta',attributes: ['name' => 'robots','content' => 'noindex,nofollow'])->
+			insElement(name: 'meta',attributes: ['name' => 'clear-label','content' => gettext('Clear')])->
 			insElement(name: 'meta',attributes: ['name' => 'description','content' => 'XigmaNAS® - The Free Network Attached Storage Project'])->
 			insElement(name: 'title',value: $this->clc_html_page_title(page_title: $page_title))->
 			insElement(name: 'link',attributes: ['href' => asset::url('/css/gui.css.php'),'rel' => 'stylesheet','type' => 'text/css'])->
