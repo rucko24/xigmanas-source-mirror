@@ -54,3 +54,11 @@ function spinner() {
 	var spinner = new Spinner(opts).spin(target);
 	$('#spinner_overlay').show();
 }
+
+// Going back or forward can restore the page from the browser cache with the spinner still on: remove it.
+window.addEventListener('pageshow', function(event) {
+	if(event.persisted) {
+		$('#spinner_overlay').hide();
+		$('#spinner_main').empty();
+	}
+});
