@@ -618,6 +618,8 @@ function zfs_zpool_cmd(string $command,string $param,bool $verbose = false,bool 
 	endif;
 	return $result;
 }
+//	property of a dataset whose key is entered by the user
+const ZFS_KEYLOCATION_PROMPT = 'keylocation=prompt';
 /**
  *	Path of the file which keeps the key of a dataset that is not created yet.
  *	The key is never written to the configuration. It is kept in /var/run (memory
@@ -870,6 +872,21 @@ function zfs_dataset_change_key_precheck(string $dataset,string $format,string $
 	return $error;
 }
 /**
+ *	Replace the key which is stored for the boot with the new key.
+ *	@param string $dataset Full name of the dataset, pool/name.
+ *	@param string $secret The new key.
+ *	@return array [bool success, string message]
+ */
+function zfs_dataset_change_key_stored(string $dataset,string $secret): array {
+	[$success,$text] = zfs_dataset_autokey_enable($dataset,$secret);
+	if(!$success):
+//		do not keep the old key, it does not work anymore
+		zfs_dataset_autokey_forget($dataset);
+		return [false,sprintf(gtext('The key was changed, but the new key could not be stored for the boot: %s'),$text)];
+	endif;
+	return [true,gtext('The key was changed. The new key is stored and the dataset will be unlocked at boot.')];
+}
+/**
  *	Replace the key of an unlocked dataset. The current key is not needed. A key
  *	which is stored for the boot is replaced too.
  *	@param string $dataset Full name of the dataset, pool/name.
@@ -880,27 +897,21 @@ function zfs_dataset_change_key_precheck(string $dataset,string $format,string $
  */
 function zfs_dataset_change_key(string $dataset,string $format,string $secret,string $confirm): array {
 	$error = zfs_dataset_change_key_precheck($dataset,$format,$secret,$confirm);
+	$stored = false;
+	if($error === null):
+		$stored = zfs_dataset_autokey_active($dataset);
+//		the key location is prompt until the new key is stored, so the old file is never used with the new key
+		[$rc,$output] = zfs_run(['change-key','-o','keyformat=' . $format,'-o',ZFS_KEYLOCATION_PROMPT,$dataset],$secret);
+		if($rc !== 0):
+			write_log(sprintf('Error: Failed to change the key of dataset %s',$dataset));
+			$error = sprintf(gtext('Failed to change the key: %s'),$output);
+		endif;
+	endif;
 	if($error !== null):
 		return [false,$error];
 	endif;
-	$stored = zfs_dataset_autokey_active($dataset);
-//	the key location is prompt until the new key is stored, so the old file is never used with the new key
-	[$rc,$output] = zfs_run(['change-key','-o','keyformat=' . $format,'-o','keylocation=prompt',$dataset],$secret);
-	if($rc !== 0):
-		write_log(sprintf('Error: Failed to change the key of dataset %s',$dataset));
-		return [false,sprintf(gtext('Failed to change the key: %s'),$output)];
-	endif;
 	write_log(sprintf('The key of dataset %s was changed',$dataset));
-	if(!$stored):
-		return [true,gtext('The key was changed. Keep the new key safe.')];
-	endif;
-	[$success,$text] = zfs_dataset_autokey_enable($dataset,$secret);
-	if(!$success):
-//		do not keep the old key, it does not work anymore
-		zfs_dataset_autokey_forget($dataset);
-		return [false,sprintf(gtext('The key was changed, but the new key could not be stored for the boot: %s'),$text)];
-	endif;
-	return [true,gtext('The key was changed. The new key is stored and the dataset will be unlocked at boot.')];
+	return $stored ? zfs_dataset_change_key_stored($dataset,$secret) : [true,gtext('The key was changed. Keep the new key safe.')];
 }
 /**
  *	Directory with the keys which are loaded at boot. Root only, it is kept with the configuration.
@@ -1049,7 +1060,7 @@ function zfs_dataset_autokey_disable(string $dataset): array {
 	if(!zfs_dataset_autokey_active($dataset)):
 		return [false,gtext('The key of this dataset is not stored.')];
 	endif;
-	[$rc,$output] = zfs_run(['set','keylocation=prompt',$dataset]);
+	[$rc,$output] = zfs_run(['set',ZFS_KEYLOCATION_PROMPT,$dataset]);
 	if($rc !== 0):
 		write_log(sprintf('Error: Failed to remove the key location of dataset %s',$dataset));
 		return [false,sprintf(gtext('Failed to change the key location: %s'),$output)];
@@ -1260,7 +1271,7 @@ function zfs_dataset_configure(string $uuid) {
 		$a_param[] = '-o';
 		$a_param[] = sprintf('keyformat=%s',$keyformat);
 		$a_param[] = '-o';
-		$a_param[] = 'keylocation=prompt';
+		$a_param[] = ZFS_KEYLOCATION_PROMPT;
 	endif;
 //	add filesystem name
 	$a_param[] = escapeshellarg($fq_filesystem_name);
