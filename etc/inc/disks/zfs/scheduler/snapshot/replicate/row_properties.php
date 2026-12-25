@@ -149,6 +149,18 @@ class row_properties extends grid_properties {
 			filter_use_default();
 		return $property;
 	}
+	public function init_bandwidth_limit(): myp\property_int {
+		$description = gettext('Maximum transfer rate in KiB per second, 0 for no limit. It requires mbuffer.');
+		$property = parent::init_bandwidth_limit();
+		$property->
+			set_description($description)->
+			set_defaultvalue(0)->
+			set_id('bandwidthlimit')->
+			set_min(0)->
+			set_max(10000000)->
+			filter_use_default();
+		return $property;
+	}
 	public function init_remote_dataset(): myp\property_text {
 		$description = gettext('Existing dataset on the destination NAS. The copy is created below it with the name of the source.');
 		$property = parent::init_remote_dataset();

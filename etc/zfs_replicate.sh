@@ -212,7 +212,7 @@ _prefix="repl-$( echo "${_uuid}" | cut -c 1-8 )-"
 
 # retention on the destination: the newest N snapshots of this task and the last one of each of
 # the newest days, weeks and months. All of them 0 keeps everything.
-retention_value()
+number_value()
 {
 	local _value
 
@@ -220,12 +220,31 @@ retention_value()
 	case "${_value}" in ""|*[!0-9]*) _value=0 ;; esac
 	echo "${_value}"
 }
-_keep=$( retention_value keepdestination )
-_daily=$( retention_value keepdaily )
-_weekly=$( retention_value keepweekly )
-_monthly=$( retention_value keepmonthly )
+_keep=$( number_value keepdestination )
+_daily=$( number_value keepdaily )
+_weekly=$( number_value keepweekly )
+_monthly=$( number_value keepmonthly )
 _retention=""
 [ $(( _keep + _daily + _weekly + _monthly )) -gt 0 ] && _retention="yes"
+
+# mbuffer evens out the stream and limits its speed, it is optional unless a limit is set
+_mbuffer="/usr/local/bin/mbuffer"
+_limit=$( number_value bandwidthlimit )
+if [ "${_limit}" -gt 0 ] && [ ! -x "${_mbuffer}" ]; then
+	fail "the speed limit of this task needs ${_mbuffer}, which is not installed"
+fi
+
+# the stream of zfs send passes through here
+buffer()
+{
+	if [ ! -x "${_mbuffer}" ]; then
+		cat
+	elif [ "${_limit}" -gt 0 ]; then
+		"${_mbuffer}" -q -s 128k -m 64M -R "${_limit}k"
+	else
+		"${_mbuffer}" -q -s 128k -m 64M
+	fi
+}
 
 # names of the snapshots of this task, newest first
 own_snapshots()
@@ -307,7 +326,7 @@ if [ -n "${_token}" ] && [ "${_token}" != "-" ]; then
 	if [ ${_usable} -eq 0 ]; then
 		logger -t "${_tag}" "resuming ${_name} to ${_where}"
 		set -o pipefail
-		if ! { zfs send -t "${_token}" | dst_in /sbin/zfs receive -s -u "${_target}"; } 2>"${_log}"; then
+		if ! { zfs send -t "${_token}" | buffer | dst_in /sbin/zfs receive -s -u "${_target}"; } 2>"${_log}"; then
 			fail "resuming the replication to ${_where} failed: $( cat "${_log}" )" retry
 		fi
 	else
@@ -341,6 +360,9 @@ if [ -n "${_mode}" ]; then
 		echo "ok: ${_where} does not exist yet, the first run sends everything"
 	else
 		echo "ok: ${_where} exists and shares the snapshot ${_base} with the source"
+	fi
+	if [ "${_limit}" -gt 0 ]; then
+		echo "ok: the speed is limited to ${_limit} KiB/s"
 	fi
 	if [ "${_mode}" = "--dry-run" ]; then
 		if [ -n "${_base}" ]; then
@@ -379,7 +401,7 @@ _resumable=""
 set -o pipefail
 # the options of send are separate words on purpose
 # shellcheck disable=SC2086
-if ! { zfs send ${_send} ${_incremental} "${_source}@${_snapshot}" |
+if ! { zfs send ${_send} ${_incremental} "${_source}@${_snapshot}" | buffer |
 		dst_in /sbin/zfs receive ${_resumable} -u -o readonly=on -x mountpoint -x sharenfs -x sharesmb "${_target}"; } 2>"${_log}"; then
 	_error=$( cat "${_log}" )
 #	drop the snapshot only if the destination can be asked, did not receive it and

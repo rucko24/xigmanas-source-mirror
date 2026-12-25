@@ -144,6 +144,7 @@ $cops = [
 	'keep_daily' => $cop->get_keep_daily(),
 	'keep_weekly' => $cop->get_keep_weekly(),
 	'keep_monthly' => $cop->get_keep_monthly(),
+	'bandwidth_limit' => $cop->get_bandwidth_limit(),
 	'description' => $cop->get_description(),
 	'scheduler' => $cop->get_scheduler(),
 	'preset' => $cop->get_preset(),
@@ -217,6 +218,9 @@ switch($page_mode):
 				endif;
 			endif;
 		endforeach;
+		if((int)$sphere->row[$cop->get_bandwidth_limit()->get_name()] > 0 && !is_executable('/usr/local/bin/mbuffer')):
+			$input_errors[] = sprintf(REPLICATE_ERROR_FORMAT,$cop->get_bandwidth_limit()->get_title(),gettext('mbuffer is not installed on this system.'));
+		endif;
 //		local and remote replication need different settings
 		$remote_host = $sphere->row[$cop->get_remote_host()->get_name()];
 		if($remote_host === ''):
@@ -288,6 +292,7 @@ $content->
 			c2($cops['keep_daily'],$sphere,false,$cops['keep_daily']->is_readonly_rowmode($isrecordnewornewmodify))->
 			c2($cops['keep_weekly'],$sphere,false,$cops['keep_weekly']->is_readonly_rowmode($isrecordnewornewmodify))->
 			c2($cops['keep_monthly'],$sphere,false,$cops['keep_monthly']->is_readonly_rowmode($isrecordnewornewmodify))->
+			c2($cops['bandwidth_limit'],$sphere,false,$cops['bandwidth_limit']->is_readonly_rowmode($isrecordnewornewmodify))->
 			c2($cops['description'],$sphere,false,$cops['description']->is_readonly_rowmode($isrecordnewornewmodify))->
 			c2_separator()->
 			c2_titleline(gettext('Remote NAS (SSH)'))->

@@ -28,6 +28,7 @@
     SUBDIR += lcdproc-devel
     SUBDIR += locale
     SUBDIR += mariadb118
+    SUBDIR += mbuffer
     SUBDIR += mDNSResponder
     SUBDIR += minidlna
     SUBDIR += mkpw
