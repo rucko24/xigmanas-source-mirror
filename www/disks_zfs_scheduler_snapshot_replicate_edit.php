@@ -223,18 +223,20 @@ switch($page_mode):
 			$input_errors[] = sprintf(REPLICATE_ERROR_FORMAT,$cop->get_bandwidth_limit()->get_title(),gettext('mbuffer is not installed on this system.'));
 		endif;
 //		local and remote replication need different settings
+		$destination_type = $cop->get_destination_type()->validate_input() ?? 'local';
+		$sphere->row[$cop->get_destination_type()->get_name()] = $destination_type;
 		$remote_host = $sphere->row[$cop->get_remote_host()->get_name()];
-		if($remote_host === ''):
+		if($destination_type === 'local'):
 			$source_path = $sphere->row[$cop->get_path()->get_name()];
 			$target_path = $sphere->row[$cop->get_target()->get_name()];
 			if($target_path === ''):
-				$input_errors[] = sprintf(REPLICATE_ERROR_FORMAT,$cop->get_target()->get_title(),gettext('Select a destination or enter a remote host.'));
+				$input_errors[] = sprintf(REPLICATE_ERROR_FORMAT,$cop->get_target()->get_title(),gettext('Select a destination.'));
 			elseif($source_path !== '' && str_starts_with($target_path . '/',$source_path . '/')):
 //				the copy must not be created inside its own source
 				$input_errors[] = sprintf(REPLICATE_ERROR_FORMAT,$cop->get_target()->get_title(),gettext('The destination cannot be the source dataset or one of its descendants.'));
 			endif;
 		else:
-			foreach([$cop->get_remote_user(),$cop->get_remote_dataset()] as $required):
+			foreach([$cop->get_remote_host(),$cop->get_remote_user(),$cop->get_remote_dataset()] as $required):
 				if($sphere->row[$required->get_name()] === ''):
 					$input_errors[] = sprintf(REPLICATE_ERROR_FORMAT,$required->get_title(),gettext('A value is required for a remote destination.'));
 				endif;
@@ -248,6 +250,15 @@ switch($page_mode):
 			endif;
 		endif;
 		if($prerequisites_ok && empty($input_errors)):
+//			an empty remote host makes a task local, drop the settings of the other destination
+			if($destination_type === 'local'):
+				foreach([$cop->get_remote_host(),$cop->get_remote_dataset(),$cop->get_host_key()] as $unused):
+					$sphere->row[$unused->get_name()] = '';
+				endforeach;
+			else:
+				$sphere->row[$cop->get_target()->get_name()] = '';
+			endif;
+			unset($sphere->row[$cop->get_destination_type()->get_name()]);
 			$sphere->upsert();
 			if($isrecordnew):
 				updatenotify_set($sphere->get_notifier(),UPDATENOTIFY_MODE_NEW,$sphere->get_row_identifier_value(),$sphere->get_notifier_processor());
@@ -262,6 +273,8 @@ switch($page_mode):
 	default:
 		break;
 endswitch;
+//	a saved task is remote when it has a remote host
+$sphere->row[$cop->get_destination_type()->get_name()] ??= ($sphere->row[$cop->get_remote_host()->get_name()] ?? '') === '' ? 'local' : 'remote';
 $sphere->add_page_title($isrecordnew ? gettext('Add') : gettext('Edit'));
 $public_key = shared_toolbox::get_public_key();
 $fingerprint = shared_toolbox::get_fingerprint((string)($sphere->row[$cop->get_host_key()->get_name()] ?? ''));
@@ -285,9 +298,26 @@ $content->
 		addTHEAD()->
 			c2($cops['enable'],$sphere,false,false,gettext('Scheduler'))->
 		pop()->
+		push()->
 		addTBODY()->
 			c2($cops['path'],$sphere,true,$cops['path']->is_readonly_rowmode($isrecordnewornewmodify))->
+			c2($cop->get_destination_type(),$sphere,true,false)->
 			c2($cops['target'],$sphere,true,$cops['target']->is_readonly_rowmode($isrecordnewornewmodify))->
+		pop()->
+		push()->
+		addTBODY(['id' => 'remote_destination'])->
+			c2_titleline(gettext('Remote NAS (SSH)'))->
+			c2_textinfo('remotesetup',gettext('Before Saving'),gettext('On the destination NAS: enable SSH, create the destination dataset and add the public key shown below to the user root in Access > Public Keys.'))->
+			c2_textinfo('publickey',gettext('Public Key of this NAS'),$public_key)->
+			c2($cops['remote_host'],$sphere,true,$cops['remote_host']->is_readonly_rowmode($isrecordnewornewmodify))->
+			c2($cops['remote_user'],$sphere,false,$cops['remote_user']->is_readonly_rowmode($isrecordnewornewmodify))->
+			c2($cops['remote_port'],$sphere,false,$cops['remote_port']->is_readonly_rowmode($isrecordnewornewmodify))->
+			c2($cops['remote_dataset'],$sphere,true,$cops['remote_dataset']->is_readonly_rowmode($isrecordnewornewmodify))->
+			c2($cops['host_key'],$sphere,false,$cops['host_key']->is_readonly_rowmode($isrecordnewornewmodify))->
+			c2_textinfo('fingerprint',gettext('Host Key Fingerprint'),$fingerprint)->
+		pop()->
+		addTBODY()->
+			c2_separator()->
 			c2($cops['recursive'],$sphere,false,$cops['recursive']->is_readonly_rowmode($isrecordnewornewmodify))->
 			c2($cops['exclude'],$sphere,false,$cops['exclude']->is_readonly_rowmode($isrecordnewornewmodify))->
 			c2($cops['keep_destination'],$sphere,false,$cops['keep_destination']->is_readonly_rowmode($isrecordnewornewmodify))->
@@ -296,15 +326,6 @@ $content->
 			c2($cops['keep_monthly'],$sphere,false,$cops['keep_monthly']->is_readonly_rowmode($isrecordnewornewmodify))->
 			c2($cops['bandwidth_limit'],$sphere,false,$cops['bandwidth_limit']->is_readonly_rowmode($isrecordnewornewmodify))->
 			c2($cops['description'],$sphere,false,$cops['description']->is_readonly_rowmode($isrecordnewornewmodify))->
-			c2_separator()->
-			c2_titleline(gettext('Remote NAS (SSH)'))->
-			c2($cops['remote_host'],$sphere,false,$cops['remote_host']->is_readonly_rowmode($isrecordnewornewmodify))->
-			c2($cops['remote_user'],$sphere,false,$cops['remote_user']->is_readonly_rowmode($isrecordnewornewmodify))->
-			c2($cops['remote_port'],$sphere,false,$cops['remote_port']->is_readonly_rowmode($isrecordnewornewmodify))->
-			c2($cops['remote_dataset'],$sphere,false,$cops['remote_dataset']->is_readonly_rowmode($isrecordnewornewmodify))->
-			c2($cops['host_key'],$sphere,false,$cops['host_key']->is_readonly_rowmode($isrecordnewornewmodify))->
-			c2_textinfo('fingerprint',gettext('Host Key Fingerprint'),$fingerprint)->
-			c2_textinfo('publickey',gettext('Public Key of this NAS'),$public_key)->
 			c2_separator()->
 			c2_scheduler($cops,$sphere,false,$cops['scheduler']->is_readonly_rowmode($isrecordnewornewmodify));
 $buttons = $document->add_area_buttons();
@@ -322,4 +343,13 @@ $buttons->ins_input_hidden($sphere->get_row_identifier(),$sphere->get_row_identi
 $body->ins_javascript($sphere->get_js());
 $body->add_js_on_load($sphere->get_js_on_load());
 $body->add_js_document_ready($sphere->get_js_document_ready());
+//	show the settings of the selected destination only, hidden fields must not be required
+$body->add_js_document_ready(<<<'EOJ'
+$('#destinationtype').on('change',function() {
+	var remote = this.value === 'remote';
+	$('#destination_tr').toggle(!remote);
+	$('#remote_destination').toggle(remote);
+	$('#remotehost,#remotedataset').prop('required',remote);
+}).trigger('change');
+EOJ);
 $document->render();
