@@ -140,6 +140,7 @@ $cops = [
 	'recursive' => $cop->get_recursive(),
 	'lifetimeval' => $cop->get_lifetime_val(),
 	'lifetimeuom' => $cop->get_lifetime_uom(),
+	'keepcount' => $cop->get_keep_count(),
 	'description' => $cop->get_description(),
 	'scheduler' => $cop->get_scheduler(),
 	'preset' => $cop->get_preset(),
@@ -244,6 +245,7 @@ $content->
 			c2($cops['recursive'],$sphere,false,$cops['recursive']->is_readonly_rowmode($isrecordnewornewmodify))->
 			c2($cops['lifetimeval'],$sphere,false,$cops['lifetimeval']->is_readonly_rowmode($isrecordnewornewmodify))->
 			c2($cops['lifetimeuom'],$sphere,false,$cops['lifetimeval']->is_readonly_rowmode($isrecordnewornewmodify))->
+			c2($cops['keepcount'],$sphere,false,$cops['keepcount']->is_readonly_rowmode($isrecordnewornewmodify))->
 			c2($cops['description'],$sphere,false,$cops['description']->is_readonly_rowmode($isrecordnewornewmodify))->
 			c2_scheduler($cops,$sphere,false,$cops['scheduler']->is_readonly_rowmode($isrecordnewornewmodify));
 $buttons = $document->add_area_buttons();

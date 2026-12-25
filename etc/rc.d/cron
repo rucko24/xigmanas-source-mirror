@@ -322,7 +322,7 @@ mkconf_snapshotreplicate() {
 }
 #	ZFS snapshots - destroy
 mkconf_snapshotdestroy() {
-	local _xpaex _index _user _uuid _scriptname _path _command _param _value1 _value2
+	local _xpaex _index _user _uuid _scriptname _path _command _param _value1 _value2 _value3
 
 	_xpaex="//zfs/scheduler/snapshotdestroy/param[enable]"
 #	check if there are any schedules
@@ -342,6 +342,8 @@ mkconf_snapshotdestroy() {
 			_param=""
 			_value1=$( configxml_get "${_xpaex}[position()=${_index}]/lifetime_val" )
 			_value2=$( configxml_get "${_xpaex}[position()=${_index}]/lifetime_uom" )
+			_value3=$( configxml_get "${_xpaex}[position()=${_index}]/keepcount" )
+			case "${_value3}" in ""|*[!0-9]*) _value3=0 ;; esac
 			if configxml_isset "${_xpaex}[position()=${_index}]/recursive"; then
 				_param="${_param} -r"
 			fi
@@ -383,6 +385,7 @@ mkconf_snapshotdestroy() {
 				_path="${_path}"
 				_rpval="${_value1}"
 				_rpuom="${_value2}"
+				_keep="${_value3}"
 				#	use command date to calculate expiration date
 				_checkpoint=\$( /bin/date -u -v "-\${_rpval}\${_rpuom}" +%s 2>&1 )
 				if [ \$? -ne 0 ]; then
@@ -392,6 +395,11 @@ mkconf_snapshotdestroy() {
 				_checklist=\$( /sbin/zfs list -Hp -o creation,name -d 1 -t snapshot -s creation "\${_path}" 2>&1 )
 				if [ \$? -ne 0 ]; then
 					exit
+				fi
+				#	the newest ones are never destroyed, take them off the list
+				if [ "\${_keep}" -gt 0 ]; then
+					_checklist=\$( echo "\${_checklist}" | /usr/bin/awk -v keep="\${_keep}" '{ line[NR] = \$0 } END { for (i = 1; i <= NR - keep; i++) print line[i] }' )
+					[ -n "\${_checklist}" ] || exit 0
 				fi
 				#	search the latest expired snapshot
 				_fqfn=""
