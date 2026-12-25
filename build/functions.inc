@@ -96,7 +96,7 @@ if [ "amd64" = ${XIGMANAS_ARCH} ]; then
 	XIGMANAS_MFSROOT_SIZE=144
 	XIGMANAS_MDLOCAL_SIZE=1600
 	XIGMANAS_MDLOCAL_MINI_SIZE=64
-	XIGMANAS_IMG_SIZE=500
+	XIGMANAS_IMG_SIZE=600
 fi
 
 #	Set compression level from 1 to 9
@@ -879,7 +879,7 @@ update_mfsroot() {
 }
 
 copy_kmod() {
-	local kmodlist
+	local kmodlist result=0
 	echo "Copy kmod to $XIGMANAS_TMPDIR/boot/kernel"
 	kmodlist=$( (cd ${XIGMANAS_WORLD}/boot/kernel; find . -name '*.ko' | sed -e 's/\.\///') )
 	for f in $kmodlist; do
@@ -889,9 +889,9 @@ copy_kmod() {
 		fi
 		b=$(basename ${f})
 		# (cd ${XIGMANAS_OBJDIRPREFIX}/usr/src/amd64.amd64/sys/${XIGMANAS_KERNCONF}/modules/usr/src/sys/modules; install -v -o root -g wheel -m 555 ${f} $XIGMANAS_TMPDIR/boot/kernel/${b}; pigz -${XIGMANAS_COMPLEVEL} $XIGMANAS_TMPDIR/boot/kernel/${b})
-		(cd ${XIGMANAS_WORLD}/boot/kernel; install -v -o root -g wheel -m 555 ${f} $XIGMANAS_TMPDIR/boot/kernel/${b})
+		(cd ${XIGMANAS_WORLD}/boot/kernel; install -v -o root -g wheel -m 555 ${f} $XIGMANAS_TMPDIR/boot/kernel/${b}) || result=1
 	done
-	return 0;
+	return $result;
 }
 
 make_image() {
@@ -1087,7 +1087,7 @@ create_image() {
 	md=$(mdconfig -a -t vnode -f ${XIGMANAS_WORKINGDIR}/image.bin -x ${XIGMANAS_IMG_SECTS} -y ${XIGMANAS_IMG_HEADS})
 	diskinfo -v ${md}
 
-	IMGSIZEM=480
+	IMGSIZEM=580
 
 	# create 1MB aligned MBR image
 	echo "===> Creating MBR partition on this memory disk"
@@ -1180,7 +1180,13 @@ create_image() {
 	# Ignore error: /boot/modules/openzfs.ko: No such file or directory when build by make.sh.
 	install -v -o root -g wheel -m 555 ${XIGMANAS_WORLD}/boot/modules/openzfs.ko $XIGMANAS_TMPDIR/boot/modules
 	# copy kernel modules
-	copy_kmod
+	copy_kmod || {
+		echo "==> Error: Failed to copy kernel modules, image is too small!"
+		cd $XIGMANAS_WORKINGDIR
+		umount $XIGMANAS_TMPDIR
+		mdconfig -d -u ${md}
+		return 1
+	}
 
 	# Custom company brand(fallback).
 	if [ -f ${XIGMANAS_SVNDIR}/boot/brand-${XIGMANAS_PRODUCTNAME}.4th ]; then
@@ -1228,7 +1234,7 @@ create_iso () {
 		LABEL="${XIGMANAS_PRODUCTNAME}-${XIGMANAS_XARCH}-LiveCD-${XIGMANAS_VERSION}.${XIGMANAS_REVISION}"
 		VOLUMEID="${XIGMANAS_PRODUCTNAME}-${XIGMANAS_XARCH}-LiveCD-${XIGMANAS_VERSION}"
 		echo "ISO: Generating the $XIGMANAS_PRODUCTNAME Image file:"
-		create_image;
+		create_image || return 1;
 	else
 		LABEL="${XIGMANAS_PRODUCTNAME}-${XIGMANAS_XARCH}-LiveCD-Tin-${XIGMANAS_VERSION}.${XIGMANAS_REVISION}"
 		VOLUMEID="${XIGMANAS_PRODUCTNAME}-${XIGMANAS_XARCH}-LiveCD-Tin-${XIGMANAS_VERSION}"
@@ -1404,7 +1410,7 @@ make_embedded() {
 
 create_embedded() {
 	echo "Embedded: Start generating the $XIGMANAS_PRODUCTNAME Image file"
-	create_image;
+	create_image || return 1;
 	create_checksum_file;
 
 	# Cleanup.
@@ -1442,7 +1448,7 @@ create_usb () {
 	[ -f ${XIGMANAS_WORKINGDIR}/usb-image.bin.gz ] && rm -f ${XIGMANAS_WORKINGDIR}/usb-image.bin.gz
 
 	echo "USB: Start generating the $XIGMANAS_PRODUCTNAME Image file for MBR:"
-	create_image;
+	create_image || return 1;
 
 	# Set Platform Informations.
 	PLATFORM="${XIGMANAS_XARCH}-liveUSB"
@@ -1469,17 +1475,17 @@ create_usb () {
 		create_mfsroot;
 	fi
 
-	# for 1GB USB stick
+	# for 2GB USB stick
 	IMGSIZE=$(stat -f "%z" ${XIGMANAS_WORKINGDIR}/image.bin.xz)
 	MFSSIZE=$(stat -f "%z" ${XIGMANAS_WORKINGDIR}/mfsroot.gz)
 	MDLSIZE=$(stat -f "%z" ${XIGMANAS_WORKINGDIR}/mdlocal.xz)
 	MDLSIZE2=$(stat -f "%z" ${XIGMANAS_WORKINGDIR}/mdlocal-mini.xz)
 	IMGSIZEM=$(expr \( $IMGSIZE + $MFSSIZE + $MDLSIZE + $MDLSIZE2 - 1 + 1024 \* 1024 \) / 1024 / 1024)
-	USBROOTM=800
+	USBROOTM=1000
 	USB_SECTS=63
 	USB_HEADS=255
 
-	# 4MB alignment 800M image.
+	# 4MB alignment 1000M image.
 	USBSYSSIZEM=$(expr $USBROOTM + 4)
 	USBIMGSIZEM=$(expr $USBSYSSIZEM + 28)
 
@@ -1581,7 +1587,13 @@ create_usb () {
 	install -v -o root -g wheel -m 555 ${XIGMANAS_WORLD}/boot/kernel/opensolaris.ko $XIGMANAS_TMPDIR/boot/kernel
 	install -v -o root -g wheel -m 555 ${XIGMANAS_WORLD}/boot/kernel/zfs.ko $XIGMANAS_TMPDIR/boot/kernel
 	# copy kernel modules
-	copy_kmod
+	copy_kmod || {
+		echo "==> Error: Failed to copy kernel modules, image is too small!"
+		cd $XIGMANAS_WORKINGDIR
+		umount $XIGMANAS_TMPDIR
+		mdconfig -d -u ${md}
+		return 1
+	}
 
 	# Custom company brand(fallback).
 	if [ -f ${XIGMANAS_SVNDIR}/boot/brand-${XIGMANAS_PRODUCTNAME}.4th ]; then
@@ -1592,7 +1604,13 @@ create_usb () {
 	kldxref -R $XIGMANAS_TMPDIR/boot
 
 	echo "USB: Copying IMG file to $XIGMANAS_TMPDIR"
-	cp ${XIGMANAS_WORKINGDIR}/image.bin.xz ${XIGMANAS_TMPDIR}/${XIGMANAS_PRODUCTNAME}-${XIGMANAS_XARCH}-embedded.xz
+	cp ${XIGMANAS_WORKINGDIR}/image.bin.xz ${XIGMANAS_TMPDIR}/${XIGMANAS_PRODUCTNAME}-${XIGMANAS_XARCH}-embedded.xz || {
+		echo "==> Error: Failed to copy embedded image, image is too small!"
+		cd $XIGMANAS_WORKINGDIR
+		umount $XIGMANAS_TMPDIR
+		mdconfig -d -u ${md}
+		return 1
+	}
 
 	echo "USB: Unmount memory disk"
 	umount $XIGMANAS_TMPDIR
@@ -1639,7 +1657,7 @@ create_usb_gpt() {
 	[ -f ${XIGMANAS_WORKINGDIR}/usb-image.bin.gz ] && rm -f ${XIGMANAS_WORKINGDIR}/usb-image.bin.gz
 
 	echo "USB: Generating the $XIGMANAS_PRODUCTNAME Image file for GPT:"
-	create_image;
+	create_image || return 1;
 
 	# Set Platform Informations.
 	PLATFORM="${XIGMANAS_XARCH}-liveUSB"
@@ -1666,7 +1684,7 @@ create_usb_gpt() {
 		create_mfsroot;
 	fi
 
-	# For 1GB USB stick.
+	# For 2GB USB stick.
 	IMGSIZE=$(stat -f "%z" ${XIGMANAS_WORKINGDIR}/image.bin.xz)
 	MFSSIZE=$(stat -f "%z" ${XIGMANAS_WORKINGDIR}/mfsroot.gz)
 	MDLSIZE=$(stat -f "%z" ${XIGMANAS_WORKINGDIR}/mdlocal.xz)
@@ -1674,12 +1692,12 @@ create_usb_gpt() {
 	IMGSIZEM=$(expr \( $IMGSIZE + $MFSSIZE + $MDLSIZE + $MDLSIZE2 - 1 + 1024 \* 1024 \) / 1024 / 1024)
 	UEFISIZE=200
 	BOOTSIZE=512
-	USBROOTM=800
+	USBROOTM=1000
 	USB_SECTS=63
 	USB_HEADS=255
 	EFI_MOUNT="/tmp/install_efi"
 
-	# 4MB alignment, 800M image.
+	# 4MB alignment, 1000M image.
 	USBEFISIZEM=$(expr $UEFISIZE + 4)
 	USBROOTSIZEM=$(expr $USBROOTM + 4)
 	USBIMGSIZEM=$(expr $USBEFISIZEM + $USBROOTSIZEM + 8)
@@ -1808,7 +1826,13 @@ create_usb_gpt() {
 	install -v -o root -g wheel -m 555 ${XIGMANAS_WORLD}/boot/kernel/opensolaris.ko $XIGMANAS_TMPDIR/boot/kernel
 	install -v -o root -g wheel -m 555 ${XIGMANAS_WORLD}/boot/kernel/zfs.ko $XIGMANAS_TMPDIR/boot/kernel
 	# Copy kernel modules.
-	copy_kmod
+	copy_kmod || {
+		echo "==> Error: Failed to copy kernel modules, image is too small!"
+		cd $XIGMANAS_WORKINGDIR
+		umount $XIGMANAS_TMPDIR
+		mdconfig -d -u ${md}
+		return 1
+	}
 
 	# Custom company brand(fallback).
 	if [ -f ${XIGMANAS_SVNDIR}/boot/brand-${XIGMANAS_PRODUCTNAME}.4th ]; then
@@ -1819,7 +1843,13 @@ create_usb_gpt() {
 	kldxref -R $XIGMANAS_TMPDIR/boot
 
 	echo "USB: Copying IMG file to $XIGMANAS_TMPDIR"
-	cp ${XIGMANAS_WORKINGDIR}/image.bin.xz ${XIGMANAS_TMPDIR}/${XIGMANAS_PRODUCTNAME}-${XIGMANAS_XARCH}-embedded.xz
+	cp ${XIGMANAS_WORKINGDIR}/image.bin.xz ${XIGMANAS_TMPDIR}/${XIGMANAS_PRODUCTNAME}-${XIGMANAS_XARCH}-embedded.xz || {
+		echo "==> Error: Failed to copy embedded image, image is too small!"
+		cd $XIGMANAS_WORKINGDIR
+		umount $XIGMANAS_TMPDIR
+		mdconfig -d -u ${md}
+		return 1
+	}
 
 	echo "USB: Unmount memory disk"
 	umount $XIGMANAS_TMPDIR
@@ -2000,12 +2030,12 @@ create_all_images() {
 	echo
 
 	# List of the images to be generated, comment to disable.
-	create_embedded
-	create_usb
-	create_usb_gpt
-	create_iso
+	create_embedded || return 1
+	create_usb || return 1
+	create_usb_gpt || return 1
+	create_iso || return 1
 	# create_iso_tiny
-	create_full
+	create_full || return 1
 
 	echo "All $XIGMANAS_PRODUCTNAME release images created successfully!"
 	return 0
