@@ -227,7 +227,7 @@ include 'formend.inc';
 <?php
 if($hlm_available && $hlm_enabled):
 	foreach($scripts_to_load as $scriptname):
-		echo sprintf('<script src="syntaxhighlighter/%s"></script>',$scriptname),"\n";
+		echo sprintf('<script src="%s"></script>',\gui\asset::url("syntaxhighlighter/{$scriptname}")),"\n";
 	endforeach;
 ?>
 <script>
@@ -237,7 +237,7 @@ if($hlm_available && $hlm_enabled):
 	var linkObj = document.createElement("link");
 	linkObj.setAttribute("type","text/css");
 	linkObj.setAttribute("rel","stylesheet");
-	linkObj.setAttribute("href","syntaxhighlighter/SyntaxHighlighter.css");
+	linkObj.setAttribute("href","<?=\gui\asset::url('syntaxhighlighter/SyntaxHighlighter.css');?>");
 	head.appendChild(linkObj);
 //	activate dp.SyntaxHighlighter
 	dp.SyntaxHighlighter.HighlightAll('code',true,true);

@@ -296,9 +296,11 @@ if($_POST):
 		exit;
 	endif;
 endif;
+$datechooserCss = \gui\asset::url('js/datechooser.css');
+$datechooserJs = \gui\asset::url('js/datechooser.js');
 $pglocalheader = <<< EOD
-<link rel="stylesheet" type="text/css" href="js/datechooser.css">
-<script src="js/datechooser.js"></script>
+<link rel="stylesheet" type="text/css" href="{$datechooserCss}">
+<script src="{$datechooserJs}"></script>
 EOD;
 $pgtitle = [gtext('System'),gtext('General Setup')];
 include 'fbegin.inc';

@@ -31,6 +31,7 @@
 	of the authors and should not be interpreted as representing official policies
 	of XigmaNAS®, either expressed or implied.
 */
+require_once 'autoload.php';
 header('Content-Type: text/html; charset=' . system_get_language_codeset());
 //	XML declarations
 /*
@@ -48,13 +49,13 @@ echo '<!DOCTYPE html>',"\n";
 		<meta name="robots" content="noindex,nofollow">
 		<meta name="description" content="XigmaNAS® - The Free Network Attached Storage Project">
 		<title><?=genhtmltitle($pgtitle ?? []);?></title>
-		<link href="/css/gui.css.php" rel="stylesheet" type="text/css">
-		<link href="/css/navbar.css.php" rel="stylesheet" type="text/css">
-		<link href="/css/tabs.css.php" rel="stylesheet" type="text/css">
-		<script src="/js/jquery.min.js"></script>
-		<script src="/js/gui.js"></script>
-		<script src="/js/spinner.js"></script>
-		<script src="/js/spin.min.js"></script>
+		<link href="<?=\gui\asset::url('/css/gui.css.php');?>" rel="stylesheet" type="text/css">
+		<link href="<?=\gui\asset::url('/css/navbar.css.php');?>" rel="stylesheet" type="text/css">
+		<link href="<?=\gui\asset::url('/css/tabs.css.php');?>" rel="stylesheet" type="text/css">
+		<script src="<?=\gui\asset::url('/js/jquery.min.js');?>"></script>
+		<script src="<?=\gui\asset::url('/js/gui.js');?>"></script>
+		<script src="<?=\gui\asset::url('/js/spinner.js');?>"></script>
+		<script src="<?=\gui\asset::url('/js/spin.min.js');?>"></script>
 <?php
 		if(isset($pglocalheader) && !empty($pglocalheader)):
 			if(is_array($pglocalheader)):

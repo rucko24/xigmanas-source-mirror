@@ -424,7 +424,7 @@ $setup = $_SESSION['totp_setup'] ?? null;
 $unlocked_until = totpUnlockedUntil();
 $ntp_enabled = !empty($config['system']['ntp']['enable']);
 $pgtitle = [gtext('System'),gtext('Two-factor authentication')];
-$pglocalheader = '<script src="js/totp.js"></script>';
+$pglocalheader = sprintf('<script src="%s"></script>',\gui\asset::url('js/totp.js'));
 include_once 'fbegin.inc';
 ?>
 <script>
