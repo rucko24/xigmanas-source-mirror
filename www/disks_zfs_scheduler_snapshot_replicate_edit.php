@@ -141,6 +141,9 @@ $cops = [
 	'host_key' => $cop->get_host_key(),
 	'recursive' => $cop->get_recursive(),
 	'keep_destination' => $cop->get_keep_destination(),
+	'keep_daily' => $cop->get_keep_daily(),
+	'keep_weekly' => $cop->get_keep_weekly(),
+	'keep_monthly' => $cop->get_keep_monthly(),
 	'description' => $cop->get_description(),
 	'scheduler' => $cop->get_scheduler(),
 	'preset' => $cop->get_preset(),
@@ -282,6 +285,9 @@ $content->
 			c2($cops['target'],$sphere,true,$cops['target']->is_readonly_rowmode($isrecordnewornewmodify))->
 			c2($cops['recursive'],$sphere,false,$cops['recursive']->is_readonly_rowmode($isrecordnewornewmodify))->
 			c2($cops['keep_destination'],$sphere,false,$cops['keep_destination']->is_readonly_rowmode($isrecordnewornewmodify))->
+			c2($cops['keep_daily'],$sphere,false,$cops['keep_daily']->is_readonly_rowmode($isrecordnewornewmodify))->
+			c2($cops['keep_weekly'],$sphere,false,$cops['keep_weekly']->is_readonly_rowmode($isrecordnewornewmodify))->
+			c2($cops['keep_monthly'],$sphere,false,$cops['keep_monthly']->is_readonly_rowmode($isrecordnewornewmodify))->
 			c2($cops['description'],$sphere,false,$cops['description']->is_readonly_rowmode($isrecordnewornewmodify))->
 			c2_separator()->
 			c2_titleline(gettext('Remote NAS (SSH)'))->

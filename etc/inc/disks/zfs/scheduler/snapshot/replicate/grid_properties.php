@@ -111,6 +111,42 @@ class grid_properties extends myp\container_row {
 	final public function get_keep_destination(): myp\property_int {
 		return $this->x_keep_destination ?? $this->init_keep_destination();
 	}
+	protected $x_keep_daily;
+	public function init_keep_daily(): myp\property_int {
+		$title = gettext('Daily snapshots to keep');
+		$property = $this->x_keep_daily = new myp\property_int($this);
+		$property->
+			set_name('keepdaily')->
+			set_title($title);
+		return $property;
+	}
+	final public function get_keep_daily(): myp\property_int {
+		return $this->x_keep_daily ?? $this->init_keep_daily();
+	}
+	protected $x_keep_weekly;
+	public function init_keep_weekly(): myp\property_int {
+		$title = gettext('Weekly snapshots to keep');
+		$property = $this->x_keep_weekly = new myp\property_int($this);
+		$property->
+			set_name('keepweekly')->
+			set_title($title);
+		return $property;
+	}
+	final public function get_keep_weekly(): myp\property_int {
+		return $this->x_keep_weekly ?? $this->init_keep_weekly();
+	}
+	protected $x_keep_monthly;
+	public function init_keep_monthly(): myp\property_int {
+		$title = gettext('Monthly snapshots to keep');
+		$property = $this->x_keep_monthly = new myp\property_int($this);
+		$property->
+			set_name('keepmonthly')->
+			set_title($title);
+		return $property;
+	}
+	final public function get_keep_monthly(): myp\property_int {
+		return $this->x_keep_monthly ?? $this->init_keep_monthly();
+	}
 	protected $x_remote_dataset;
 	public function init_remote_dataset(): myp\property_text {
 		$title = gettext('Remote Destination');

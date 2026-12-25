@@ -210,14 +210,61 @@ fi
 
 _prefix="repl-$( echo "${_uuid}" | cut -c 1-8 )-"
 
-# snapshots of this task to keep on the destination, 0 keeps all of them
-_keep=$( configxml_get "${_xpath}/keepdestination" )
-case "${_keep}" in ""|*[!0-9]*) _keep=0 ;; esac
+# retention on the destination: the newest N snapshots of this task and the last one of each of
+# the newest days, weeks and months. All of them 0 keeps everything.
+retention_value()
+{
+	local _value
+
+	_value=$( configxml_get "${_xpath}/$1" )
+	case "${_value}" in ""|*[!0-9]*) _value=0 ;; esac
+	echo "${_value}"
+}
+_keep=$( retention_value keepdestination )
+_daily=$( retention_value keepdaily )
+_weekly=$( retention_value keepweekly )
+_monthly=$( retention_value keepmonthly )
+_retention=""
+[ $(( _keep + _daily + _weekly + _monthly )) -gt 0 ] && _retention="yes"
 
 # names of the snapshots of this task, newest first
 own_snapshots()
 {
 	zfs list -H -d 1 -t snapshot -o name -S createtxg "${_source}" | sed -n "s/^.*@\(${_prefix}.*\)\$/\1/p"
+}
+
+# Reads the snapshot names of this task, newest first, and prints those which no retention rule
+# keeps. The newest one is never printed, neither is a name without the time stamp of this task.
+# The time stamps are UTC, a week starts on Monday.
+expired_snapshots()
+{
+	awk -v prefix="${_prefix}" -v last="${_keep}" -v daily="${_daily}" \
+		-v weekly="${_weekly}" -v monthly="${_monthly}" '
+	# days since 1970-01-01
+	function days(y, m, d) {
+		if (m <= 2) { y--; m += 12 }
+		return 365 * y + int(y / 4) - int(y / 100) + int(y / 400) + int((153 * (m - 3) + 2) / 5) + d - 1 - 719468
+	}
+	{
+		stamp = substr($0, length(prefix) + 1)
+		if (index($0, prefix) != 1 || length(stamp) != 15 || stamp !~ /^[0-9]+-[0-9]+$/) next
+		day = substr(stamp, 1, 8)
+		month = substr(stamp, 1, 6)
+		week = int((days(substr(stamp, 1, 4) + 0, substr(stamp, 5, 2) + 0, substr(stamp, 7, 2) + 0) + 3) / 7)
+		n++
+		keep = (n == 1 || n <= last + 0)
+		if (!(day in seen_day)) { seen_day[day] = 1; if (++count_day <= daily + 0) keep = 1 }
+		if (!(week in seen_week)) { seen_week[week] = 1; if (++count_week <= weekly + 0) keep = 1 }
+		if (!(month in seen_month)) { seen_month[month] = 1; if (++count_month <= monthly + 0) keep = 1 }
+		if (!keep) print
+	}'
+}
+
+# names of the snapshots of this task on the destination, newest first
+destination_snapshots()
+{
+	dst /sbin/zfs list -H -d 1 -t snapshot -o name -S createtxg "${_target}" 2>/dev/null </dev/null |
+		sed -n "s/^.*@\(${_prefix}.*\)\$/\1/p"
 }
 
 # true if snapshot $1 exists on source and destination and is the same one
@@ -303,8 +350,14 @@ if [ -n "${_mode}" ]; then
 			_bytes=$( zfs get -H -p -o value referenced "${_source}" )
 			echo "dry run: would send ${_source} in full, ${_bytes} bytes${_recursive:+ (top dataset only)}"
 		fi
-		if [ "${_keep}" -gt 0 ]; then
-			echo "dry run: would keep the newest ${_keep} snapshots of this task on the destination"
+		if [ -n "${_retention}" ]; then
+			echo "dry run: retention on the destination: newest ${_keep}, daily ${_daily}, weekly ${_weekly}, monthly ${_monthly}"
+			# the run would add one snapshot, apply the rules as if it were there
+			{
+				echo "${_prefix}$( date -u "+%Y%m%d-%H%M%S" )"
+				[ ${_exists} -eq 0 ] && destination_snapshots
+			} > "${_tmp}/retention"
+			echo "dry run: would delete $( expired_snapshots < "${_tmp}/retention" | grep -c . ) of $( grep -c . "${_tmp}/retention" ) snapshots of this task on the destination after sending"
 		fi
 	fi
 	exit 0
@@ -352,14 +405,12 @@ for _name in $( own_snapshots ); do
 	fi
 done
 
-# remove the oldest snapshots of this task from the destination, the newest one is the base of
-# the next incremental and is always kept. Other snapshots (other tasks, manual ones) are never
-# touched, and a snapshot that cannot be destroyed (hold, clone) is only logged: the data is
-# already replicated.
-if [ "${_keep}" -gt 0 ]; then
-	_old=$( dst /sbin/zfs list -H -d 1 -t snapshot -o name -S createtxg "${_target}" 2>/dev/null |
-		sed -n "s/^.*@\(${_prefix}.*\)\$/\1/p" | sed -n "$(( _keep + 1 )),\$p" )
-	printf '%s\n' "${_old}" | while IFS= read -r _name; do
+# apply the retention on the destination. The newest snapshot is the base of the next
+# incremental and is always kept. Other snapshots (other tasks, manual ones) are never touched,
+# and a snapshot that cannot be destroyed (hold, clone) is only logged: the data is already
+# replicated.
+if [ -n "${_retention}" ]; then
+	destination_snapshots | expired_snapshots | while IFS= read -r _name; do
 		case "${_name}" in
 			""|"${_snapshot}"|*[!A-Za-z0-9_.:-]*) continue ;;
 		esac

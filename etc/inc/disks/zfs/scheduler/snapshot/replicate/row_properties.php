@@ -102,12 +102,48 @@ class row_properties extends grid_properties {
 		return $property;
 	}
 	public function init_keep_destination(): myp\property_int {
-		$description = gettext('Number of snapshots of this task to keep on the destination. The newest one is always kept; older ones are deleted after each successful replication. Enter 0 to keep all of them.');
+		$description = gettext('Number of the newest snapshots of this task to keep on the destination. Older ones are deleted after each successful replication, unless the daily, weekly or monthly rule keeps them. The newest one is always kept. With all four numbers at 0 nothing is deleted.');
 		$property = parent::init_keep_destination();
 		$property->
 			set_description($description)->
 			set_defaultvalue(0)->
 			set_id('keepdestination')->
+			set_min(0)->
+			set_max(9999)->
+			filter_use_default();
+		return $property;
+	}
+	public function init_keep_daily(): myp\property_int {
+		$description = gettext('Keep the last snapshot of each of this many days (UTC) on the destination.');
+		$property = parent::init_keep_daily();
+		$property->
+			set_description($description)->
+			set_defaultvalue(0)->
+			set_id('keepdaily')->
+			set_min(0)->
+			set_max(9999)->
+			filter_use_default();
+		return $property;
+	}
+	public function init_keep_weekly(): myp\property_int {
+		$description = gettext('Keep the last snapshot of each of this many weeks on the destination. A week starts on Monday.');
+		$property = parent::init_keep_weekly();
+		$property->
+			set_description($description)->
+			set_defaultvalue(0)->
+			set_id('keepweekly')->
+			set_min(0)->
+			set_max(9999)->
+			filter_use_default();
+		return $property;
+	}
+	public function init_keep_monthly(): myp\property_int {
+		$description = gettext('Keep the last snapshot of each of this many months on the destination.');
+		$property = parent::init_keep_monthly();
+		$property->
+			set_description($description)->
+			set_defaultvalue(0)->
+			set_id('keepmonthly')->
 			set_min(0)->
 			set_max(9999)->
 			filter_use_default();
