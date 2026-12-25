@@ -47,6 +47,7 @@ echo '<!DOCTYPE html>',"\n";
 		<meta name="format-detection" content="telephone=no">
 		<meta name="viewport" content="width=device-width, initial-scale=1.0">
 		<meta name="robots" content="noindex,nofollow">
+		<meta name="clear-label" content="<?=gtext('Clear');?>">
 		<meta name="description" content="XigmaNAS® - The Free Network Attached Storage Project">
 		<title><?=genhtmltitle($pgtitle ?? []);?></title>
 		<link href="<?=\gui\asset::url('/css/gui.css.php');?>" rel="stylesheet" type="text/css">

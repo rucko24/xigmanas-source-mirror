@@ -164,3 +164,42 @@ GUI.prototype = {
 		return self;
 	}
 };
+
+// a round "x" inside text and search fields which empties them, shown while the user types
+jQuery(function($){
+	var icon = '<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M2.343 13.657A8 8 0 1 1 13.658 2.343 8 8 0 0 1 2.343 13.657ZM6.03 4.97a.751.751 0 0 0-1.042.018.751.751 0 0 0-.018 1.042L6.94 8 4.97 9.97a.749.749 0 0 0 .326 1.275.749.749 0 0 0 .734-.215L8 9.06l1.97 1.97a.749.749 0 0 0 1.275-.326.749.749 0 0 0-.215-.734L9.06 8l1.97-1.97a.749.749 0 0 0-.326-1.275.749.749 0 0 0-.734.215L8 6.94Z"/></svg>';
+//	the translated text comes with the page
+	var label = $('meta[name=clear-label]').attr('content') || 'Clear';
+	var fields = $('input[type=text],input[type=search]').not('[readonly]');
+//	the button is positioned on top of the field, the layout of the page does not change
+	function place(field) {
+		var input = $(field), button = input.data('clearButton');
+		if (!input.data('typed') || !field.value || field.disabled || field.readOnly || !input.is(':visible')) {
+			button.hide();
+			return;
+		}
+		button.show().css({
+			left: field.offsetLeft + field.offsetWidth - button.outerWidth() - 2,
+			top: field.offsetTop + (field.offsetHeight - button.outerHeight()) / 2
+		});
+	}
+	function placeAll() {
+		fields.each(function(){ place(this); });
+	}
+	fields.each(function(){
+		var input = $(this);
+		var button = $('<button type="button" class="clearfield" tabindex="-1" ></button>').attr({title: label, 'aria-label': label}).html(icon).hide();
+		if (input.parent().css('position') === 'static') input.parent().css('position','relative');
+		input.addClass('hasclearfield').data('clearButton',button).after(button);
+		button.on('click',function(){
+			input.val('').trigger('input').trigger('change').trigger('focus');
+		});
+	});
+//	the button shows up once the user types in the field, not for the values which came with the page
+	fields.on('input',function(){ $(this).data('typed',true); place(this); });
+	fields.on('change',function(){ place(this); });
+//	fields can be shown, hidden or filled by other scripts
+	$(document).on('change click',function(){ setTimeout(placeAll,0); });
+	$(window).on('load resize',placeAll);
+	placeAll();
+});
