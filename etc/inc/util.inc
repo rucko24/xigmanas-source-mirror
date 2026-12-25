@@ -1628,9 +1628,6 @@ function get_ifname($if) {
 	endif;
 	return $if;
 }
-/*
- *	Get local IPv4 address
- */
 // IP version to use for a host: 4 or 6. $choice is '', '4' or '6', '' decides by the host.
 function get_host_ipversion(string $host,string $choice = ''): int {
 	if($choice === '4' || $choice === '6'):
@@ -1645,6 +1642,9 @@ function get_host_ipversion(string $host,string $choice = ''): int {
 	endif;
 	return empty(@dns_get_record($host,DNS_AAAA)) ? 4 : 6;
 }
+/*
+ *	Get local IPv4 address
+ */
 function get_ipaddr($if) {
 	$if = get_ifname($if);
 	unset($ipaddr);
