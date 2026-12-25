@@ -176,6 +176,13 @@ function firewall_process_updatenotification($mode,$data) {
 	endswitch;
 	return $retval;
 }
+//	protocol column, with the IP version if the rule is limited to one
+function firewall_protocol_text(array $rule): string {
+	$protocol = $rule['protocol'] ?? '';
+	$text = $protocol === 'ipv6-icmp' ? 'ICMPv6' : strtoupper($protocol);
+	$version = ['ip4' => 'IPv4','ip6' => 'IPv6'][$rule['ipversion'] ?? ''] ?? '';
+	return $version === '' ? $text : sprintf('%s (%s)',$text,$version);
+}
 $pgtitle = [gtext('Network'),gtext('Firewall')];
 include 'fbegin.inc';
 ?>
@@ -298,7 +305,7 @@ $(window).on("load", function() {
 						<td class="<?=$enable ? 'lcelc' : 'lcelcd';?>"><img src="<?=$actionimg;?>" alt=""/></td>
 						<td class="<?=$enable ? 'lcell' : 'lcelld';?>"><?=htmlspecialchars($rule['ruleno'] ?? '');?></td>
 						<td class="<?=$enable ? 'lcell' : 'lcelld';?>"><?=htmlspecialchars($nif);?></td>
-						<td class="<?=$enable ? 'lcell' : 'lcelld';?>"><?=strtoupper($rule['protocol']);?>&nbsp;</td>
+						<td class="<?=$enable ? 'lcell' : 'lcelld';?>"><?=htmlspecialchars(firewall_protocol_text($rule));?>&nbsp;</td>
 						<td class="<?=$enable ? 'lcell' : 'lcelld';?>"><?=htmlspecialchars(empty($rule['src']) ? '*' : $rule['src']);?>&nbsp;</td>
 						<td class="<?=$enable ? 'lcell' : 'lcelld';?>"><?=htmlspecialchars(empty($rule['srcport']) ? '*' : $rule['srcport']);?>&nbsp;</td>
 						<td class="<?=$enable ? 'lcell' : 'lcelld';?>"><?=htmlspecialchars(empty($rule['dst']) ? '*' : $rule['dst']);?>&nbsp;</td>

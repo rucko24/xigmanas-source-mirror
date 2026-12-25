@@ -51,6 +51,7 @@ if (isset($uuid) && (FALSE !== ($cnid = array_search_ex($uuid, $a_rule, "uuid"))
 	$pconfig['action'] = $a_rule[$cnid]['action'];
 	$pconfig['log'] = isset($a_rule[$cnid]['log']);
 	$pconfig['protocol'] = $a_rule[$cnid]['protocol'];
+	$pconfig['ipversion'] = $a_rule[$cnid]['ipversion'] ?? '';
 	$pconfig['src'] = $a_rule[$cnid]['src'];
 	$pconfig['srcport'] = $a_rule[$cnid]['srcport'];
 	$pconfig['dst'] = $a_rule[$cnid]['dst'];
@@ -66,6 +67,7 @@ if (isset($uuid) && (FALSE !== ($cnid = array_search_ex($uuid, $a_rule, "uuid"))
 	$pconfig['action'] = "";
 	$pconfig['log'] = false;
 	$pconfig['protocol'] = "all";
+	$pconfig['ipversion'] = "";
 	$pconfig['src'] = "";
 	$pconfig['srcport'] = "";
 	$pconfig['dst'] = "";
@@ -93,6 +95,13 @@ if ($_POST) {
 			$input_errors[] = gtext("The unique rule number is already used.");
 		}
 	}
+//	the value ends up in the rules script
+	$ipversion = $_POST['ipversion'] ?? '';
+	if (!in_array($ipversion, ['', 'ip4', 'ip6'], true)) {
+		$input_errors[] = gtext("Invalid IP version.");
+	} elseif (($_POST['protocol'] === 'icmp' && $ipversion === 'ip6') || ($_POST['protocol'] === 'ipv6-icmp' && $ipversion === 'ip4')) {
+		$input_errors[] = gtext("ICMP only exists for IPv4 and ICMPv6 only for IPv6.");
+	}
 
 	if (empty($input_errors)) {
 		$rule = [];
@@ -102,6 +111,7 @@ if ($_POST) {
 		$rule['action'] = $_POST['action'];
 		$rule['log'] = isset($_POST['log']) ? true : false;
 		$rule['protocol'] = $_POST['protocol'];
+		$rule['ipversion'] = $ipversion;
 		$rule['src'] = $_POST['src'];
 		$rule['srcport'] = $_POST['srcport'];
 		$rule['dst'] = $_POST['dst'];
@@ -158,7 +168,8 @@ $pgtitle = [gtext('Network'),gtext('Firewall'),gtext('Rule'),isset($uuid) ? gtex
 					html_combobox("action", gtext("Action"), $pconfig['action'],['allow' => gtext('Allow'),'deny' => gtext('Deny'),'unreach host' => gtext('Reject')], gtext("The action which will be executed when the packet match the criteria specified below."), true);
 					$a_interface = array("" => gtext("All"), get_ifname($config['interfaces']['lan']['if']) => "LAN"); for ($i = 1; isset($config['interfaces']['opt' . $i]); ++$i) { $a_interface[$config['interfaces']['opt' . $i]['if']] = $config['interfaces']['opt' . $i]['descr']; }
 					html_combobox("if", gtext("Interface"), $pconfig['if'], $a_interface, gtext("Choose on which interface packets must come in to match this rule."), true);
-					html_combobox("protocol", gtext("Protocol"), $pconfig['protocol'], array("udp" => "UDP", "tcp" => "TCP", "icmp" => "ICMP", "all" => gtext("All")), gtext("Choose which IP protocol this rule should match."), true);
+					html_combobox("protocol", gtext("Protocol"), $pconfig['protocol'], array("udp" => "UDP", "tcp" => "TCP", "icmp" => "ICMP", "ipv6-icmp" => "ICMPv6", "all" => gtext("All")), gtext("Choose which IP protocol this rule should match."), true);
+					html_combobox("ipversion", gtext("IP version"), $pconfig['ipversion'] ?? '', array("" => gtext("Any"), "ip4" => "IPv4", "ip6" => "IPv6"), gtext("Choose whether this rule matches IPv4 packets, IPv6 packets or both."), true);
 					html_inputbox("src", gtext("Source"), $pconfig['src'], gtext("To match any IP address leave this field empty."), false, 40);
 					html_inputbox("srcport", gtext("Source port"), $pconfig['srcport'], "", false, 5);
 					html_inputbox("dst", gtext("Destination"), $pconfig['dst'], gtext("To match any IP address leave this field empty."), false, 40);
