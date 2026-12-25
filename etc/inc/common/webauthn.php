@@ -429,7 +429,7 @@ class WebAuthn {
 	 *	@param string $challenge The challenge that was given to the browser (base64url).
 	 *	@param string $origin
 	 *	@param string $rpId
-	 *	@return array|null credentialId, pem, alg, signCount, userVerified. null if anything is wrong.
+	 *	@return array|null credentialId, rpId, pem, alg, signCount, userVerified. null if anything is wrong.
 	 */
 	public static function verifyRegistration(string $clientDataJson,string $attestationObject,string $challenge,string $origin,string $rpId): ?array {
 		if(strlen($attestationObject) > self::MAX_ATTESTATION || !self::checkClientData($clientDataJson,'webauthn.create',$challenge,$origin)):
@@ -453,6 +453,7 @@ class WebAuthn {
 		endif;
 		return [
 			'credentialId' => $parsed['credentialId'],
+			'rpId' => $rpId,
 			'pem' => $key['pem'],
 			'alg' => $key['alg'],
 			'signCount' => $parsed['signCount'],

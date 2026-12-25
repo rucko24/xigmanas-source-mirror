@@ -207,7 +207,7 @@ if(($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && isset($_POST['webauthn_regis
 				'timeout' => 180000,
 				'attestation' => 'none',
 				'authenticatorSelection' => ['residentKey' => 'preferred','userVerification' => 'preferred'],
-				'excludeCredentials' => array_map(static fn(string $id): array => ['type' => 'public-key','id' => $id],$account->credentialIds($uid,$name))
+				'excludeCredentials' => array_map(static fn(string $id): array => ['type' => 'public-key','id' => $id],$account->credentialIds($uid,$name,$webauthn_context['rpId']))
 			];
 		endif;
 	endif;
@@ -655,10 +655,17 @@ endif;
 				html_text2('passkey_none',gtext('Registered keys'),gtext('None.'));
 			endif;
 			foreach($passkeys as $handle => $passkey):
+				$passkey_info = sprintf(gtext('Added %s'),($passkey['added'] > 0) ? date('Y-m-d H:i',$passkey['added']) : '-');
+				if($passkey['host'] !== ''):
+					$passkey_info .= ', ' . sprintf(gtext('for %s'),$passkey['host']);
+					if($webauthn_context !== null && $passkey['host'] !== $webauthn_context['rpId']):
+						$passkey_info .= ' (' . gtext('does not work with the host name of this page') . ')';
+					endif;
+				endif;
 ?>
 			<tr>
 				<td class="celltag"><?=htmlspecialchars($passkey['label']);?></td>
-				<td class="celldata"><?=htmlspecialchars(sprintf(gtext('Added %s'),($passkey['added'] > 0) ? date('Y-m-d H:i',$passkey['added']) : '-'));?> <?=totpButton('passkey_remove:' . $handle,gtext('Remove'),'button_passkey_remove_' . $handle);?></td>
+				<td class="celldata"><?=htmlspecialchars($passkey_info);?> <?=totpButton('passkey_remove:' . $handle,gtext('Remove'),'button_passkey_remove_' . $handle);?></td>
 			</tr>
 <?php
 			endforeach;
@@ -737,6 +744,7 @@ endif;
 		$helpinghand = '<div id="enumeration"><ul>' .
 			'<li>' . gtext('After the password, the login asks for a code from an authentication app on your device, or for a passkey or security key.') . '</li>' .
 			'<li>' . gtext('You can use the app, passkeys, or both. Passkeys work only over HTTPS with a certificate the browser trusts, and with a host name, not with an IP address.') . '</li>' .
+			'<li>' . gtext('A passkey only works with the host name it was added with. Keep the recovery codes in case the name changes.') . '</li>' .
 			'<li>' . gtext('The login also accepts a recovery code, which works only once.') . '</li>' .
 			'<li>' . gtext('If you lose your phone and your recovery codes, choose "Reset WebGUI Password" in the console menu: it sets the default password and turns off two-factor authentication for the administrator account. For a portal user, the administrator has to disable it.') . '</li>' .
 			'<li>' . sprintf(gtext('Failed attempts are limited: after %d wrong passwords the address is blocked, and after %d wrong codes the account is blocked, for %d minutes.'),$limit_failures,$limit_failures,$limit_minutes) . '</li>' .

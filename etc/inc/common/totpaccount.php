@@ -348,8 +348,26 @@ class TotpAccount {
 	}
 
 	/**
+	 *	Host name (relying party id) a passkey was added with.
+	 *	@return string Empty if it is not known, keys of the first version do not have it.
+	 */
+	private static function keyHost(array $key): string {
+		$host = $key['rpid'] ?? null;
+		return (is_string($host) && WebAuthn::isUsableHost($host)) ? $host : '';
+	}
+
+	/**
+	 *	Can the passkey be used with this host name? A key without a stored host name is
+	 *	allowed, the device and the signature check decide.
+	 */
+	private static function isKeyOfHost(array $key,string $rpId): bool {
+		$stored = $key['rpid'] ?? '';
+		return $stored === '' || $stored === $rpId;
+	}
+
+	/**
 	 *	The passkeys and security keys of an account, to show them.
-	 *	@return array Handle => label, added (Unix time) and alg.
+	 *	@return array Handle => label, added (Unix time), alg and host (empty if not known).
 	 */
 	public function keys(string $uid,string $name): array {
 		$entry = $this->getEntry($uid,$name);
@@ -361,7 +379,8 @@ class TotpAccount {
 			$result[$handle] = [
 				'label' => (string)($key['label'] ?? ''),
 				'added' => (int)($key['added'] ?? 0),
-				'alg' => (int)($key['alg'] ?? 0)
+				'alg' => (int)($key['alg'] ?? 0),
+				'host' => self::keyHost($key)
 			];
 		endforeach;
 		return $result;
@@ -372,15 +391,27 @@ class TotpAccount {
 	}
 
 	/**
-	 *	Credential ids (base64url) the browser may use to log this account in.
+	 *	The host names the passkeys of an account were added with.
 	 *	@return string[]
 	 */
-	public function credentialIds(string $uid,string $name): array {
+	public function keyHosts(string $uid,string $name): array {
+		return array_values(array_unique(array_filter(array_column($this->keys($uid,$name),'host'),static fn(string $host): bool => $host !== '')));
+	}
+
+	/**
+	 *	Credential ids (base64url) the browser may use to log this account in.
+	 *	@param string $uid
+	 *	@param string $name Login name.
+	 *	@param string $rpId Host name of the page, keys of another host name are left out.
+	 *	@return string[]
+	 */
+	public function credentialIds(string $uid,string $name,string $rpId): array {
 		$entry = $this->getEntry($uid,$name);
 		if($entry === null || ($entry['enable'] ?? '') !== '1'):
 			return [];
 		endif;
-		return array_values(array_map(static fn(array $key): string => $key['id'],$this->keysOf($entry)));
+		$keys = array_filter($this->keysOf($entry),static fn(array $key): bool => self::isKeyOfHost($key,$rpId));
+		return array_values(array_map(static fn(array $key): string => $key['id'],$keys));
 	}
 
 	/**
@@ -397,6 +428,10 @@ class TotpAccount {
 		$key_name = self::entryKey($uid);
 		$credential = $registration['credentialId'] ?? null;
 		$compact = is_string($registration['pem'] ?? null) ? WebAuthn::compactKey($registration['pem']) : null;
+		$host = $registration['rpId'] ?? null;
+		if(!is_string($host) || !WebAuthn::isUsableHost($host)):
+			return null;
+		endif;
 		if($key_name === null || !is_string($credential) || $credential === '' || $compact === null || !is_int($registration['alg'] ?? null)):
 			return null;
 		endif;
@@ -414,6 +449,7 @@ class TotpAccount {
 		endif;
 		$keys[$handle] = [
 			'id' => WebAuthn::base64UrlEncode($credential),
+			'rpid' => $host,
 			'key' => $compact,
 			'alg' => (string)$registration['alg'],
 			'label' => self::cleanLabel($label),
@@ -487,6 +523,9 @@ class TotpAccount {
 		foreach($this->keysOf($entry) as $key):
 			if(!hash_equals($key['id'],$credentialId)):
 				continue;
+			endif;
+			if(!self::isKeyOfHost($key,$rpId)):
+				return false;
 			endif;
 			$pem = WebAuthn::expandKey($key['key']);
 			return $pem !== null && WebAuthn::verifyAssertion($pem,$clientDataJson,$authenticatorData,$signature,$challenge,$origin,$rpId) !== null;
