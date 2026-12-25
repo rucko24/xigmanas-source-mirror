@@ -217,6 +217,19 @@ $loginfo = [
 			['title' => gtext('Who'),'width' => '10%','hdrclass' => 'lhell','class' => 'lcell','param' => 'style="white-space: nowrap;"','pmid' => 'who'],
 			['title' => gtext('Event'),'width' => '75%','hdrclass' => 'lhebl','class' => 'lcebl','param' => '','pmid' => 'msg']
 		]
+	],
+	[
+		'visible' => true,
+		'desc' => gtext('ZFS Replication'),
+		'logfile' => "{$g['varlog_path']}/zfs_replicate.log",
+		'filename' => 'zfs_replicate.log',
+		'type' => 'plain',
+		'pattern' => '/^(?<timestamp>\S+\s+\S+)\s+(?<msg>.*)$/',
+		'test.rfc5424' => false,
+		'columns' => [
+			['title' => gtext('Date & Time'),'width' => '15%','hdrclass' => 'lhell','class' => 'lcell','param' => 'style="white-space: nowrap;"','pmid' => 'timestamp'],
+			['title' => gtext('Event'),'width' => '85%','hdrclass' => 'lhebl','class' => 'lcebl','param' => '','pmid' => 'msg']
+		]
 	]
 ];
 function log_get_contents($logfile,$type) {
