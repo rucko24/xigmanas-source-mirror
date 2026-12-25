@@ -2018,38 +2018,38 @@ EOJ;
 			insElement(name: 'meta',attributes: ['name' => 'robots','content' => 'noindex,nofollow'])->
 			insElement(name: 'meta',attributes: ['name' => 'description','content' => 'XigmaNAS® - The Free Network Attached Storage Project'])->
 			insElement(name: 'title',value: $this->clc_html_page_title(page_title: $page_title))->
-			insElement(name: 'link',attributes: ['href' => '/css/gui.css.php','rel' => 'stylesheet','type' => 'text/css'])->
-			insElement(name: 'link',attributes: ['href' => '/css/navbar.css.php','rel' => 'stylesheet','type' => 'text/css'])->
-			insElement(name: 'link',attributes: ['href' => '/css/tabs.css.php','rel' => 'stylesheet','type' => 'text/css']);
+			insElement(name: 'link',attributes: ['href' => asset::url('/css/gui.css.php'),'rel' => 'stylesheet','type' => 'text/css'])->
+			insElement(name: 'link',attributes: ['href' => asset::url('/css/navbar.css.php'),'rel' => 'stylesheet','type' => 'text/css'])->
+			insElement(name: 'link',attributes: ['href' => asset::url('/css/tabs.css.php'),'rel' => 'stylesheet','type' => 'text/css']);
 		if($this->option_exists(option: 'login')):
 			header(header: "Content-Security-Policy: frame-ancestors 'none'");
 		endif;
 		$head->
 			insElement(name: 'style',value: '.avoid-fouc { visibility:hidden; }');
 		$head->
-			insElement(name: 'script',attributes: ['src' => '/js/jquery.min.js'])->
-			insElement(name: 'script',attributes: ['src' => '/js/gui.js'])->
-			insElement(name: 'script',attributes: ['src' => '/js/spinner.js'])->
-			insElement(name: 'script',attributes: ['src' => '/js/spin.min.js']);
+			insElement(name: 'script',attributes: ['src' => asset::url('/js/jquery.min.js')])->
+			insElement(name: 'script',attributes: ['src' => asset::url('/js/gui.js')])->
+			insElement(name: 'script',attributes: ['src' => asset::url('/js/spinner.js')])->
+			insElement(name: 'script',attributes: ['src' => asset::url('/js/spin.min.js')]);
 		if($this->option_exists(option: 'tablesort')):
-			$head->insElement(name: 'script',attributes: ['src' => '/js/jquery.tablesorter.min.js']);
+			$head->insElement(name: 'script',attributes: ['src' => asset::url('/js/jquery.tablesorter.min.js')]);
 			if($this->option_exists(option: 'tablesort-widgets')):
-				$head->insElement(name: 'script',attributes: ['src' => '/js/jquery.tablesorter.widgets.min.js']);
+				$head->insElement(name: 'script',attributes: ['src' => asset::url('/js/jquery.tablesorter.widgets.min.js')]);
 			endif;
 			if($this->option_exists(option: 'sorter-bytestring')):
-				$head->insElement(name: 'script',attributes: ['src' => '/js/parser-bytestring.js']);
+				$head->insElement(name: 'script',attributes: ['src' => asset::url('/js/parser-bytestring.js')]);
 			endif;
 			if($this->option_exists(option: 'sorter-checkbox')):
-				$head->insElement(name: 'script',attributes: ['src' => '/js/parser-checkbox.js']);
+				$head->insElement(name: 'script',attributes: ['src' => asset::url('/js/parser-checkbox.js')]);
 			endif;
 			if($this->option_exists(option: 'sorter-radio')):
-				$head->insElement(name: 'script',attributes: ['src' => '/js/parser-radio.js']);
+				$head->insElement(name: 'script',attributes: ['src' => asset::url('/js/parser-radio.js')]);
 			endif;
 		endif;
 		if($this->option_exists(option: 'datechooser')):
 			$head->
-				insElement(name: 'link',attributes: ['href' => 'js/datechooser.css','rel' => 'stylesheet','type' => 'text/css'])->
-				insElement(name: 'script',attributes: ['src' => 'js/datechooser.js']);
+				insElement(name: 'link',attributes: ['href' => asset::url('js/datechooser.css'),'rel' => 'stylesheet','type' => 'text/css'])->
+				insElement(name: 'script',attributes: ['src' => asset::url('js/datechooser.js')]);
 		endif;
 		return $this;
 	}

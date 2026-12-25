@@ -43,8 +43,8 @@ header("Content-Type: text/html; charset=" . system_get_language_codeset());
 	<head>
 		<meta charset="<?=system_get_language_codeset();?>"/>
 		<title><?=gtext('filechooser');?></title>
-		<link href="css/gui.css.php" rel="stylesheet" type="text/css">
-		<link href="css/fc.css.php" rel="stylesheet" type="text/css">
+		<link href="<?=\gui\asset::url('css/gui.css.php');?>" rel="stylesheet" type="text/css">
+		<link href="<?=\gui\asset::url('css/fc.css.php');?>" rel="stylesheet" type="text/css">
 		<script>
 //<![CDATA[
 			function onSubmit() {
