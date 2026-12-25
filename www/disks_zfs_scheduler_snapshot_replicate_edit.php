@@ -234,6 +234,9 @@ switch($page_mode):
 			elseif($source_path !== '' && str_starts_with($target_path . '/',$source_path . '/')):
 //				the copy must not be created inside its own source
 				$input_errors[] = sprintf(REPLICATE_ERROR_FORMAT,$cop->get_target()->get_title(),gettext('The destination cannot be the source dataset or one of its descendants.'));
+			elseif($source_path !== '' && $target_path . '/' . basename($source_path) === $source_path):
+//				the copy gets the name of the source, below the parent of the source it is the source
+				$input_errors[] = sprintf(REPLICATE_ERROR_FORMAT,$cop->get_target()->get_title(),gettext('The copy would be the source dataset itself, select another destination.'));
 			endif;
 		else:
 			foreach([$cop->get_remote_host(),$cop->get_remote_user(),$cop->get_remote_dataset()] as $required):
