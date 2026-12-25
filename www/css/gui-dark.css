@@ -1966,6 +1966,17 @@ td.padr1
 	cursor: pointer;
 }
 
+/* clone icon of the dataset list, beside the edit icon */
+.toolbox-clone
+{
+	margin-left: 0.5em;
+}
+
+.lcrgridl:has(> .toolbox-clone)
+{
+	white-space: nowrap;
+}
+
 .monotoolbox
 {
 	color: #95A7C0 !important;
