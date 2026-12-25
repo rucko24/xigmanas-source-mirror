@@ -242,18 +242,18 @@ if($record_exists):
 			$keystatus = $a_keystatus[$fq_name] ?? '';
 			$a_state = [];
 			if($keystatus === 'available'):
-				$a_state[] = gettext('key loaded');
+				$a_state[] = gettext('unlocked');
 			elseif($keystatus === 'unavailable'):
 				$a_state[] = gettext('locked');
 			endif;
 			if(is_file(zfs_autokey_path($fq_name))):
-				$a_state[] = gettext('loaded at boot');
+				$a_state[] = gettext('unlocked at boot');
 			endif;
 			if(!empty($a_state)):
 				$encryption_text = sprintf('%s (%s)',$encryption_text,implode(', ',$a_state));
 			endif;
 		endif;
-		$tbody->
+		$toolbox_area = $tbody->
 			addTR()->
 				push()->
 				addTDwC('lcelc')->
@@ -264,10 +264,18 @@ if($record_exists):
 				insTDwC('lcell',$sphere->row[$cop->get_compression()->get_name()] ?? '')->
 				insTDwC('lcell',$encryption_text)->
 				insTDwC('lcell',$sphere->row[$cop->get_description()->get_name()] ?? '')->
-				add_toolbox_area()->
-					ins_toolbox(sphere: $sphere,notprotected: $is_notprotected,notdirty: $is_notdirty)->
-					ins_maintainbox(sphere: $sphere,show_link: false)->
-					ins_informbox(sphere: $sphere,show_link: true);
+				add_toolbox_area();
+		$toolbox_area->ins_toolbox(sphere: $sphere,notprotected: $is_notprotected,notdirty: $is_notdirty);
+		if($is_notdirty):
+//			new dataset with the settings of this one, its icon goes right beside the edit icon, in the same cell
+			$clone_title = gettext('Clone configuration');
+			$clone_query = http_build_query(data: ['submit' => 'clone',$sphere->get_row_identifier() => $sphere->get_row_identifier_value()],numeric_prefix: '',arg_separator: '&',encoding_type: PHP_QUERY_RFC3986);
+			$toolbox_area->lastChild->
+				addA(attributes: ['href' => sprintf('%s?%s',$sphere->get_modify()->get_scriptname(),$clone_query),'class' => 'spin oneemhigh toolbox-clone','title' => $clone_title])->
+					insIMG(attributes: ['src' => 'images/fm_img/smallicons/page_copy.png','alt' => $clone_title]);
+		endif;
+		$toolbox_area->ins_maintainbox(sphere: $sphere,show_link: false);
+		$toolbox_area->ins_informbox(sphere: $sphere,show_link: true);
 	endforeach;
 else:
 	$tbody->ins_no_records_found($n_col_width);
