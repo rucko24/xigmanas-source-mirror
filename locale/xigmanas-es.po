@@ -502,7 +502,11 @@ msgid "Active Users"
 msgstr "Usuarios activos"
 
 msgid "Active Shares"
-msgstr "Compartidos activos"
+msgstr "Compartidos AD"
+
+#: diag_infos_nfs.php
+msgid "Active NFS Shares"
+msgstr "Compartidos NFS activos"
 
 msgid "Locked Files"
 msgstr "Archivos bloqueados"
@@ -3142,7 +3146,7 @@ msgid "Volumes"
 msgstr "Volúmenes"
 
 msgid "Snapshots"
-msgstr "Instantáneas"
+msgstr "Snapshot - Instantaneas"
 
 msgid "Scheduler"
 msgstr "Planificador"
@@ -3667,7 +3671,7 @@ msgid "Older than previous year"
 msgstr "Más antiguo que el año anterior"
 
 msgid "Snapshot"
-msgstr "Instantánea"
+msgstr "Snapshot (Instantanea)"
 
 msgid "Clone"
 msgstr "Clonar"
@@ -11171,10 +11175,10 @@ msgid "Destroy"
 msgstr "Destruir"
 
 msgid "Create Snapshot"
-msgstr "Crear instantánea"
+msgstr "Crear captura"
 
 msgid "Destroy Snapshot"
-msgstr "Destruir instantánea"
+msgstr "Destruir Snapshot"
 
 msgid "Scrub Pool"
 msgstr "Scrub Pool"
@@ -16355,49 +16359,49 @@ msgid "Test connection"
 msgstr "Probar conexión"
 
 msgid "Do you want to run the selected tasks now?"
-msgstr "¿Desea ejecutar ahora las tareas seleccionadas?"
+msgstr "¿Quiere ejecutar ya las tareas seleccionadas?"
 
 msgid "The replication of %s has been started, reload the page to see how it ends."
-msgstr "Se ha iniciado la replicación de %s, recargue la página para ver cómo termina."
+msgstr "La replicación de %s está en marcha. Recargue la página para conocer el resultado."
 
 msgid "The replication of %s is already running."
-msgstr "La replicación de %s ya está en ejecución."
+msgstr "Ya hay una replicación de %s en curso."
 
 msgid "Dataset of this NAS that receives the copy. The copy is created below it with the name of the source and is kept read-only."
-msgstr "Conjunto de datos (dataset) de este NAS que recibe la copia. La copia se crea dentro de él con el nombre del origen y se mantiene de solo lectura."
+msgstr "Conjunto de datos (dataset) de este NAS donde se guarda la copia. Esta se crea en su interior, con el nombre del origen, y queda en modo de solo lectura."
 
 msgid "Name or IP address of the destination NAS. Leave empty to replicate on this NAS."
-msgstr "Nombre o dirección IP del NAS de destino. Déjelo vacío para replicar en este NAS."
+msgstr "Nombre o dirección IP del NAS de destino. Si lo deja vacío, la copia se hace en este mismo NAS."
 
 msgid "SSH user on the destination NAS. It needs permission to receive ZFS datasets."
-msgstr "Usuario SSH en el NAS de destino. Necesita permiso para recibir conjuntos de datos ZFS."
+msgstr "Usuario con el que se accede por SSH al NAS de destino. Debe tener permiso para recibir conjuntos de datos ZFS."
 
 msgid "SSH port of the destination NAS."
 msgstr "Puerto SSH del NAS de destino."
 
 msgid "Number of the newest snapshots of this task to keep on the destination. Older ones are deleted after each successful replication, unless the daily, weekly or monthly rule keeps them. The newest one is always kept. With all four numbers at 0 nothing is deleted."
-msgstr "Número de instantáneas más recientes de esta tarea que se conservan en el destino. Las anteriores se borran después de cada replicación correcta, salvo que las conserve la regla diaria, semanal o mensual. La más reciente se conserva siempre. Con los cuatro números a 0 no se borra nada."
+msgstr "Cuántas de las instantáneas más recientes de esta tarea quedan en el destino. Tras cada replicación correcta se borran las más antiguas, a menos que la regla diaria, semanal o mensual las retenga. La última nunca se borra. Si los cuatro valores son 0, se conservan todas."
 
 msgid "Keep the last snapshot of each of this many days (UTC) on the destination."
-msgstr "Conservar la última instantánea de cada uno de este número de días (UTC) en el destino."
+msgstr "Número de días (UTC) de los que se guarda en el destino la última instantánea de cada uno."
 
 msgid "Keep the last snapshot of each of this many weeks on the destination. A week starts on Monday."
-msgstr "Conservar la última instantánea de cada una de este número de semanas en el destino. La semana empieza el lunes."
+msgstr "Número de semanas de las que se guarda en el destino la última instantánea de cada una. Las semanas empiezan en lunes."
 
 msgid "Keep the last snapshot of each of this many months on the destination."
-msgstr "Conservar la última instantánea de cada uno de este número de meses en el destino."
+msgstr "Número de meses de los que se guarda en el destino la última instantánea de cada uno."
 
 msgid "Maximum transfer rate in KiB per second, 0 for no limit. It requires mbuffer."
-msgstr "Velocidad máxima de transferencia en KiB por segundo, 0 para no limitarla. Necesita mbuffer."
+msgstr "Límite de la velocidad de transferencia, en KiB por segundo. Con 0 no hay límite. Requiere mbuffer."
 
 msgid "Existing dataset on the destination NAS. The copy is created below it with the name of the source."
-msgstr "Conjunto de datos (dataset) ya existente en el NAS de destino. La copia se crea dentro de él con el nombre del origen."
+msgstr "Conjunto de datos (dataset) que ya existe en el NAS de destino. La copia se crea en su interior con el nombre del origen."
 
 msgid "Public host key of the destination NAS. Leave empty to fetch it when saving, then compare the fingerprint. Clear it if the destination gets a new key."
-msgstr "Clave pública de equipo (host key) del NAS de destino. Déjela vacía para obtenerla al guardar y compare después la huella. Bórrela si el destino cambia de clave."
+msgstr "Clave pública (host key) que identifica al NAS de destino. Si la deja vacía, se obtiene al guardar; compruebe entonces la huella. Si el destino cambia de clave, borre este campo."
 
 msgid "Replicate all descendent datasets."
-msgstr "Replicar todos los conjuntos de datos descendientes."
+msgstr "Incluir en la réplica todos los conjuntos de datos descendientes."
 
 msgid "Replicate"
 msgstr "Replicar"
@@ -16418,13 +16422,13 @@ msgid "Select a destination or enter a remote host."
 msgstr "Seleccione un destino o indique un equipo remoto."
 
 msgid "The destination cannot be the source dataset or one of its descendants."
-msgstr "El destino no puede ser el conjunto de datos de origen ni uno de sus descendientes."
+msgstr "No puede usar como destino el propio conjunto de datos de origen ni ninguno que cuelgue de él."
 
 msgid "A value is required for a remote destination."
-msgstr "Un destino remoto necesita este valor."
+msgstr "Los destinos remotos necesitan este dato."
 
 msgid "The destination NAS did not answer."
-msgstr "El NAS de destino no ha respondido."
+msgstr "El NAS de destino no responde."
 
 msgid "Remote NAS (SSH)"
 msgstr "NAS remoto (SSH)"
@@ -16439,10 +16443,10 @@ msgid "Excluded Datasets"
 msgstr "Conjuntos de datos excluidos"
 
 msgid "Descendent datasets which are not replicated, relative to the source and separated by commas. Only used when Recursive is enabled."
-msgstr "Conjuntos de datos descendientes que no se replican, relativos al origen y separados por comas. Solo se usa si Recursivo está activado."
+msgstr "Conjuntos descendientes que se quedan fuera de la réplica, con la ruta relativa al origen y separados por comas. Solo tiene efecto con la opción Recursivo activada."
 
 msgid "The newest snapshots of the dataset which are never destroyed, however old they are. Enter 0 to destroy by lifetime only."
-msgstr "Instantáneas más recientes del conjunto de datos que nunca se destruyen, por antiguas que sean. Introduzca 0 para destruir solo por tiempo de vida."
+msgstr "Cantidad de instantáneas recientes que se respetan siempre, tengan la antigüedad que tengan. Con 0, solo cuenta el tiempo de vida."
 
 msgid "NFS is disabled."
 msgstr "NFS está desactivado."
@@ -16463,13 +16467,13 @@ msgid "Server Statistics"
 msgstr "Estadísticas del servidor"
 
 msgid "Enter the path without options. The NFSv4 root (V4:) is set on the NFSv4 Root page."
-msgstr "Introduzca la ruta sin opciones. La raíz de NFSv4 (V4:) se configura en la página Raíz NFSv4."
+msgstr "Escriba solo la ruta, sin opciones. La raíz de NFSv4 (V4:) se define en la página Raíz NFSv4."
 
 msgid "Root of the directory tree for NFSv4 clients. It does not share anything by itself: add this directory and the directories below it on the Export page. If there are several entries, all of them must use the same path."
-msgstr "Raíz del árbol de directorios para los clientes NFSv4. Por sí sola no comparte nada: añada este directorio y los que estén debajo en la página Exportar. Si hay varias entradas, todas deben usar la misma ruta."
+msgstr "Directorio del que parte el árbol que ven los clientes NFSv4. Por sí mismo no comparte nada: agregue en la página Exportar este directorio y sus subdirectorios. Si crea varias entradas, todas deben apuntar a la misma ruta."
 
 msgid "NFSv4 clients also need a root directory, which is set on the NFSv4 Root page."
-msgstr "Los clientes NFSv4 necesitan además un directorio raíz, que se configura en la página Raíz NFSv4."
+msgstr "Para los clientes NFSv4 hace falta además un directorio raíz, que se define en la página Raíz NFSv4."
 
 msgid "NFSv4 Root"
 msgstr "Raíz NFSv4"
@@ -16478,37 +16482,37 @@ msgid "mountd is not running."
 msgstr "mountd no está en ejecución."
 
 msgid "Too many wrong passwords. Try again in %d minutes."
-msgstr "Demasiadas contraseñas incorrectas. Vuelva a intentarlo en %d minutos."
+msgstr "Ha fallado la contraseña demasiadas veces. Espere %d minutos antes de volver a probar."
 
 msgid "The current password is not correct."
 msgstr "La contraseña actual no es correcta."
 
 msgid "Confirm your password first."
-msgstr "Confirme primero su contraseña."
+msgstr "Antes debe confirmar su contraseña."
 
 msgid "Passkeys cannot be used on this page."
-msgstr "Las claves de acceso no se pueden usar en esta página."
+msgstr "Esta página no admite claves de acceso."
 
 msgid "The maximum number of passkeys has been reached."
-msgstr "Se ha alcanzado el número máximo de claves de acceso."
+msgstr "Ya no se pueden añadir más claves de acceso."
 
 msgid "The number of failed attempts must be between %d and %d."
-msgstr "El número de intentos fallidos debe estar entre %d y %d."
+msgstr "Los intentos fallidos deben ser un número entre %d y %d."
 
 msgid "The blocking time must be between %d and %d minutes."
-msgstr "El tiempo de bloqueo debe estar entre %d y %d minutos."
+msgstr "El bloqueo debe durar entre %d y %d minutos."
 
 msgid "The code is not correct. Check that the clock of this system and of your device are right."
-msgstr "El código no es correcto. Compruebe que el reloj de este sistema y el de su dispositivo estén bien ajustados."
+msgstr "El código no es válido. Compruebe que tanto este sistema como su dispositivo estén en hora."
 
 msgid "Too many wrong codes. Start again."
-msgstr "Demasiados códigos incorrectos. Empiece de nuevo."
+msgstr "Ha introducido demasiados códigos erróneos. Empiece otra vez."
 
 msgid "Two-factor authentication could not be saved."
 msgstr "No se ha podido guardar la autenticación de dos factores."
 
 msgid "The authenticator app has been disabled. Your passkeys still work."
-msgstr "La aplicación de autenticación se ha deshabilitado. Sus claves de acceso siguen funcionando."
+msgstr "Se ha deshabilitado la aplicación de autenticación. Sus claves de acceso siguen activas."
 
 msgid "Two-factor authentication has been disabled."
 msgstr "La autenticación de dos factores se ha deshabilitado."
@@ -16520,7 +16524,7 @@ msgid "The passkey was not accepted."
 msgstr "La clave de acceso no se ha aceptado."
 
 msgid "The passkey could not be saved. It may be registered already, or the maximum number of passkeys has been reached."
-msgstr "No se ha podido guardar la clave de acceso. Puede que ya esté registrada o que se haya alcanzado el número máximo de claves de acceso."
+msgstr "No se ha podido guardar la clave de acceso. Quizá ya estaba registrada o no caben más."
 
 msgid "The passkey has been added."
 msgstr "Se ha añadido la clave de acceso."
@@ -16538,13 +16542,13 @@ msgid "This browser does not support passkeys."
 msgstr "Este navegador no admite claves de acceso."
 
 msgid "This device already has a passkey for this account, possibly synced from another of your devices. You can log in with it, there is no need to add it again."
-msgstr "Este dispositivo ya tiene una clave de acceso para esta cuenta, posiblemente sincronizada desde otro de sus dispositivos. Puede iniciar sesión con ella, no es necesario añadirla de nuevo."
+msgstr "Este dispositivo ya tiene una clave de acceso para esta cuenta, quizá sincronizada desde otro de sus equipos. Úsela para iniciar sesión; no hace falta volver a añadirla."
 
 msgid "The browser refuses passkeys because it does not trust the certificate of this system."
-msgstr "El navegador rechaza las claves de acceso porque no confía en el certificado de este sistema."
+msgstr "El navegador no permite usar claves de acceso porque no se fía del certificado de este sistema."
 
 msgid "The time server (NTP) is not enabled. Two-factor codes depend on the correct time, a clock that is wrong will lock users out."
-msgstr "El servidor de hora (NTP) no está habilitado. Los códigos de dos factores dependen de la hora correcta; un reloj mal ajustado impedirá a los usuarios iniciar sesión."
+msgstr "El servidor de hora (NTP) está deshabilitado. Los códigos de dos factores dependen de la hora: con el reloj desajustado, los usuarios no podrán entrar."
 
 msgid "Enable it in %s."
 msgstr "Habilítelo en %s."
@@ -16565,7 +16569,7 @@ msgid "Your password"
 msgstr "Su contraseña"
 
 msgid "The password you use to log in to the WebGUI. Confirm it to change anything below."
-msgstr "La contraseña con la que inicia sesión en la WebGUI. Confírmela para cambiar cualquier cosa de abajo."
+msgstr "Su contraseña de acceso a la WebGUI. Para modificar cualquier dato de más abajo, confírmela primero."
 
 msgid "Confirm"
 msgstr "Confirmar"
@@ -16586,7 +16590,7 @@ msgid "Enabled."
 msgstr "Habilitada."
 
 msgid "The secret cannot be read on this system. Disable the authenticator app and set it up again."
-msgstr "El secreto no se puede leer en este sistema. Deshabilite la aplicación de autenticación y configúrela de nuevo."
+msgstr "Este sistema no puede leer el secreto. Deshabilite la aplicación de autenticación y vuelva a configurarla."
 
 msgid "Disabled."
 msgstr "Deshabilitada."
@@ -16601,19 +16605,19 @@ msgid "Authentication app"
 msgstr "Aplicación de autenticación"
 
 msgid "Scan this image with an authentication app (for example FreeOTP, Aegis, Google Authenticator or Microsoft Authenticator), then enter the code that the app shows."
-msgstr "Escanee esta imagen con una aplicación de autenticación (por ejemplo FreeOTP, Aegis, Google Authenticator o Microsoft Authenticator) e introduzca el código que muestre la aplicación."
+msgstr "Escanee la imagen con una aplicación de autenticación (FreeOTP, Aegis, Google Authenticator o Microsoft Authenticator, por ejemplo) y escriba el código que aparezca en ella."
 
 msgid "Setup key"
 msgstr "Clave de configuración"
 
 msgid "If you cannot scan the image, enter this key in the app (type: time based)."
-msgstr "Si no puede escanear la imagen, introduzca esta clave en la aplicación (tipo: basado en tiempo)."
+msgstr "¿No puede escanear la imagen? Escriba esta clave en la aplicación (tipo: basado en tiempo)."
 
 msgid "Code"
 msgstr "Código"
 
 msgid "The 6 digits that the app shows now."
-msgstr "Los 6 dígitos que muestra ahora la aplicación."
+msgstr "Las 6 cifras que muestra la aplicación en este momento."
 
 msgid "New recovery codes"
 msgstr "Nuevos códigos de recuperación"
@@ -16628,7 +16632,7 @@ msgid "Passkeys and security keys"
 msgstr "Claves de acceso y llaves de seguridad"
 
 msgid "Passkeys need HTTPS with a certificate the browser trusts and a host name, not an IP address. Open this page as https://host-name/ to add a passkey."
-msgstr "Las claves de acceso necesitan HTTPS con un certificado en el que confíe el navegador y un nombre de host, no una dirección IP. Abra esta página como https://nombre-de-host/ para añadir una clave de acceso."
+msgstr "Para usar claves de acceso hay que entrar por HTTPS, con un certificado que el navegador dé por bueno y mediante un nombre de host, no una dirección IP. Para añadir una, abra esta página como https://nombre-de-host/."
 
 msgid "Registered keys"
 msgstr "Claves registradas"
@@ -16640,19 +16644,19 @@ msgid "for %s"
 msgstr "para %s"
 
 msgid "does not work with the host name of this page"
-msgstr "no funciona con el nombre de host de esta página"
+msgstr "no sirve con el nombre de host de esta página"
 
 msgid "A name to recognize the key, for example the device. Used when adding a key."
-msgstr "Un nombre para reconocer la clave, por ejemplo el del dispositivo. Se usa al añadir una clave."
+msgstr "Nombre que le ayude a identificar la clave, como el del dispositivo. Se emplea al añadirla."
 
 msgid "Add passkey"
 msgstr "Añadir clave de acceso"
 
 msgid "Keep these codes in a safe place. Each code can be used once instead of the code of the app, for example when the device is lost. They are shown only now."
-msgstr "Guarde estos códigos en un lugar seguro. Cada código se puede usar una sola vez en lugar del código de la aplicación, por ejemplo si se pierde el dispositivo. Solo se muestran ahora."
+msgstr "Guarde bien estos códigos. Si pierde el dispositivo, por ejemplo, cada uno sustituye una sola vez al código de la aplicación. No volverán a mostrarse."
 
 msgid "I have saved the codes"
-msgstr "He guardado los códigos"
+msgstr "Ya he guardado los códigos"
 
 msgid "Randomize"
 msgstr "Generar otra"
@@ -16664,40 +16668,40 @@ msgid "Failed attempts"
 msgstr "Intentos fallidos"
 
 msgid "Default: 5 attempts. Failed attempts before an address or an account is blocked (%d to %d). Also counts wrong passwords at the login."
-msgstr "Por defecto: 5 intentos. Intentos fallidos antes de bloquear una dirección o una cuenta (de %d a %d). También cuenta las contraseñas incorrectas al iniciar sesión."
+msgstr "Valor predeterminado: 5. Fallos que se permiten (de %d a %d) antes de bloquear una dirección o una cuenta. Las contraseñas erróneas al iniciar sesión también cuentan."
 
 msgid "Blocking time"
 msgstr "Tiempo de bloqueo"
 
 msgid "Default: 15 minutes. Time an address or an account stays blocked (%d to %d minutes). The block is forgotten when the system restarts."
-msgstr "Por defecto: 15 minutos. Tiempo que permanece bloqueada una dirección o una cuenta (de %d a %d minutos). El bloqueo se olvida al reiniciar el sistema."
+msgstr "Valor predeterminado: 15 minutos. Cuánto dura el bloqueo de una dirección o una cuenta (de %d a %d minutos). Al reiniciar el sistema, los bloqueos desaparecen."
 
 msgid "Save limits"
 msgstr "Guardar límites"
 
 msgid "After the password, the login asks for a code from an authentication app on your device, or for a passkey or security key."
-msgstr "Después de la contraseña, el inicio de sesión pide un código de una aplicación de autenticación de su dispositivo, o una clave de acceso o llave de seguridad."
+msgstr "Tras la contraseña se le pedirá un código de la aplicación de autenticación de su dispositivo, o bien una clave de acceso o llave de seguridad."
 
 msgid "You can use the app, passkeys, or both. Passkeys work only over HTTPS with a certificate the browser trusts, and with a host name, not with an IP address."
-msgstr "Puede usar la aplicación, las claves de acceso o ambas. Las claves de acceso solo funcionan por HTTPS con un certificado en el que confíe el navegador y con un nombre de host, no con una dirección IP."
+msgstr "Puede usar la aplicación, claves de acceso o las dos cosas. Las claves de acceso requieren HTTPS con un certificado que el navegador dé por bueno y entrar mediante un nombre de host, no una dirección IP."
 
 msgid "A passkey only works with the host name it was added with. Keep the recovery codes in case the name changes."
-msgstr "Una clave de acceso solo funciona con el nombre de host con el que se añadió. Conserve los códigos de recuperación por si cambia el nombre."
+msgstr "Cada clave de acceso queda ligada al nombre de host con el que se añadió. Conserve los códigos de recuperación por si ese nombre cambia."
 
 msgid "The login also accepts a recovery code, which works only once."
-msgstr "El inicio de sesión también acepta un código de recuperación, que solo funciona una vez."
+msgstr "También puede entrar con un código de recuperación, válido una sola vez."
 
 msgid "If you lose your phone and your recovery codes, choose \"Reset WebGUI Password\" in the console menu: it sets the default password and turns off two-factor authentication for the administrator account. For a portal user, the administrator has to disable it."
-msgstr "Si pierde el teléfono y los códigos de recuperación, elija \"Reset WebGUI Password\" en el menú de la consola: establece la contraseña por defecto y deshabilita la autenticación de dos factores de la cuenta de administrador. A un usuario del portal se la tiene que deshabilitar el administrador."
+msgstr "Si se queda sin el teléfono y sin los códigos de recuperación, elija «Reset WebGUI Password» en el menú de la consola: el administrador recupera la contraseña predeterminada y se le quita la autenticación de dos factores. En el caso de un usuario del portal, debe quitársela el administrador."
 
 msgid "Failed attempts are limited: after %d wrong passwords the address is blocked, and after %d wrong codes the account is blocked, for %d minutes."
-msgstr "Los intentos fallidos están limitados: tras %d contraseñas incorrectas se bloquea la dirección, y tras %d códigos incorrectos se bloquea la cuenta, durante %d minutos."
+msgstr "Hay un límite de fallos: con %d contraseñas erróneas se bloquea la dirección, y con %d códigos erróneos, la cuenta, durante %d minutos."
 
 msgid "The login has expired. Please log in again."
-msgstr "El inicio de sesión ha caducado. Vuelva a iniciar sesión."
+msgstr "La sesión de inicio ha caducado. Identifíquese de nuevo."
 
 msgid "Too many failed attempts. Try again in %d minutes."
-msgstr "Demasiados intentos fallidos. Vuelva a intentarlo en %d minutos."
+msgstr "Demasiados intentos fallidos. Espere %d minutos antes de volver a probar."
 
 msgid "Invalid code."
 msgstr "Código no válido."
@@ -16709,10 +16713,10 @@ msgid "The passkey could not be used."
 msgstr "No se ha podido usar la clave de acceso."
 
 msgid "Your passkeys were added with another host name (%s). Open this page with that host name, or use a code."
-msgstr "Sus claves de acceso se añadieron con otro nombre de host (%s). Abra esta página con ese nombre de host o use un código."
+msgstr "Sus claves de acceso se crearon con otro nombre de host (%s). Abra la página con ese nombre o utilice un código."
 
 msgid "Passkeys need HTTPS with a certificate the browser trusts and a host name, not an IP address. Open this page with its host name, or use a recovery code."
-msgstr "Las claves de acceso necesitan HTTPS con un certificado en el que confíe el navegador y un nombre de host, no una dirección IP. Abra esta página con su nombre de host o use un código de recuperación."
+msgstr "Las claves de acceso solo funcionan por HTTPS, con un certificado que el navegador dé por bueno y un nombre de host en lugar de una dirección IP. Abra la página con su nombre de host o utilice un código de recuperación."
 
 msgid "Authentication code or recovery code"
 msgstr "Código de autenticación o de recuperación"
@@ -16721,22 +16725,22 @@ msgid "Recovery code"
 msgstr "Código de recuperación"
 
 msgid "Allow users to protect their login with a one-time code (TOTP) from an authenticator app."
-msgstr "Permitir que los usuarios protejan su inicio de sesión con un código de un solo uso (TOTP) de una aplicación de autenticación."
+msgstr "Los usuarios podrán proteger su acceso con un código de un solo uso (TOTP) generado por una aplicación de autenticación."
 
 msgid "Adds System > Two-factor authentication. The one-time codes depend on the system time, so keep the time server (NTP) enabled in System > General. When switched off, accounts which only use this method log in with the password alone. Their settings are kept and work again when it is switched on."
-msgstr "Añade Sistema > Autenticación de dos factores. Los códigos de un solo uso dependen de la hora del sistema, así que mantenga habilitado el servidor de hora (NTP) en Sistema > General. Al desactivarlo, las cuentas que solo usan este método inician sesión únicamente con la contraseña. Sus ajustes se conservan y vuelven a funcionar al activarlo."
+msgstr "Añade el menú Sistema > Autenticación de dos factores. Como los códigos dependen de la hora del sistema, mantenga habilitado el servidor de hora (NTP) en Sistema > General. Si lo desactiva, las cuentas que solo usan este método entrarán únicamente con la contraseña. La configuración no se pierde: vuelve a aplicarse al activarlo."
 
 msgid "WebAuthn"
 msgstr "WebAuthn"
 
 msgid "Allow users to protect their login with a passkey or a security key (WebAuthn)."
-msgstr "Permitir que los usuarios protejan su inicio de sesión con una clave de acceso o una llave de seguridad (WebAuthn)."
+msgstr "Los usuarios podrán proteger su acceso con una clave de acceso o una llave de seguridad (WebAuthn)."
 
 msgid "Adds System > Two-factor authentication. Passkeys need HTTPS with a certificate the browser trusts and a host name, not an IP address. When switched off, accounts which only use this method log in with the password alone. Their settings are kept and work again when it is switched on."
-msgstr "Añade Sistema > Autenticación de dos factores. Las claves de acceso necesitan HTTPS con un certificado en el que confíe el navegador y un nombre de host, no una dirección IP. Al desactivarlo, las cuentas que solo usan este método inician sesión únicamente con la contraseña. Sus ajustes se conservan y vuelven a funcionar al activarlo."
+msgstr "Añade el menú Sistema > Autenticación de dos factores. Las claves de acceso requieren HTTPS con un certificado que el navegador dé por bueno y un nombre de host, no una dirección IP. Si lo desactiva, las cuentas que solo usan este método entrarán únicamente con la contraseña. La configuración no se pierde: vuelve a aplicarse al activarlo."
 
 msgid "Two-factor authentication of some accounts was turned off because its secret cannot be read on this system. Enable it again in System > Two-factor authentication."
-msgstr "Se ha deshabilitado la autenticación de dos factores de algunas cuentas porque su secreto no se puede leer en este sistema. Habilítela de nuevo en Sistema > Autenticación de dos factores."
+msgstr "Algunas cuentas se han quedado sin autenticación de dos factores porque este sistema no puede leer su secreto. Vuelva a habilitarla en Sistema > Autenticación de dos factores."
 
 msgid "A passphrase needs 8 to 512 characters."
 msgstr "La frase de contraseña necesita entre 8 y 512 caracteres."
@@ -16763,7 +16767,7 @@ msgid "The dataset is locked."
 msgstr "El conjunto de datos está bloqueado."
 
 msgid "Cannot unmount '%s', it is probably in use. The dataset stays unlocked. %s"
-msgstr "No se puede desmontar '%s', probablemente está en uso. El conjunto de datos sigue desbloqueado. %s"
+msgstr "No se puede desmontar '%s'; seguramente algo lo está usando. El conjunto de datos queda desbloqueado. %s"
 
 msgid "Enter the key."
 msgstr "Introduzca la clave."
@@ -16781,7 +16785,7 @@ msgid "The dataset is unlocked and mounted."
 msgstr "El conjunto de datos está desbloqueado y montado."
 
 msgid "The dataset is unlocked. It is not mounted because Canmount is disabled."
-msgstr "El conjunto de datos está desbloqueado. No está montado porque Canmount está deshabilitado."
+msgstr "El conjunto de datos está desbloqueado, pero sin montar porque Canmount está deshabilitado."
 
 msgid "The key and its confirmation do not match."
 msgstr "La clave y su confirmación no coinciden."
@@ -16826,7 +16830,7 @@ msgid "Failed to lock the dataset: %s"
 msgstr "No se ha podido bloquear el conjunto de datos: %s"
 
 msgid "The key is stored in a file on this system, readable only by root. Whoever gets the whole system gets the key too. The data is only protected against the loss of the disks."
-msgstr "La clave se guarda en un fichero de este sistema que solo puede leer root. Quien consiga el sistema completo consigue también la clave. Los datos solo quedan protegidos frente a la pérdida de los discos."
+msgstr "La clave queda en un fichero de este sistema que solo root puede leer. Quien se haga con el equipo completo tendrá también la clave: los datos únicamente quedan a salvo si lo que se pierde son los discos."
 
 msgid "The key is stored on this system and the dataset is unlocked at boot."
 msgstr "La clave está guardada en este sistema y el conjunto de datos se desbloquea al arrancar."
@@ -16835,7 +16839,7 @@ msgid "Delete the stored key"
 msgstr "Borrar la clave guardada"
 
 msgid "The stored key will be deleted and the dataset will stay locked after a reboot until you unlock it. Continue?"
-msgstr "Se borrará la clave guardada y, tras un reinicio, el conjunto de datos seguirá bloqueado hasta que lo desbloquee. ¿Continuar?"
+msgstr "Se borrará la clave guardada y, al reiniciar, el conjunto de datos quedará bloqueado hasta que usted lo desbloquee. ¿Continuar?"
 
 msgid "At boot"
 msgstr "Al arrancar"
@@ -16844,7 +16848,7 @@ msgid "Unlock at boot"
 msgstr "Desbloquear al arrancar"
 
 msgid "Enter the key to store it on this system. The dataset is then unlocked by itself at boot."
-msgstr "Introduzca la clave para guardarla en este sistema. El conjunto de datos se desbloqueará solo al arrancar."
+msgstr "Escriba la clave para guardarla en este sistema. Así, el conjunto de datos se desbloqueará solo al arrancar."
 
 msgid "Store the key"
 msgstr "Guardar la clave"
@@ -16853,19 +16857,19 @@ msgid "Store the key and unlock at boot"
 msgstr "Guardar la clave y desbloquear al arrancar"
 
 msgid "This page was not opened over HTTPS. The key would travel unencrypted over the network. Use HTTPS (System > General > WebGUI) before you enter a key."
-msgstr "Esta página no se ha abierto por HTTPS. La clave viajaría sin cifrar por la red. Use HTTPS (Sistema > General > WebGUI) antes de introducir una clave."
+msgstr "Está accediendo sin HTTPS, así que la clave viajaría sin cifrar por la red. Active HTTPS (Sistema > General > WebGUI) antes de escribir ninguna clave."
 
 msgid "Generate a random hex key"
 msgstr "Generar una clave hexadecimal aleatoria"
 
 msgid "The key is not shown. It is copied to the clipboard."
-msgstr "La clave no se muestra. Se copia en el portapapeles."
+msgstr "La clave no se ve en pantalla; se copia al portapapeles."
 
 msgid "A passphrase needs 8 to 512 characters, a hex key exactly 64. The current key is not needed."
-msgstr "La frase de contraseña necesita entre 8 y 512 caracteres y la clave hexadecimal exactamente 64. No hace falta la clave actual."
+msgstr "La frase de contraseña admite de 8 a 512 caracteres; la clave hexadecimal tiene exactamente 64. No se le pide la clave actual."
 
 msgid "Keep the new key safe: without it the data cannot be recovered. The old key will not work anymore."
-msgstr "Guarde la nueva clave en un lugar seguro: sin ella no se pueden recuperar los datos. La clave anterior dejará de funcionar."
+msgstr "Ponga la clave nueva a buen recaudo: sin ella los datos son irrecuperables. La anterior deja de servir."
 
 msgid "New key"
 msgstr "Nueva clave"
@@ -16877,7 +16881,7 @@ msgid "Change key"
 msgstr "Cambiar clave"
 
 msgid "The key will be replaced and the old key will not work anymore. Continue?"
-msgstr "La clave se sustituirá y la anterior dejará de funcionar. ¿Continuar?"
+msgstr "La clave nueva sustituirá a la actual, que dejará de servir. ¿Continuar?"
 
 msgid "Key format"
 msgstr "Formato de la clave"
@@ -16895,28 +16899,28 @@ msgid "Z Standard"
 msgstr "Z Standard"
 
 msgid "The settings were copied, with the encryption. Enter a new key: keys are never copied."
-msgstr "Se han copiado los ajustes, incluido el cifrado. Introduzca una clave nueva: las claves nunca se copian."
+msgstr "Se han copiado los ajustes, cifrado incluido. Las claves no se copian nunca: escriba una nueva."
 
 msgid "Encryption can only be chosen when the dataset is created. It cannot be changed afterwards. The pool needs the encryption feature, which can be activated in Disks > ZFS > Pools > Tools."
-msgstr "El cifrado solo se puede elegir al crear el conjunto de datos. No se puede cambiar después. La agrupación necesita la característica de cifrado, que se activa en Discos > ZFS > Pools > Herramientas."
+msgstr "El cifrado se elige al crear el conjunto de datos y ya no se puede cambiar. La agrupación debe tener activada la característica de cifrado; puede activarla en Discos > ZFS > Pools > Herramientas."
 
 msgid "Format of the key. A passphrase needs 8 to 512 characters."
 msgstr "Formato de la clave. La frase de contraseña necesita entre 8 y 512 caracteres."
 
 msgid "8 characters is the minimum. 12 or more, or several unrelated words, are much safer. A random hex key is the safest."
-msgstr "El mínimo son 8 caracteres. 12 o más, o varias palabras sin relación, son mucho más seguros. Lo más seguro es una clave hexadecimal aleatoria."
+msgstr "Como mínimo, 8 caracteres. Es mucho más seguro usar 12 o más, o varias palabras sin relación entre sí; lo mejor, una clave hexadecimal aleatoria."
 
 msgid "A hex key has exactly 64 characters, only the digits 0-9 and the letters a-f, for example:"
 msgstr "Una clave hexadecimal tiene exactamente 64 caracteres, solo los dígitos 0-9 y las letras a-f, por ejemplo:"
 
 msgid "Do not use the example. To get a random hex key, run this command in a shell:"
-msgstr "No use el ejemplo. Para obtener una clave hexadecimal aleatoria, ejecute este comando en una shell:"
+msgstr "No copie el ejemplo. Para generar una clave hexadecimal aleatoria, ejecute esta orden en una shell:"
 
 msgid "The key is not stored in the configuration. Keep it safe: without it the data cannot be recovered."
-msgstr "La clave no se guarda en la configuración. Guárdela en un lugar seguro: sin ella no se pueden recuperar los datos."
+msgstr "La clave no se guarda en la configuración. Póngala a buen recaudo: sin ella los datos son irrecuperables."
 
 msgid "A key was already entered. Leave both fields empty to keep it."
-msgstr "Ya se ha introducido una clave. Deje los dos campos vacíos para conservarla."
+msgstr "Ya había escrito una clave. Para conservarla, deje vacíos los dos campos."
 
 msgid "Confirm key"
 msgstr "Confirmar clave"
@@ -16931,13 +16935,13 @@ msgid "The dataset will be unmounted and locked. Continue?"
 msgstr "El conjunto de datos se desmontará y bloqueará. ¿Continuar?"
 
 msgid "Lock unmounts the dataset and removes its key from memory. Shares and services cannot use the data until you unlock it again."
-msgstr "Bloquear desmonta el conjunto de datos y elimina su clave de la memoria. Los recursos compartidos y los servicios no podrán usar los datos hasta que lo desbloquee de nuevo."
+msgstr "Al bloquear se desmonta el conjunto de datos y su clave se borra de la memoria. Los recursos compartidos y los servicios no tendrán acceso a los datos hasta que vuelva a desbloquearlo."
 
 msgid "It does not delete anything. If the dataset is in use it is not locked."
-msgstr "No borra nada. Si el conjunto de datos está en uso, no se bloquea."
+msgstr "No se borra nada. Si el conjunto de datos está en uso, no llega a bloquearse."
 
 msgid "The data cannot be used until the dataset is unlocked."
-msgstr "Los datos no se pueden usar hasta que se desbloquee el conjunto de datos."
+msgstr "Para usar los datos hay que desbloquear antes el conjunto de datos."
 
 msgid "Enter the key"
 msgstr "Introduzca la clave"
@@ -16952,7 +16956,7 @@ msgid "Unlock"
 msgstr "Desbloquear"
 
 msgid "Unlock loads the key and mounts the dataset. After a reboot the dataset is locked again, unless it is unlocked at boot."
-msgstr "Desbloquear carga la clave y monta el conjunto de datos. Tras un reinicio vuelve a estar bloqueado, salvo que se desbloquee al arrancar."
+msgstr "Al desbloquear se carga la clave y se monta el conjunto de datos. Tras un reinicio queda bloqueado otra vez, salvo que se haya configurado para desbloquearse al arrancar."
 
 msgid "The keys match."
 msgstr "Las claves coinciden."
@@ -16967,10 +16971,10 @@ msgid "Short: 12 or more characters are safer."
 msgstr "Corta: 12 o más caracteres son más seguros."
 
 msgid "Key copied. Paste it into a safe place before you save."
-msgstr "Clave copiada. Péguela en un lugar seguro antes de guardar."
+msgstr "Clave copiada. Antes de guardar, péguela en un sitio seguro."
 
 msgid "The key could not be copied. Copy it from the fields now and keep it in a safe place."
-msgstr "No se ha podido copiar la clave. Cópiela ahora de los campos y guárdela en un lugar seguro."
+msgstr "No se ha podido copiar la clave. Cópiela ahora a mano desde los campos y guárdela bien."
 
 msgid "unlocked"
 msgstr "desbloqueado"
@@ -16991,7 +16995,7 @@ msgid "The public key is not valid. It has 44 characters and ends with an equals
 msgstr "La clave pública no es válida. Tiene 44 caracteres y termina con un signo igual."
 
 msgid "The allowed IPs must be addresses with prefix length, for example 10.99.0.2/32. Several addresses are separated by commas."
-msgstr "Las IP permitidas deben ser direcciones con longitud de prefijo, por ejemplo 10.99.0.2/32. Varias direcciones se separan con comas."
+msgstr "Escriba las IP permitidas con su longitud de prefijo, por ejemplo 10.99.0.2/32. Si son varias, sepárelas con comas."
 
 msgid "The endpoint must be a host name or IP address, a colon and a port, for example vpn.example.com:51820."
 msgstr "El punto de conexión debe ser un nombre de host o una dirección IP, dos puntos y un puerto, por ejemplo vpn.example.com:51820."
@@ -17003,7 +17007,7 @@ msgid "Another peer already uses this public key."
 msgstr "Otro par ya usa esta clave pública."
 
 msgid "Either enter a pre-shared key or select to create or remove one, not both."
-msgstr "Introduzca una clave precompartida o elija crearla o eliminarla, pero no ambas cosas."
+msgstr "Escriba una clave precompartida o marque la opción de crearla o quitarla, pero no ambas cosas."
 
 msgid "The pre-shared key is not valid. It has 44 characters and ends with an equals sign."
 msgstr "La clave precompartida no es válida. Tiene 44 caracteres y termina con un signo igual."
@@ -17030,19 +17034,19 @@ msgid "Allowed IPs"
 msgstr "IP permitidas"
 
 msgid "The addresses this peer may use inside the tunnel, for example 10.99.0.2/32. Traffic for these addresses is sent to this peer. Several addresses are separated by commas. A default route (0.0.0.0/0) is not added to this NAS."
-msgstr "Las direcciones que este par puede usar dentro del túnel, por ejemplo 10.99.0.2/32. El tráfico hacia estas direcciones se envía a este par. Varias direcciones se separan con comas. No se añade una ruta por defecto (0.0.0.0/0) en este NAS."
+msgstr "Direcciones que este par puede usar dentro del túnel, como 10.99.0.2/32. Lo que vaya dirigido a ellas se envía a este par. Separe varias con comas. En este NAS no se añade una ruta por defecto (0.0.0.0/0)."
 
 msgid "Endpoint"
 msgstr "Punto de conexión (endpoint)"
 
 msgid "Address and UDP port of the peer, for example vpn.example.com:51820. Leave this field empty for a peer that connects to this NAS from changing addresses, such as a phone."
-msgstr "Dirección y puerto UDP del par, por ejemplo vpn.example.com:51820. Deje este campo vacío para un par que se conecta a este NAS desde direcciones cambiantes, como un teléfono."
+msgstr "Dirección y puerto UDP del par, como vpn.example.com:51820. Déjelo vacío si el par se conecta desde direcciones que cambian, como ocurre con un teléfono."
 
 msgid "Keepalive"
 msgstr "Keepalive"
 
 msgid "Seconds between packets that keep the tunnel open behind a NAT router. 25 is a good value for a peer behind a router. Leave this field empty to turn it off."
-msgstr "Segundos entre los paquetes que mantienen abierto el túnel detrás de un router con NAT. 25 es un buen valor para un par situado detrás de un router. Deje este campo vacío para desactivarlo."
+msgstr "Cada cuántos segundos se envía un paquete para mantener abierto el túnel a través de un router con NAT. Para un par que esté detrás de uno, 25 va bien. Vacío lo desactiva."
 
 msgid "Current Pre-shared Key"
 msgstr "Clave precompartida actual"
@@ -17051,7 +17055,7 @@ msgid "Enter Pre-shared Key"
 msgstr "Introducir clave precompartida"
 
 msgid "Paste the key if the peer already has one. It must be the same on both sides. Leave this field empty to keep the current setting."
-msgstr "Pegue la clave si el par ya tiene una. Debe ser la misma en los dos lados. Deje este campo vacío para conservar el ajuste actual."
+msgstr "Si el par ya tiene una clave, péguela aquí; ambos extremos deben usar la misma. Si lo deja vacío, no cambia nada."
 
 msgid "Pre-shared Key"
 msgstr "Clave precompartida"
@@ -17060,7 +17064,7 @@ msgid "Create a new pre-shared key."
 msgstr "Crear una clave precompartida nueva."
 
 msgid "If you create a new key, copy the new value to the peer after you save."
-msgstr "Si crea una clave nueva, copie el nuevo valor en el par después de guardar."
+msgstr "Si genera una clave nueva, recuerde copiarla en el par después de guardar."
 
 msgid "Remove the pre-shared key."
 msgstr "Eliminar la clave precompartida."
@@ -17069,7 +17073,7 @@ msgid "Create a pre-shared key."
 msgstr "Crear una clave precompartida."
 
 msgid "An optional extra secret shared with the peer for more protection. Copy the value to the peer after you save."
-msgstr "Un secreto adicional opcional, compartido con el par, para tener más protección. Copie el valor en el par después de guardar."
+msgstr "Secreto adicional y opcional que comparten ambos extremos para mayor protección. Cópielo en el par después de guardar."
 
 msgid "Add WireGuard Peer"
 msgstr "Añadir par de WireGuard"
@@ -17123,16 +17127,16 @@ msgid "The private key could not be created. Is wg(8) available?"
 msgstr "No se ha podido crear la clave privada. ¿Está disponible wg(8)?"
 
 msgid "WireGuard is enabled but it is not running. Run \"/etc/rc.d/wireguard start\" from a shell to see the reason."
-msgstr "WireGuard está habilitado pero no se está ejecutando. Ejecute \"/etc/rc.d/wireguard start\" desde una shell para ver el motivo."
+msgstr "WireGuard está habilitado, pero no funciona. Para saber por qué, ejecute «/etc/rc.d/wireguard start» en una shell."
 
 msgid "Not created yet."
 msgstr "Aún no se ha creado."
 
 msgid "IP address of this NAS inside the tunnel, with prefix length, for example 10.99.0.1/24. Use a private network that is not used anywhere else. Several addresses are separated by commas."
-msgstr "Dirección IP de este NAS dentro del túnel, con longitud de prefijo, por ejemplo 10.99.0.1/24. Use una red privada que no se utilice en ningún otro sitio. Varias direcciones se separan con comas."
+msgstr "Dirección IP de este NAS dentro del túnel, con su longitud de prefijo, como 10.99.0.1/24. Elija una red privada que no use en ningún otro sitio. Separe varias direcciones con comas."
 
 msgid "UDP port the NAS listens on. The default is 51820. Open this port in the firewall of your router."
-msgstr "Puerto UDP en el que escucha el NAS. Por defecto es el 51820. Abra este puerto en el cortafuegos de su router."
+msgstr "Puerto UDP en el que escucha el NAS; el habitual es el 51820. Ábralo en el cortafuegos del router."
 
 msgid "A key pair is created when you save."
 msgstr "Al guardar se crea un par de claves."
@@ -17144,4 +17148,4 @@ msgid "Create a new private key."
 msgstr "Crear una clave privada nueva."
 
 msgid "The peers must be given the new public key. The private key is stored in the configuration and is never shown."
-msgstr "Hay que entregar la nueva clave pública a los pares. La clave privada se guarda en la configuración y nunca se muestra."
+msgstr "Tendrá que facilitar la nueva clave pública a los pares. La privada se guarda en la configuración y no se muestra nunca."

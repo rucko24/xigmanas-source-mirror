@@ -180,7 +180,7 @@ $pagecontent->
 			push()->
 			ins_colgroup_data_settings()->
 			addTHEAD()->
-				c2_titleline(gettext('Active Shares'))->
+				c2_titleline(gettext('Active NFS Shares'))->
 			pop()->
 			addTBODY()->
 				addTR()->
