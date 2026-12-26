@@ -2033,6 +2033,7 @@ EOJ;
 			insElement(name: 'script',attributes: ['src' => asset::url('/js/spinner.js')])->
 			insElement(name: 'script',attributes: ['src' => asset::url('/js/spin.min.js')]);
 		if($this->option_exists(option: 'tablesort')):
+			$head->insElement(name: 'script',attributes: ['src' => asset::url('/js/jquery.compat.js')]);
 			$head->insElement(name: 'script',attributes: ['src' => asset::url('/js/jquery.tablesorter.min.js')]);
 			if($this->option_exists(option: 'tablesort-widgets')):
 				$head->insElement(name: 'script',attributes: ['src' => asset::url('/js/jquery.tablesorter.widgets.min.js')]);
