@@ -51,6 +51,10 @@ if($config['interfaces']['opt' . $index]['ipaddr'] == 'dhcp'):
 	$pconfig['type'] = 'DHCP';
 	$pconfig['ipaddr'] = get_ipaddr($optcfg['if']);
 	$pconfig['subnet'] = get_subnet_bits($optcfg['if']);
+elseif(empty($optcfg['ipaddr'])):
+	$pconfig['type'] = 'None';
+	$pconfig['ipaddr'] = '';
+	$pconfig['subnet'] = $optcfg['subnet'] ?? '';
 else:
 	$pconfig['type'] = 'Static';
 	$pconfig['ipaddr'] = $optcfg['ipaddr'];
@@ -104,6 +108,12 @@ if($_POST):
 				$input_errors[] = gtext('A valid network bit count (1-32) must be specified.');
 			endif;
 		endif;
+		if($_POST['type'] === 'None'):
+			do_input_validation($_POST,['descr'],[gtext('Description')],$input_errors);
+			if(empty($_POST['ipv6_enable'])):
+				$input_errors[] = gtext('IPv6 must be activated when the interface has no IPv4 address.');
+			endif;
+		endif;
 		if(isset($_POST['ipv6_enable']) && $_POST['ipv6_enable'] && ($_POST['ipv6type'] === 'Static')):
 			$reqdfields = ['ipv6addr','ipv6subnet'];
 			$reqdfieldsn = [gtext('IPv6 address'),gtext('Prefix')];
@@ -136,6 +146,8 @@ if($_POST):
 			$optcfg['subnet'] = $_POST['subnet'];
 		elseif(strcmp($_POST['type'],'DHCP') == 0):
 			$optcfg['ipaddr'] = 'dhcp';
+		elseif(strcmp($_POST['type'],'None') == 0):
+			$optcfg['ipaddr'] = '';
 		endif;
 		$optcfg['ipv6_enable'] = isset($_POST['ipv6_enable']) ? true : false;
 		if(strcmp($_POST['ipv6type'],'Static') == 0):
@@ -222,6 +234,7 @@ function type_change() {
 			document.iform.subnet.disabled = endis;
 			break;
 		case 1: /* DHCP */
+		case 2: /* None */
 			document.iform.ipaddr.disabled = 1;
 			document.iform.subnet.disabled = 1;
 			break;
@@ -310,7 +323,7 @@ if($optcfg['if']):
 				</thead>
 				<tbody>
 <?php
-					html_combobox2('type',gettext('Type'),$pconfig['type'],['Static' => gettext('Static'),'DHCP' => gettext('DHCP')],'',true,false,'type_change()');
+					html_combobox2('type',gettext('Type'),$pconfig['type'],['Static' => gettext('Static'),'DHCP' => gettext('DHCP'),'None' => gettext('None')],'',true,false,'type_change()');
 					html_inputbox2('descr',gettext('Description'),$pconfig['descr'],gettext('You may enter a description here for your reference.'),true,20);
 					html_ipv4addrbox2('ipaddr','subnet',gettext('IP Address'),!empty($pconfig['ipaddr']) ? $pconfig['ipaddr'] : '',!empty($pconfig['subnet']) ? $pconfig['subnet'] : '','',true);
 ?>
