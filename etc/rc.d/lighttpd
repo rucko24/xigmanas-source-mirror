@@ -92,7 +92,7 @@ lighttpd_mkconf()
 {
 	local _protocol _certificate _privatekey
 	local _ifn _ipaddr _ipv6addr _port
-	local _subnet _network _ipv6subnet _ipv6network _hostsallow
+	local _subnet _network _ipv6subnet _ipv6network _hostsallow _try
 
 	# get LAN interface
 	_ifn=$( configxml_get "//interfaces/lan/if" )
@@ -122,6 +122,20 @@ lighttpd_mkconf()
 			_ipv6subnet=$( configxml_get "//interfaces/lan/ipv6subnet" )
 			_ipv6network="${_ipv6addr}/${_ipv6subnet}"
 		fi
+	fi
+	# lighttpd does not start at all when it cannot bind one of its addresses,
+	# so an unusable IPv6 address is left out. A new address needs a moment.
+	if [ -n "${_ipv6addr}" ]; then
+		_try=5
+		while ! /usr/local/bin/php -r 'exit(@stream_socket_server("tcp://[" . $argv[1] . "]:0") ? 0 : 1);' -- "${_ipv6addr}"; do
+			_try=$((_try - 1))
+			if [ ${_try} -eq 0 ]; then
+				echo "IPv6 address ${_ipv6addr} is not available, the WebGUI does not listen on it."
+				_ipv6addr=""
+				break
+			fi
+			sleep 1
+		done
 	fi
 	# get protocol
 	_protocol=$( configxml_get "//system/webgui/protocol" )
