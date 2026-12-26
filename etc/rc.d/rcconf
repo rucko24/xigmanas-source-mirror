@@ -558,6 +558,11 @@ EOF
 		_ipaddr=$( configxml_get "//interfaces/lan/ipv6addr" )
 		_gateway=$( configxml_get "//interfaces/lan/ipv6gateway" )
 		if [ "${_ipaddr}" != "auto" -a -n "${_gateway}" ]; then
+#			A route to a link-local gateway needs the interface.
+			case "${_gateway}" in
+				*%*) ;;
+				[Ff][Ee][89AaBb]?:*) _gateway="${_gateway}%${_ifn}" ;;
+			esac
 			${SYSRC_CMD} -q ipv6_defaultrouter="${_gateway}" > /dev/null 2>&1
 		fi
 #		IPv6 Privacy Extensions.

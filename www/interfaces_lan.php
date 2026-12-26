@@ -105,7 +105,9 @@ if($_POST):
 		if($_POST['ipv6subnet'] && !filter_var($_POST['ipv6subnet'],FILTER_VALIDATE_INT,['options' => ['min_range' => 1,'max_range' => 128]])):
 			$input_errors[] = gtext('A valid prefix (1-128) must be specified.');
 		endif;
-		if(($_POST['ipv6gatewayr'] && !is_ipv6addr($_POST['ipv6gateway']))):
+//		a link-local gateway can have the interface appended, like fe80::1%em0
+		$_POST['ipv6gateway'] = trim($_POST['ipv6gateway'] ?? '');
+		if($_POST['ipv6gateway'] !== '' && (!preg_match('/^([^%]+)(%[a-z0-9_.]+)?$/i',$_POST['ipv6gateway'],$matches) || !is_ipv6addr($matches[1]))):
 			$input_errors[] = gtext('A valid IPv6 Gateway address must be specified.');
 		endif;
 	endif;
